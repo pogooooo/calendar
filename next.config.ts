@@ -8,6 +8,7 @@ const APP_VERSION = (JSON.parse(readFileSync(new URL("./package.json", import.me
 
 const isDesktop = process.env.BUILD_TARGET === "desktop";
 const isCloudflare = process.env.BUILD_TARGET === "cloudflare";
+const webBuildId = process.env.CRONOS_WEB_BUILD_ID;
 
 const desktopConfig: NextConfig = {
     env: { NEXT_PUBLIC_APP_VERSION: APP_VERSION },
@@ -21,7 +22,11 @@ const desktopConfig: NextConfig = {
 const prismaDevAlias = { "@prisma/client/wasm": "@prisma/client" };
 
 const webConfig: NextConfig = {
-    env: { NEXT_PUBLIC_APP_VERSION: APP_VERSION },
+    env: {
+        NEXT_PUBLIC_APP_VERSION: APP_VERSION,
+        ...(webBuildId ? { NEXT_PUBLIC_WEB_BUILD_ID: webBuildId } : {}),
+    },
+    ...(webBuildId ? { generateBuildId: async () => webBuildId } : {}),
     pageExtensions: ["tsx", "ts", "jsx", "js", "api.ts"],
     ...(isCloudflare ? {
         serverExternalPackages: ["@prisma/client", ".prisma/client"],

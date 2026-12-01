@@ -149,7 +149,7 @@ export default function SettingsPage() {
         if (updateChecking) return;
         setUpdateChecking(true);
         try {
-            const result = await checkForUpdate();
+            const result = await checkForUpdate({ manual: true });
             const { getVersion } = await import("@tauri-apps/api/app");
             const current = await getVersion().catch(() => "");
             if (result.status === "available") {

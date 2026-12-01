@@ -1,5 +1,7 @@
 "use client";
 
+import { isDesktopShell } from "@/lib/platform";
+
 /**
  * 데스크톱 앱의 업데이트 확인 — 한 곳에서.
  *
@@ -10,6 +12,7 @@
  */
 
 export const UPDATE_FOUND_EVENT = "cronos:update-found";
+export type UpdateFound = { update: FoundUpdate; manual: boolean };
 
 export interface FoundUpdate {
     version: string;
@@ -27,16 +30,24 @@ export type UpdateCheckResult =
     | { status: "unsupported" }          // 브라우저·폰 — 업데이터가 없다
     | { status: "error"; message: string };
 
-const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+let activeCheck: Promise<UpdateCheckResult> | undefined;
 
-export async function checkForUpdate(): Promise<UpdateCheckResult> {
-    if (!isTauri()) return { status: "unsupported" };
+export async function checkForUpdate({ manual = false } = {}): Promise<UpdateCheckResult> {
+    if (!isDesktopShell()) return { status: "unsupported" };
+    activeCheck ??= checkInstalledVersion().finally(() => { activeCheck = undefined; });
+    const result = await activeCheck;
+    if (result.status === "available") {
+        window.dispatchEvent(new CustomEvent<UpdateFound>(UPDATE_FOUND_EVENT, { detail: { update: result.update, manual } }));
+    }
+    return result;
+}
+
+async function checkInstalledVersion(): Promise<UpdateCheckResult> {
     try {
         const { check } = await import("@tauri-apps/plugin-updater");
         const found = await check();
         if (!found) return { status: "latest" };
         const update = found as unknown as FoundUpdate;
-        window.dispatchEvent(new CustomEvent<FoundUpdate>(UPDATE_FOUND_EVENT, { detail: update }));
         return { status: "available", update };
     } catch (err) {
         // 폰(안드로이드)은 Tauri 지만 업데이터 플러그인이 없다. 그것도 "지원 안 함" 이다.

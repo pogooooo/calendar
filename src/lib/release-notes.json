@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.3.14",
+    "date": "2026-12-01",
+    "notes": {
+      "ko": [
+        "웹 탭에서 새 배포를 감지하면 오른쪽 아래에 새 버전 적용을 표시합니다.",
+        "Windows에서 창을 닫아도 CRONOS가 트레이에서 새 버전을 확인하고 알림을 보냅니다. 완전히 종료하려면 트레이 메뉴에서 종료를 선택하세요."
+      ],
+      "en": [
+        "Open browser tabs show a bottom-right notice when a new web build is available.",
+        "On Windows, CRONOS can notify you of updates while its main window is closed. Choose Quit from the system tray to exit completely."
+      ]
+    }
+  },
+  {
     "version": "1.3.13",
     "date": "2026-12-01",
     "notes": {

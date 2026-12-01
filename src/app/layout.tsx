@@ -5,6 +5,7 @@ import StyledComponentsRegistry from "@/lib/StyledComponentsRegistry";
 import {Metadata} from "next";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import ThemeProviderWrapper from "@/components/ThemeProviderWrapper";
+import WebUpdateNotice from "@/components/update/WebUpdateNotice";
 import StoreInitializer from "@/components/StoreInitializer";
 import DesktopWidgetRestore from "@/components/DesktopWidgetRestore";
 import DesktopDragRegion from "@/components/DesktopDragRegion";
@@ -79,6 +80,7 @@ export default function RootLayout({children,}: Readonly<{ children: React.React
                         <StoreInitializer>
                             <DesktopWidgetRestore />
                             <DesktopDragRegion />
+                            {process.env.NEXT_PUBLIC_WEB_BUILD_ID && <WebUpdateNotice />}
                             {children}
                         </StoreInitializer>
                     </GoogleOAuthProvider>

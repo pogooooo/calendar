@@ -415,6 +415,8 @@ export interface Translations {
         version: (v: string) => string;
         description: string;
         install: string;
+        webReady: string;
+        reload: string;
         later: string;
         retry: string;
         downloading: (pct: number) => string;

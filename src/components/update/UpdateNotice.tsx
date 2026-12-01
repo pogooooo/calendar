@@ -3,16 +3,12 @@
 import * as React from "react";
 import { X, Download } from "lucide-react";
 import { useT } from "@/i18n/useT";
-import { checkForUpdate, UPDATE_FOUND_EVENT, type FoundUpdate } from "@/lib/updater";
+import { checkForUpdate, UPDATE_FOUND_EVENT, type FoundUpdate, type UpdateFound } from "@/lib/updater";
 import useSettingStore from "@/store/useSettingStore";
 
-import { usePickTheme, type ThemeImpls } from "@/styles/themed";
-import * as CelestialS from "./celestial/CelestialUpdateNotice.styles";
-import * as MapleS from "./maple/MapleUpdateNotice.styles";
-import * as OceanS from './ocean/OceanUpdateNotice.styles';
-
-/** 갈래마다 제 모양. 갈래를 더하면 여기서 컴파일러가 짚는다 */
-const STYLES: ThemeImpls<typeof CelestialS> = { celestial: CelestialS, maple: MapleS, ocean: OceanS  };
+import { usePickTheme } from "@/styles/themed";
+import { isDesktopShell } from "@/lib/platform";
+import { updateNoticeThemes } from "./UpdateNoticeTheme.styles";
 
 type Phase = "idle" | "available" | "downloading" | "ready" | "failed";
 
@@ -24,31 +20,35 @@ interface UpdateInfo {
 }
 
 export default function UpdateNotice() {
-    const S = usePickTheme(STYLES);
+    const S = usePickTheme(updateNoticeThemes);
     const t = useT();
     const [phase, setPhase] = React.useState<Phase>("idle");
     const [info, setInfo] = React.useState<UpdateInfo | null>(null);
     const [percent, setPercent] = React.useState(0);
     const updateRef = React.useRef<FoundUpdate | null>(null);
+    const dismissedVersion = React.useRef<string | null>(null);
     const locale = useSettingStore((s) => s.locale);
 
     React.useEffect(() => {
-        // 어디서 찾았든(켜질 때·6시간마다·설정의 확인 단추) 여기로 모인다
+        if (!isDesktopShell()) return;
         const onFound = (e: Event) => {
-            const update = (e as CustomEvent<FoundUpdate>).detail;
+            const { update, manual } = (e as CustomEvent<UpdateFound>).detail;
+            if (!manual && dismissedVersion.current === update.version) return;
             updateRef.current = update;
             setInfo({ version: update.version, notes: update.body, notesEn: typeof update.rawJson?.notes_en === "string" ? update.rawJson.notes_en : undefined });
             setPhase((p) => (p === "idle" || p === "failed" ? "available" : p));
         };
         window.addEventListener(UPDATE_FOUND_EVENT, onFound);
 
-        // 켜질 때 한 번, 그 뒤로는 6시간마다. 앱을 며칠씩 켜 두는 사람이 새 버전을 놓치지 않게.
-        checkForUpdate();
-        const timer = window.setInterval(() => { checkForUpdate(); }, 6 * 60 * 60 * 1000);
+        const check = () => { if (!document.hidden) void checkForUpdate(); };
+        check();
+        const timer = window.setInterval(check, 5 * 60 * 1000);
+        window.addEventListener("focus", check);
 
         return () => {
             window.removeEventListener(UPDATE_FOUND_EVENT, onFound);
             window.clearInterval(timer);
+            window.removeEventListener("focus", check);
         };
     }, []);
 
@@ -88,6 +88,10 @@ export default function UpdateNotice() {
     }, []);
 
     if (phase === "idle" || !info) return null;
+    const dismiss = () => {
+        dismissedVersion.current = info.version;
+        setPhase("idle");
+    };
     const notes = locale === "en" && info.notesEn ? info.notesEn : info.notes;
 
     return (
@@ -96,7 +100,7 @@ export default function UpdateNotice() {
             <S.Head>
                 <S.Label>{t.update.title}</S.Label>
                 {phase === "available" && (
-                    <S.CloseBtn onClick={() => setPhase("idle")} aria-label={t.update.later}>
+                    <S.CloseBtn onClick={dismiss} aria-label={t.update.later}>
                         <X size={13} />
                     </S.CloseBtn>
                 )}
@@ -116,7 +120,7 @@ export default function UpdateNotice() {
                     )}
                     <S.Desc>{t.update.description}</S.Desc>
                     <S.Row>
-                        <S.GhostBtn onClick={() => setPhase("idle")}>{t.update.later}</S.GhostBtn>
+                        <S.GhostBtn onClick={dismiss}>{t.update.later}</S.GhostBtn>
                         <S.PrimaryBtn onClick={handleInstall}>
                             <Download size={13} />
                             {t.update.install}
@@ -138,7 +142,7 @@ export default function UpdateNotice() {
                 <>
                     <S.Desc>{t.update.failed}</S.Desc>
                     <S.Row>
-                        <S.GhostBtn onClick={() => setPhase("idle")}>{t.update.later}</S.GhostBtn>
+                        <S.GhostBtn onClick={dismiss}>{t.update.later}</S.GhostBtn>
                         <S.PrimaryBtn onClick={handleInstall}>{t.update.retry}</S.PrimaryBtn>
                     </S.Row>
                 </>

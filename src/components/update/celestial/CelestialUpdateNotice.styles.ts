@@ -18,12 +18,17 @@ export const Panel = styled.div`
     right: 20px;
     bottom: 20px;
     z-index: 500;
-    width: 290px;
+    box-sizing: border-box;
+    width: min(324px, calc(100vw - 40px));
+    @media (max-width: 600px) {
+        bottom: max(72px, calc(env(safe-area-inset-bottom) + 68px));
+    }
     padding: 14px 16px 16px;
     background-color: ${p => p.theme.colors.background};
     border: 1px solid ${p => p.theme.colors.primary};
     box-shadow: 0 0 18px ${p => p.theme.colors.primary}33;
     animation: ${rise} 0.35s ease-out both;
+    @media (prefers-reduced-motion: reduce) { animation: none; }
 `;
 
 export const Corner = styled.span`

@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -15,6 +16,7 @@ const result = spawnSync("npx", ["opennextjs-cloudflare", "build"], {
     env: {
         ...process.env,
         BUILD_TARGET: "cloudflare",
+        CRONOS_WEB_BUILD_ID: randomBytes(12).toString("hex"),
         AUTH_SECRET: undefined,
         BREVO_API_KEY: undefined,
         RESEND_API_KEY: undefined,

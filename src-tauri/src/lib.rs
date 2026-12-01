@@ -4,6 +4,9 @@ use tauri::{Emitter, WebviewWindowBuilder, WebviewUrl};
 use std::sync::{Arc, Mutex};
 use std::collections::HashSet;
 
+#[cfg(target_os = "windows")]
+mod updates;
+
 #[cfg(debug_assertions)]
 const BASE_URL: &str = "http://localhost:3000";
 
@@ -608,15 +611,22 @@ fn show_main_window(app: &tauri::AppHandle) {
     }
 }
 
-/// 메인 창의 닫기: 위젯이 떠 있으면 숨기기만 한다 (위젯이 계속 살아야 하니까).
-/// 위젯이 없으면 그대로 닫히고, 마지막 창이라 앱이 끝난다.
+#[cfg(desktop)]
+fn background_updates_active(app: &tauri::AppHandle) -> bool {
+    #[cfg(target_os = "windows")]
+    { updates::tray_active(app) }
+    #[cfg(not(target_os = "windows"))]
+    { let _ = app; false }
+}
+
+/// Windows 트레이 또는 위젯이 실행 중이면 메인 창만 숨긴다.
 #[cfg(desktop)]
 fn attach_main_close_guard(app: &tauri::AppHandle, win: &tauri::WebviewWindow) {
     let app = app.clone();
     let me = win.clone();
     win.on_window_event(move |event| {
         if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-            if any_widget_open(&app) {
+            if background_updates_active(&app) || any_widget_open(&app) {
                 api.prevent_close();
                 let _ = me.hide();
             }
@@ -744,7 +754,9 @@ async fn open_widget(
                                 *k != closed_kind.as_str()
                                     && app_for_exit.get_webview_window(&format!("widget-{k}")).is_some()
                             });
-                            if main_hidden && !others_open && !any_widget_settings_open(&app_for_exit, None) {
+                            if main_hidden && !background_updates_active(&app_for_exit)
+                                && !others_open && !any_widget_settings_open(&app_for_exit, None)
+                            {
                                 app_for_exit.exit(0);
                             }
                         }
@@ -793,7 +805,9 @@ async fn open_widget_settings(app: tauri::AppHandle, kind: String) -> Result<(),
                         let main_visible = app.get_webview_window("main")
                             .and_then(|main| main.is_visible().ok())
                             .unwrap_or(false);
-                        if !main_visible && !any_widget_open(&app) && !any_widget_settings_open(&app, Some(&label)) {
+                        if !main_visible && !background_updates_active(&app)
+                            && !any_widget_open(&app) && !any_widget_settings_open(&app, Some(&label))
+                        {
                             app.exit(0);
                         }
                     });
@@ -1028,6 +1042,9 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init());
 
+    #[cfg(target_os = "windows")]
+    let builder = builder.plugin(tauri_plugin_notification::init());
+
     builder
         .manage(bottom_widgets.clone())
         .invoke_handler({
@@ -1066,6 +1083,13 @@ pub fn run() {
             }
         })
         .setup(move |app| {
+            #[cfg(target_os = "windows")]
+            if !cfg!(debug_assertions) {
+                if let Err(err) = updates::start(app.handle()) {
+                    eprintln!("[updates] 트레이를 시작하지 못했습니다: {err}");
+                }
+            }
+
             // 남아 있는 자동 실행 항목이 엉뚱한 실행 파일을 가리키면 여기서 바로잡는다.
             #[cfg(desktop)]
             repair_autostart_entry();
