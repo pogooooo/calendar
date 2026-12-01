@@ -1,7 +1,6 @@
 "use client";
 
-import { ControlSeal, CornerStars, MenuCrown } from "@/components/ornament/celestial/ControlOrnaments";
-import { ChevronDown } from "lucide-react";
+import { CornerStars, MenuCrown } from "@/components/ornament/celestial/ControlOrnaments";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/i18n/useT";
@@ -16,7 +15,6 @@ import { gemField, gemPanel } from "@/features/gem/GemLive.styles";
 const GemTrigger = styled(OceanS.Trigger)`
     ${gemField}
     padding-inline: 13px;
-    &:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.primary}; outline-offset: 2px; }
 `;
 const GemMenu = styled(OceanS.Menu)`${gemPanel} backdrop-filter: none;`;
 const GemItem = styled(OceanS.Item)`
@@ -55,22 +53,39 @@ export default function Select({
     const S = usePickTheme(STYLES);
     const celestial = S === CelestialS;
     const listId = React.useId();
+    const valueId = `${listId}-value`;
     const t = useT();
     const hint = placeholder ?? t.form.choose;
     const triggerRef = React.useRef<HTMLButtonElement>(null);
     const menuRef = React.useRef<HTMLDivElement>(null);
     const [open, setOpen] = React.useState(false);
-    const [pos, setPos] = React.useState<{ top: number; left: number; width: number } | null>(null);
+    const [pos, setPos] = React.useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
+    const focusOnOpen = React.useRef(false);
 
     const selected = options.find(o => o.value === value) ?? null;
 
     const place = React.useCallback(() => {
         const rect = triggerRef.current?.getBoundingClientRect();
         if (!rect) return;
-        const width = celestial ? Math.min(rect.width, window.innerWidth - 16) : rect.width;
-        const left = celestial ? Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) : rect.left;
-        setPos({ top: rect.bottom + MENU_GAP, left, width });
-    }, [celestial]);
+        const viewport = window.visualViewport;
+        const minTop = (viewport?.offsetTop ?? 0) + 8;
+        const minLeft = (viewport?.offsetLeft ?? 0) + 8;
+        const maxBottom = minTop + (viewport?.height ?? window.innerHeight) - 16;
+        const maxRight = minLeft + (viewport?.width ?? window.innerWidth) - 16;
+        const width = Math.min(Math.max(rect.width, 184), maxRight - minLeft);
+        const left = Math.max(minLeft, Math.min(rect.left, maxRight - width));
+        const below = maxBottom - rect.bottom - MENU_GAP;
+        const above = rect.top - MENU_GAP - minTop;
+        const menu = menuRef.current;
+        const inner = menu?.querySelector(".ce-list");
+        const contentHeight = menu ? menu.scrollHeight + (inner ? inner.scrollHeight - inner.clientHeight : 0) : 240;
+        const flips = below < contentHeight && above > below;
+        const maxHeight = Math.max(0, Math.min(264, flips ? above : below));
+        const measured = Math.min(contentHeight + 2, maxHeight);
+        const top = flips ? rect.top - MENU_GAP - measured : rect.bottom + MENU_GAP;
+        setPos(p => p && p.top === top && p.left === left && p.width === width && p.maxHeight === maxHeight
+            ? p : { top, left, width, maxHeight });
+    }, []);
 
     // 모달 안에서 잘리지 않도록 화면 기준으로 띄우고, 아래가 좁으면 위로 뒤집는다
     React.useLayoutEffect(() => {
@@ -78,26 +93,21 @@ export default function Select({
         place();
     }, [open, place]);
 
+    const positioned = pos !== null;
     React.useLayoutEffect(() => {
-        if (!open || !pos) return;
-        const el = menuRef.current;
-        const rect = triggerRef.current?.getBoundingClientRect();
-        if (!el || !rect) return;
+        if (open && positioned) place();
+    }, [open, positioned, place]);
 
-        const h = el.offsetHeight;
-        let top = rect.bottom + MENU_GAP;
-        if (top + h > window.innerHeight - 8) {
-            top = rect.top - h - MENU_GAP > 8
-                ? rect.top - h - MENU_GAP
-                : Math.max(8, window.innerHeight - h - 8);
-        }
-        setPos(p => (p && p.top === top ? p : p ? { ...p, top } : p));
-    }, [open, pos]);
+    const close = (restoreFocus = false) => {
+        focusOnOpen.current = false;
+        setOpen(false);
+        if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
+    };
 
     React.useEffect(() => {
         if (!open) return;
 
-        const onDown = (e: MouseEvent) => {
+        const onDown = (e: PointerEvent) => {
             const t = e.target as Node;
             if (menuRef.current?.contains(t) || triggerRef.current?.contains(t)) return;
             setOpen(false);
@@ -108,54 +118,71 @@ export default function Select({
                 e.stopImmediatePropagation();
                 e.preventDefault();
                 setOpen(false);
-                if (celestial) triggerRef.current?.focus({ preventScroll: true });
+                triggerRef.current?.focus({ preventScroll: true });
             }
         };
-        const reposition = () => place();
+        const reposition = (event: Event) => {
+            if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+            place();
+        };
+        const viewport = window.visualViewport;
 
-        window.addEventListener("mousedown", onDown);
+        window.addEventListener("pointerdown", onDown);
         window.addEventListener("keydown", onKey, true);
         window.addEventListener("resize", reposition);
         window.addEventListener("scroll", reposition, true);
+        viewport?.addEventListener("resize", reposition);
+        viewport?.addEventListener("scroll", reposition);
         return () => {
-            window.removeEventListener("mousedown", onDown);
+            window.removeEventListener("pointerdown", onDown);
             window.removeEventListener("keydown", onKey, true);
             window.removeEventListener("resize", reposition);
             window.removeEventListener("scroll", reposition, true);
+            viewport?.removeEventListener("resize", reposition);
+            viewport?.removeEventListener("scroll", reposition);
         };
-    }, [open, place, celestial]);
+    }, [open, place]);
 
-    const positioned = pos !== null;
+    const optionButtons = () => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]:not(:disabled)') ?? []);
+
     React.useLayoutEffect(() => {
-        if (!celestial || !open || !positioned) return;
-        const row = menuRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-        const list = row?.parentElement;
+        if (!open || !positioned) return;
+        const menu = menuRef.current;
+        const list = menu?.querySelector<HTMLElement>(".ce-list") ?? menu;
+        const buttons = Array.from(list?.querySelectorAll<HTMLButtonElement>('[role="option"]:not(:disabled)') ?? []);
+        const row = buttons.find(button => button.getAttribute("aria-selected") === "true") ?? buttons[0];
         if (!row || !list) return;
         const bounds = row.getBoundingClientRect();
         const viewport = list.getBoundingClientRect();
         if (bounds.top < viewport.top) list.scrollTop += bounds.top - viewport.top;
         else if (bounds.bottom > viewport.bottom) list.scrollTop += bounds.bottom - viewport.bottom;
-    }, [celestial, open, positioned, value]);
-
-    const move = (delta: number) => {
-        const enabled = options.filter(o => !o.disabled);
-        const i = enabled.findIndex(o => o.value === value);
-        const start = celestial && i < 0 ? (delta > 0 ? -1 : enabled.length) : Math.max(0, i);
-        const next = enabled[Math.min(enabled.length - 1, Math.max(0, start + delta))];
-        if (next) onChange(next.value);
-    };
+        if (focusOnOpen.current) {
+            focusOnOpen.current = false;
+            row.focus();
+        }
+    }, [open, positioned]);
 
     const onTriggerKey = (e: React.KeyboardEvent) => {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
             e.preventDefault();
-            if (!open) { setOpen(true); return; }
-            move(e.key === "ArrowDown" ? 1 : -1);
-        } else if (celestial && e.key === "Tab" && open) {
-            setOpen(false);
-        } else if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            setOpen(v => !v);
+            if (!open) { focusOnOpen.current = true; setOpen(true); return; }
+            const buttons = optionButtons();
+            (buttons.find(button => button.getAttribute("aria-selected") === "true") ?? buttons[0])?.focus();
+        } else if (e.key === "Tab" && open) {
+            close();
         }
+    };
+
+    const onOptionKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (event.key === "Tab") { close(true); return; }
+        const buttons = optionButtons();
+        const index = buttons.findIndex(button => button === document.activeElement);
+        const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+            : event.key === "ArrowDown" ? Math.min(index + 1, buttons.length - 1)
+            : event.key === "ArrowUp" ? Math.max(0, index - 1) : null;
+        if (next === null) return;
+        event.preventDefault();
+        buttons[next]?.focus();
     };
 
     const mark = (o: SelectOption | null, on: boolean) =>
@@ -172,17 +199,16 @@ export default function Select({
                 role="option"
                 aria-selected={on}
                 disabled={o.disabled}
-                tabIndex={celestial ? -1 : undefined}
+                tabIndex={-1}
                 $on={on}
                 onClick={() => {
                     onChange(o.value);
-                    setOpen(false);
-                    if (celestial) triggerRef.current?.focus({ preventScroll: true });
+                    close(true);
                 }}
             >
-                {celestial && !o.color ? <ControlSeal kind="orbit" size={15} /> : mark(o, on)}
-                <S.Value>{o.label}</S.Value>
-                {celestial ? <span aria-hidden="true" className="ce-choice" /> : on && <S.Tick aria-hidden="true">✦</S.Tick>}
+                {(!celestial || o.color) && mark(o, on)}
+                <S.Value data-select-option-label>{o.label}</S.Value>
+                {!celestial && on && <S.Tick aria-hidden="true">✦</S.Tick>}
             </S.Item>
         );
     });
@@ -197,14 +223,14 @@ export default function Select({
                 aria-expanded={open}
                 aria-controls={open ? listId : undefined}
                 aria-label={ariaLabel}
+                aria-describedby={ariaLabel ? valueId : undefined}
                 disabled={disabled}
                 onClick={() => setOpen(v => !v)}
                 onKeyDown={onTriggerKey}
             >
-                {celestial && <ControlSeal kind="orbit" size={19} />}
                 {(!celestial || selected?.color) && mark(selected, true)}
-                <S.Value $placeholder={!selected}>{selected ? selected.label : hint}</S.Value>
-                <S.Chev $open={open} aria-hidden="true">{celestial ? <ChevronDown size={16} focusable="false" /> : "▾"}</S.Chev>
+                <S.Value id={valueId} $placeholder={!selected}>{selected ? selected.label : hint}</S.Value>
+                <S.Chev $open={open} aria-hidden="true">▾</S.Chev>
             </S.Trigger>
 
             {open && pos && typeof document !== "undefined" && createPortal(
@@ -213,7 +239,8 @@ export default function Select({
                     role="listbox"
                     id={listId}
                     aria-label={ariaLabel}
-                    style={{ top: pos.top, left: pos.left, ...(celestial ? { width: pos.width } : { minWidth: pos.width }) }}
+                    onKeyDown={onOptionKey}
+                    style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
                 >
                     {celestial && <><CornerStars four /><MenuCrown /></>}
                     {celestial ? <div className="ce-list" role="presentation">{items}</div> : items}

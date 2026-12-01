@@ -17,7 +17,7 @@ export * from "../celestial/CelestialDateTimePicker.styles";
 
 const onPrimary = (p: { theme: { mode: string } }) => (p.theme.mode === "dark" ? "#06110F" : "#FFFFFF");
 
-/** 여는 칸 — 흰 칸에 선 하나. 열리면 청록 선과 옅은 고리 */
+/** 여는 칸 — 열리면 면을 옅게 채운다. */
 export const Trigger = styled(C.Trigger)`
     ${tideInput}
     gap: 8px;
@@ -32,8 +32,9 @@ export const Trigger = styled(C.Trigger)`
     &:hover { border-color: ${(p) => ink(p.theme, 0.2)}; }
 
     ${(p) => p.$open && css`
-        border-color: ${p.theme.colors.primary};
-        box-shadow: 0 0 0 3px ${withAlpha(p.theme.colors.primary, 0.16)};
+        border-color: var(--field-focus-edge);
+        background-color: var(--field-focus-fill);
+        box-shadow: none;
     `}
 `;
 
@@ -151,7 +152,7 @@ export const Day = styled(C.Day)`
     &:hover span { color: inherit; }
 
     &:focus-visible { outline: none; }
-    &:focus-visible::after { box-shadow: 0 0 0 2px ${(p) => withAlpha(p.theme.colors.primary, 0.55)}; }
+    &:focus-visible::after { box-shadow: 0 0 0 1px var(--field-focus-edge); }
 
     /* 기간 — 두 날 사이를 잇는 옅은 청록 띠 (1px 실선 대신) */
     ${(p) => (p.$inRange || p.$edgeStart || p.$edgeEnd) && css`

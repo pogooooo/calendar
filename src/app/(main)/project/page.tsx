@@ -223,7 +223,7 @@ export default function ProjectPage() {
 
 
             {!selectedProject && (
-                <S.Empty>
+                <S.Empty data-route-sheet>
                     <EmptyArt kind="projects" />
                     {t.home.noProjects}
                 </S.Empty>

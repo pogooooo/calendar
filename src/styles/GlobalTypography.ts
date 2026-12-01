@@ -1,4 +1,5 @@
 import { createGlobalStyle } from "styled-components";
+import { withAlpha } from "./color";
 
 export const FONT_SIZE_OPTIONS = [
     { key: "sm", label: "작게", px: 14 },
@@ -26,6 +27,8 @@ export const getFontWeight = (key: string | undefined) =>
 const GlobalTypography = createGlobalStyle<{ $sizePx: number; $weight: number }>`
     html {
         font-size: ${(props) => props.$sizePx}px;
+        --field-focus-edge: ${({ theme }) => withAlpha(theme.colors.text, .24)};
+        --field-focus-fill: color-mix(in srgb, ${({ theme }) => theme.colors.text} 8%, ${({ theme }) => theme.colors.surface});
     }
 
     html[data-drag-active], html[data-drag-active] * {
@@ -33,9 +36,20 @@ const GlobalTypography = createGlobalStyle<{ $sizePx: number; $weight: number }>
         user-select: none !important;
     }
 
-    :where(button, a, input, textarea, select, [tabindex]):focus-visible {
-        outline: 2px solid ${(props) => props.theme.colors.primary};
-        outline-offset: 3px;
+    :where(button, a, input, textarea, select, summary, [tabindex]):focus-visible {
+        outline: 1px solid ${({ theme }) => withAlpha(theme.colors.text, .6)};
+        outline-offset: 2px;
+    }
+
+    @media (forced-colors: none) {
+        /* Keep component focus shapes and insets, with a consistent stroke. */
+        :where(button, a, input, textarea, select, summary, [tabindex]):focus-visible {
+            outline-width: 1px !important;
+        }
+        :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="image"]), textarea, select):focus:not(:autofill) {
+            box-shadow: none !important;
+            &:not([aria-invalid="true"], :user-invalid) { border-color: var(--field-focus-edge) !important; }
+        }
     }
 
     /* 기기의 동작 줄이기는 data-theme-motion 이 담는다 — 따르면 off(첫 그림 스크립트·ThemeProviderWrapper),

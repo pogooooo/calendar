@@ -80,7 +80,7 @@ export const QuickForm = styled(C.QuickForm)`
         padding: 2px;
     }
     &&:hover { border-color: var(--gem-line); }
-    &:focus-within { box-shadow: 0 0 0 2px var(--gem-line); }
+    &:focus-within { box-shadow: none; }
     .dot { transform: none; border-radius: 50%; }
     input { min-height: 40px; font-size: max(16px, .94rem); color: var(--gem-ink); }
     input::placeholder { color: var(--gem-muted); }

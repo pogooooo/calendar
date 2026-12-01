@@ -50,7 +50,7 @@ export default function ProjectModalView({
     };
 
     return (
-        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="450px" ariaLabel={data.title || f.projectName}>
+        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="450px" ariaLabel={data.title || f.projectName} ornamented>
             <S.FormWrapper onSubmit={onSave} aria-busy={pending}>
                 <S.Header>
                     <S.TitleInput
@@ -68,7 +68,7 @@ export default function ProjectModalView({
                     </S.CloseButton>
                 </S.Header>
 
-                <S.ScrollBody disabled={pending}>
+                <S.ScrollBody data-project-form-scroll inert={pending || undefined}>
                     <S.FieldRow style={{ borderBottom: 'none' }}>
                         <S.FieldLabel><Folder size={16} /> {t.challenge.category}</S.FieldLabel>
                         <div style={{ width: '180px' }}>
@@ -146,7 +146,7 @@ export default function ProjectModalView({
                 </S.ScrollBody>
 
                 {error && <S.ErrorMessage role="alert">{error}</S.ErrorMessage>}
-                <S.Footer>
+                <S.Footer data-modal-actions>
                     {mode === 'edit' && onDelete && (
                         <SecondaryButton type="button" onClick={onDelete} disabled={pending} $width="70px" $height="36px" $variant="danger">
                             {t.project.deleteProject}

@@ -73,7 +73,7 @@ export const Days = styled(C.Days)`
 
 /** 칸 크기는 모든 상태에서 같다. 오늘과 선택한 날이 다르면 두 표시가 함께 남는다. */
 export const Day = styled(C.Day)`
-    && { position:relative; min-height:82px; gap:5px; padding:8px 0 7px; border:0; border-radius:0; background:${p => p.$selected ? withAlpha(p.theme.colors.primary, .06) : 'transparent'}; box-shadow:${p => p.$selected ? `inset 0 -2px 0 ${p.theme.colors.primary}` : 'none'}; color:${p => p.$weekend ? p.theme.colors.weekend : p.theme.colors.text}; }
+    && { position:relative; min-height:82px; gap:5px; padding:8px 0 7px; border:0; border-radius:0; background:${p => p.$selected ? withAlpha(p.theme.colors.primary, .11) : 'transparent'}; box-shadow:none; color:${p => p.$weekend ? p.theme.colors.weekend : p.theme.colors.text}; }
     && .name { font-family:${p => p.theme.fonts.body}; font-size:.67rem; letter-spacing:0; opacity:1; color:${p => p.$selected || p.$today ? p.theme.colors.primary : p.theme.colors.textSecondary}; }
     && .num { position:relative; width:36px; height:32px; line-height:24px; border:0; border-radius:0; font-family:${p => p.theme.fonts.numeral}; font-size:1.1rem; font-weight:${p => p.$selected || p.$today ? 750 : 550}; color:${p => p.$selected || p.$today ? p.theme.colors.primary : 'inherit'}; }
     ${p => p.$today && css`&& .num { color:${p.theme.colors.primary}; font-weight:800; text-decoration:underline; text-decoration-thickness:1.5px; text-underline-offset:6px; text-decoration-skip-ink:none; }`}

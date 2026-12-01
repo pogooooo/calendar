@@ -37,7 +37,7 @@ export const ViewSwitch = styled.div<{ $active?: number }>`
         background: ${p => p.theme.colors.surface};
         border-color: ${p => p.theme.colors.border};
         border-radius: 5px;
-        &::before { border-radius: 3px; background: ${p => p.theme.mode === "light" ? "#202B40" : p.theme.colors.background}; box-shadow: inset 0 0 0 1px ${p => p.theme.colors.primary}, inset 0 0 0 3px ${p => p.theme.colors.background}, inset 0 0 0 4px ${p => p.theme.colors.primary}66; }
+        &::before { border-radius: 3px; background: ${p => p.theme.mode === "light" ? "#202B40" : p.theme.colors.background}; }
         @media (prefers-reduced-motion: reduce) { &&::before { transition: none; } }
     `)}
 `;

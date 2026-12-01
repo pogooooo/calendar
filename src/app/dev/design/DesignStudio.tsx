@@ -21,6 +21,7 @@ import useAnniversaryStore from '@/store/useAnniversaryStore';
 import useSettingStore from '@/store/useSettingStore';
 import useDailyStore from '@/store/useDailyStore';
 import { labelKey, wallNow } from '@/lib/dateKey';
+import { addDaysToKey } from '@/lib/timezone';
 import { bustFetchCache } from '@/lib/fetchOnce';
 import DesktopWidgetStudio from './DesktopWidgetStudio';
 import { DialogProvider } from '@/components/dialog/DialogProvider';
@@ -105,6 +106,7 @@ export default function DesignStudio() {
         if(family) useSettingStore.setState({theme:family});
         if(q.get('mode')) useSettingStore.getState().setThemeOption(family??old.theme,q.get('mode')!);
         const isEmpty=q.get('empty')==='1';
+        const widgetPreview=q.get('screen')==='widget';
         useTodoStore.setState({todos:isEmpty?[]:fixture});
         useCategoryStore.setState({categories});
         const timelineFixture: ProjectTaskType[] = Array.from({length:13},(_,index)=>{
@@ -115,10 +117,24 @@ export default function DesignStudio() {
         });
         timelineFixture[12].blockedBy=[timelineFixture[0]];
         const projectTasks=q.get('timeline')==='dense'?timelineFixture.map(task=>({...task,startAt:timelineFixture[0].startAt,endAt:timelineFixture[12].endAt})):q.get('timeline')==='many'?timelineFixture:[{id:'studio-task',title:'캘린더와 위젯의 정보 위계 점검',status:'todo',priority:'high',projectId:'studio-project'}];
-        useProjectStore.setState({projects:isEmpty?[]:[{id:'studio-project',title:'서비스 개편 · 사용자 경험 개선 프로젝트',status:'doing',categoryId:categories[0].id,startAt:`${day}T00:00:00+09:00`,endAt:`${day}T23:59:00+09:00`,tasks:projectTasks}]});
-        useChallengeStore.setState({challenges:isEmpty?[]:[{id:'studio-challenge',title:'물 2L 마시기',startAt:`${day}T00:00:00+09:00`,interval:1,targetCount:30,categoryId:categories[1].id,completions:[]}]});
+        const projectMenuSamples = q.get('projects') === 'menu'
+            ? ['이용 안내 개편', '콘텐츠 작업 일정', '다음 분기 자료와 발표용 문서 정리', '가을 작업 기록', '회의와 검토', '자료 보관'].map((title, index) => ({
+                id: `studio-project-${index + 2}`, title, status: 'doing' as const, categoryId: categories[index % categories.length].id, tasks: [],
+            }))
+            : [];
+        useProjectStore.setState({projects:isEmpty?[]:[{id:'studio-project',title:'서비스 개편 · 사용자 경험 개선 프로젝트',status:'doing',categoryId:categories[0].id,startAt:`${day}T00:00:00+09:00`,endAt:`${day}T23:59:00+09:00`,tasks:projectTasks}, ...projectMenuSamples]});
+        const challengeId='studio-challenge';
+        const challengeStart=widgetPreview?addDaysToKey(day,-6):day;
+        const completions=widgetPreview?[-6,-4,-2,0].map(offset=>({
+            id:`studio-record-${offset}`,challengeId,targetDate:`${addDaysToKey(day,offset)}T00:00:00Z`,
+        })):[];
+        useChallengeStore.setState({challenges:isEmpty?[]:[{id:challengeId,title:'물 2L 마시기',startAt:`${challengeStart}T00:00:00+09:00`,interval:1,targetCount:30,categoryId:categories[1].id,completions}]});
         useAnniversaryStore.setState({anniversaries:isEmpty?[]:[{id:'studio-anniversary',title:'함께한 날',month:Number(day.slice(5,7)),day:Number(day.slice(8,10))}]});
-        useDailyStore.setState({tasks:[],memo:'읽는 영역과 조작 영역을 분리해 확인합니다.',memoDate:day});
+        const quickTasks=widgetPreview&&!isEmpty?[
+            {id:'studio-quick-notes',text:'회고 메모 정리',isDone:false,date:`${day}T00:00:00+09:00`},
+            {id:'studio-quick-materials',text:'다음 주 자료 붙이기',isDone:true,date:`${day}T00:00:00+09:00`},
+        ]:[];
+        useDailyStore.setState({tasks:quickTasks,memo:'읽는 영역과 조작 영역을 분리해 확인합니다.',memoDate:day});
         bustFetchCache();
         // eslint-disable-next-line react-hooks/set-state-in-effect -- The studio must seed external stores before mounting data consumers.
         setReady(true);

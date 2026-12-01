@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { ProjectHeaderProps } from "./ProjectHeader";
 import { useT } from "@/i18n/useT";
+import Select from "@/components/input/select/Select";
+import useMobilePresentation from "@/hooks/useMobilePresentation";
 import { usePickTheme, type ThemeImpls } from "@/styles/themed";
 import * as CelestialS from "./celestial/CelestialProjectHeader.styles";
 import * as MapleS from "./maple/MapleProjectHeader.styles";
@@ -23,6 +25,7 @@ const ProjectHeaderView = React.forwardRef<HTMLDivElement, ProjectHeaderProps>((
                                                                                      }, ref) => {
     const S = usePickTheme(STYLES);
     const t = useT();
+    const mobile = useMobilePresentation();
     return (
         <S.HeaderWrapper ref={ref}>
             <S.Header>
@@ -47,9 +50,15 @@ const ProjectHeaderView = React.forwardRef<HTMLDivElement, ProjectHeaderProps>((
                 </S.HeaderActions>
             </S.Header>
 
-            {/* ✨ page.tsx에 있던 탭 영역이 헤더 컴포넌트 내부로 이동했습니다. */}
-            <S.TabContainer>
-                {projects.map(project => (
+            <S.TabContainer data-project-picker={mobile || undefined}>
+                {mobile && projects.length > 0 ? (
+                    <Select
+                        ariaLabel={t.project.selectProject}
+                        value={selectedProjectId ?? ""}
+                        onChange={onSelectProject}
+                        options={projects.map(project => ({ value: project.id, label: project.title }))}
+                    />
+                ) : projects.map(project => (
                     <S.Tab
                         key={project.id}
                         $active={project.id === selectedProjectId}

@@ -19,11 +19,12 @@ export default function CelestialCategoryLayout({
     activeTab, plate, tabs, creator, description, members, todos, empty, dialogs,
 }: CategoryLayoutProps) {
     const t = useT();
-    const gem = useThemeFamily() === "gem";
+    const family = useThemeFamily();
+    const gem = family === "gem";
 
     return (
         <S.CategoryWrapper>
-        <S.CenterWrapper>
+        <S.CenterWrapper data-route-sheet>
             <S.Zodiac viewBox="0 0 400 400" aria-hidden>
                 <circle className="dashed" cx="200" cy="200" r="190" />
                 <circle cx="200" cy="200" r="160" />
@@ -49,19 +50,20 @@ export default function CelestialCategoryLayout({
                                 type="button"
                                 $color={cat.color}
                                 $isSelected={isSelected}
+                                aria-pressed={isSelected}
                                 style={{ animationDelay: `${Math.min(idx, 10) * 45}ms` }}
                                 onClick={() => select(cat.id)}
                             >
                                 <span className="num">{ROMAN[idx] ?? String(idx + 1)}</span>
                                 <span className="chip" />
                                 <span className="nm">{cat.name}</span>
-                                {isSelected && <span className="mark">✦</span>}
+                                {family !== "celestial" && isSelected && <span className="mark" aria-hidden="true">✦</span>}
                             </S.DeckCard>
                         );
                     })}
 
                     <S.DeckAddCard type="button" onClick={onAdd} aria-label={t.category.newCategory}>
-                        {gem ? t.category.newCategory : t.category.addCategory}
+                        {gem || family === "celestial" ? t.category.newCategory : t.category.addCategory}
                     </S.DeckAddCard>
                 </S.CategoryList>
             </S.SidebarContainer>

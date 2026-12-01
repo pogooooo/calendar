@@ -1,5 +1,5 @@
 import { celestialOnly } from "@/styles/celestial/ornaments";
-import { paperButton, switchControl } from "@/styles/celestial/controls";
+import { iconButton, switchControl } from "@/styles/celestial/controls";
 import styled, { css } from "styled-components";
 import { MOBILE } from "@/styles/breakpoints";
 
@@ -33,7 +33,7 @@ export const Header = styled.div`
     justify-content: space-between;
     align-items: center;
     padding: 20px 24px 12px 24px;
-    border-bottom: 1px solid ${(props) => props.theme.colors.primary};
+    border-bottom: 1px solid var(--modal-divider, ${(props) => props.theme.colors.primary});
 
     ${MOBILE} {
         padding: 14px 16px 12px;
@@ -86,7 +86,7 @@ export const Header = styled.div`
     }
     ${celestialOnly(css`
         && .title-input { padding-inline: 9px; min-height: 38px; }
-        && .close-btn { ${paperButton} }
+        && .close-btn { ${iconButton} }
     `)}
 `;
 

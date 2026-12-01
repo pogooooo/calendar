@@ -83,7 +83,7 @@ export default function TaskModalView({
 
     const candidates = tasks.filter(task => task.id !== data.id && (task.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()) || data.blockedBy?.some(b => b.id === task.id)));
     return (
-        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="480px" ariaLabel={data.title || f.taskName}>
+        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="480px" ariaLabel={data.title || f.taskName} ornamented>
             <S.FormWrapper onSubmit={onSave} aria-busy={pending}>
                 <S.Header>
                     <S.TitleInput
@@ -101,7 +101,7 @@ export default function TaskModalView({
                     </S.CloseButton>
                 </S.Header>
 
-                <S.ScrollBody disabled={pending}>
+                <S.ScrollBody data-project-form-scroll inert={pending || undefined}>
                     <S.FieldRow>
                         <S.FieldLabel><CircleDot size={16} /> {t.project.status}</S.FieldLabel>
                         <div style={{ width: '120px' }}>
@@ -236,7 +236,7 @@ export default function TaskModalView({
                 </S.ScrollBody>
 
                 {error && <S.ErrorMessage role="alert">{error}</S.ErrorMessage>}
-                <S.Footer>
+                <S.Footer data-modal-actions>
                     {mode === 'edit' && onDelete && (
                         <SecondaryButton type="button" onClick={onDelete} disabled={pending} $width="70px" $height="36px" $variant="danger">
                             {t.project.deleteTask}

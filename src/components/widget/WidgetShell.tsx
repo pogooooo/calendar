@@ -378,7 +378,8 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
 
     return (
         <WidgetMotionContext.Provider value={appearance.effect}><MotionRules><S.Shell
-            style={{background:'transparent',borderColor:'transparent',boxShadow:'none'}}
+            style={{background:'transparent',borderColor:'transparent',boxShadow:'none',
+                '--widget-ornament-opacity': appearance.intensity} as React.CSSProperties}
             data-widget={kind}
             data-widget-design={appearance.design}
             data-widget-motion={widgetMotion}

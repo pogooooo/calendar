@@ -36,7 +36,8 @@ export const Project = styled.div`
     display:flex;align-items:center;gap:8px;min-width:0;
     padding-inline:4px;border-bottom:1px solid var(--line);margin-bottom:10px;
     small {flex:none;max-width:25%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:.72rem;}
-    select {min-height:44px;flex:1;min-width:0;width:100%;text-overflow:ellipsis;border:0;background:var(--page);font-weight:650;font-size:.86rem;}
+    > div { flex:1; min-width:0; }
+    button[aria-haspopup="listbox"] { min-height:44px; font-weight:650; font-size:.86rem; }
 `;
 export const Summary = styled.section`
     position:relative;isolation:isolate;min-height:88px;padding:11px 14px;
@@ -55,7 +56,7 @@ export const Toolbar = styled.div`
     nav {display:flex; align-items:stretch;}
     button {min-height:44px;font-size:.78rem;padding:0 8px;}
     nav button {border:0;border-bottom:2px solid var(--fine);background:none;color:var(--muted);}
-    nav button[aria-pressed="true"] {border-color:var(--gold);color:inherit;font-weight:700;}
+    nav button[aria-pressed="true"] {background:var(--sand);color:inherit;font-weight:700;}
     >button {display:flex;align-items:center;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:6px;font-weight:650;}
 `;
 export const Week = styled.section`
@@ -99,7 +100,7 @@ export const Bar = styled.button`
     display:flex;align-items:center;gap:4px;
     padding:3px 4px;margin:1px 2px;text-align:left;min-width:0;min-height:28px;
     font-size:.72rem;font-weight:650;line-height:1.3;border-radius:4px;border:1px solid var(--line);background:var(--paper);
-    &[aria-pressed="true"] {background:var(--sand);outline:1px solid var(--control-ink);outline-offset:0;}
+    &[aria-pressed="true"] {background:var(--sand);font-weight:750;}
     >span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
     &:focus-visible {outline-offset:-2px;}
 `;

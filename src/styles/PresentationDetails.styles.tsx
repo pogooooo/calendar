@@ -17,15 +17,11 @@ const Details=createGlobalStyle<{ $controlInk:string }>`
         --control-ink: ${({$controlInk}) => $controlInk};
         --reading-surface: ${({theme}) => theme.colors.surface};
     }
-    :where(button, a, input, textarea, select, [tabindex='0']):focus-visible {
-        outline:2px solid var(--control-ink); outline-offset:3px;
-    }
     :where(button, a, [role='button']) { touch-action:manipulation; }
     button:disabled { cursor:default; }
     [data-calendar-navigation] .nav-btn, [data-calendar-navigation] > button { color:var(--control-ink); }
     [data-calendar-navigation] .nav-btn { min-width:36px; min-height:36px; }
     [data-calendar-navigation] > button:disabled { opacity:.65; }
-    html[data-presentation] [data-month-cell][data-selected] { box-shadow:inset 0 0 0 1px var(--control-ink); }
     [data-month-cell][aria-current='date'] .day-number { font-weight:750; text-decoration:underline; text-underline-offset:5px; }
     [data-month-cell][data-selected] .day-number { font-weight:750; }
     [data-day-todo-row], [data-home-row] { color:${({theme})=>theme.colors.text}; }
@@ -34,7 +30,7 @@ const Details=createGlobalStyle<{ $controlInk:string }>`
     [data-day-todo-row][data-done] .title { text-decoration:line-through; }
     [data-calendar-panel] > button { color:var(--control-ink); }
     [data-calendar-panel] > button:focus-visible { outline-offset:-3px; }
-    [data-month-cell]:focus-visible {outline:2px solid ${({theme})=>theme.colors.primary};outline-offset:-3px;z-index:2;}
+    [data-month-cell]:focus-visible {outline:1px solid var(--field-focus-edge);outline-offset:-2px;z-index:2;}
 
     [data-calendar-region='month'] [data-month-more] {height:16px;min-height:16px;line-height:16px;font-size:.66rem;}
     [data-calendar-region='month'] [data-month-cell] .day-header {

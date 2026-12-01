@@ -27,7 +27,11 @@ export const paperButton = celestialOnly(css`
     background: var(--ce-paper);
     box-shadow: inset 0 0 0 2px var(--ce-paper), inset 0 0 0 3px var(--ce-line);
     line-height: 1.25;
-    &:hover:not(:disabled) { background: var(--ce-hover); border-color: var(--ce-brass); box-shadow: inset 0 0 0 2px var(--ce-hover), inset 0 0 0 3px var(--ce-brass); }
+    &:hover:not(:disabled) {
+        background: var(--ce-hover);
+        border-color: var(--field-focus-edge);
+        box-shadow: inset 0 0 0 2px var(--ce-hover), inset 0 0 0 3px var(--field-focus-edge);
+    }
     &:active:not(:disabled) { transform: translateY(1px); }
     ${interaction}
 `);
@@ -52,11 +56,11 @@ export const field = celestialOnly(css`
     ${inks}
     background: var(--ce-paper);
     color: var(--ce-ink);
-    border: 1px solid var(--ce-line);
+    border: 1px solid var(--field-focus-edge);
     border-radius: 3px;
     box-shadow: none;
-    &:hover:not(:disabled), &[aria-expanded="true"] { border-color: var(--ce-brass); box-shadow: none; }
-    &:focus, &:focus-visible { border-color: var(--ce-brass); outline: 2px solid var(--ce-brass); outline-offset: 1px; box-shadow: none; }
+    &[aria-expanded="true"] { background-color: var(--field-focus-fill); }
+    &:focus-visible { outline: 1px solid var(--field-focus-edge); outline-offset: 1px; }
     &::placeholder { color: ${p => p.theme.colors.textSecondary}; opacity: 1; }
     &[aria-invalid="true"] { border-color: ${p => p.theme.colors.error}; }
     &:disabled { opacity: .58; }
@@ -97,8 +101,8 @@ export const optionRow = celestialOnly(css`
     border-radius: 2px;
     &:hover:not(:disabled) { background: var(--ce-hover); border-color: var(--ce-line); }
     &[aria-selected="true"], &[aria-pressed="true"] {
-        color: var(--ce-star); background: var(--ce-night); border-color: var(--ce-brass);
-        &:hover:not(:disabled) { color: var(--ce-star); background: var(--ce-night); border-color: var(--ce-star); }
+        color: var(--ce-star); background: var(--ce-night); border-color: transparent;
+        &:hover:not(:disabled) { color: var(--ce-star); background: var(--ce-night); border-color: transparent; }
     }
     ${interaction}
     &:focus-visible { outline-offset: -3px; }
@@ -121,7 +125,7 @@ export const actionButton = celestialOnly(css<{ $variant?: "default" | "primary"
     && {
         ${paperButton}
         gap: 5px;
-        .ce-seal { flex-shrink: 1; min-width: 0; }
+        &[data-text-button] > svg { display: none; }
         font-family: inherit;
         font-weight: 600;
         ${p => p.$variant === "primary" && css`
@@ -175,5 +179,4 @@ export const chartAdd = css`
     border: 1px solid color-mix(in srgb, var(--ce-brass) 74%, transparent);
     border-radius: 999px;
     background: color-mix(in srgb, var(--ce-brass) 7%, transparent);
-    .ce-seal { color: var(--ce-brass); flex: none; }
 `;

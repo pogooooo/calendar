@@ -41,7 +41,12 @@ const MobileUsability = createGlobalStyle`
             [data-day-todo-list] {overflow:visible;max-height:none;padding:0;gap:0;}
             [data-week-strip] {border:0;border-bottom:1px solid ${({theme})=>theme.colors.border}66;padding:0 0 8px;box-shadow:none;background:transparent;}
             [data-week-strip] [role='tablist'] {gap:2px;}
-            [data-calendar-add] {background:${({theme})=>theme.colors.surface};background-image:none;box-shadow:none;color:var(--control-ink);border:1px solid var(--control-ink);}
+            [data-calendar-add] {
+                background:var(--mobile-calendar-add-surface, ${({theme})=>theme.colors.surface});
+                box-shadow:none;
+                color:var(--mobile-calendar-add-ink, var(--control-ink));
+                border:1px solid var(--mobile-calendar-add-border, var(--control-ink));
+            }
             [data-mobile-calendar] > :first-child {position:sticky;top:0;z-index:20;background:${({theme})=>theme.colors.background};padding-block:4px;}
             [data-desktop-sidebar] { display:none; }
             [data-mobile-nav] {
@@ -110,7 +115,7 @@ const MobileUsability = createGlobalStyle`
             }
         }
         [role='alertdialog'] {
-            max-width:calc(100vw - 32px);padding:24px;border-color:${({theme})=>theme.colors.border};
+            max-width:calc(100vw - 32px);padding:24px;border-color:var(--modal-divider, ${({theme})=>theme.colors.border});
             &,h1,h2,h3,p,button {font-family:${({theme})=>theme.fonts.body};letter-spacing:0;}
             h1,h2,h3 {font-size:1.1rem;line-height:1.5;color:${({theme})=>theme.colors.text};}
             .top,.head,.banner,.side,[data-dialog-decoration] {display:none;}

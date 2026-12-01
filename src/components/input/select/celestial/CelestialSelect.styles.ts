@@ -32,13 +32,11 @@ export const Trigger = styled.button<{ $size: "sm" | "md" }>`
     border: 1px solid ${p => p.theme.colors.primary}57;
     transition: border-color 0.15s;
 
-    &:hover:not(:disabled) { border-color: ${p => p.theme.colors.primary}; }
-    &:focus-visible {
-        outline: 2px solid ${p => p.theme.colors.primary};
-        outline-offset: 2px;
-    }
+    &:hover:not(:disabled) { border-color: var(--field-focus-edge); }
     &:disabled { opacity: 0.5; cursor: default; }
     ${field}
+    &&:focus { outline: none; box-shadow: none; }
+    &&:focus-visible { outline: 1px solid var(--field-focus-edge); outline-offset: 2px; }
 `;
 
 export const Value = styled.span<{ $placeholder?: boolean }>`
@@ -56,10 +54,8 @@ export const Chev = styled.span<{ $open: boolean }>`
     font-size: 0.66rem;
     transition: transform 0.18s;
     ${p => p.$open && css`transform: rotate(180deg);`}
-    ${celestialOnly(css<{ $open: boolean }>`
-        display: grid; place-items: center; padding-left: 8px; border-left: 1px solid var(--ce-line);
-        color: var(--ce-brass); transform: none; transition: none;
-        svg { transform: rotate(${p => p.$open ? 180 : 0}deg); }
+    ${celestialOnly(css`
+        color: var(--ce-brass); transition: none;
     `)}
 `;
 
@@ -69,6 +65,9 @@ export const Menu = styled.div`
     z-index: 1300;
     max-height: 232px;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    box-sizing: border-box;
     background-color: ${p => p.theme.colors.surface};
     border: 1px solid ${p => p.theme.colors.primary}57;
     box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.34);
@@ -105,16 +104,15 @@ export const Item = styled.button<{ $on: boolean }>`
     text-align: left;
 
     &:hover { background-color: ${p => p.theme.colors.primary}1F; }
-    &:focus-visible {
-        outline: 2px solid ${p => p.theme.colors.primary};
+    ${optionRow}
+    &&:focus-visible {
+        outline: 1px solid ${p => p.theme.colors.primary};
         outline-offset: -2px;
     }
-    ${optionRow}
+    [data-select-option-label] { white-space: normal; overflow-wrap: anywhere; }
     ${celestialOnly(css`
         min-height: 36px;
         @media (pointer: coarse) { min-height: 44px; }
-        .ce-choice { flex: none; width: 13px; height: 13px; border: 1px solid currentColor; border-radius: 50%; display: grid; place-items: center; }
-        &[aria-selected="true"] .ce-choice::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     `)}
 `;
 

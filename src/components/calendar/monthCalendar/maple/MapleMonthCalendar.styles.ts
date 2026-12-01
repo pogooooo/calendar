@@ -10,7 +10,7 @@
  *   - 요일 줄은 차분한 글씨 한 줄 — 예전의 수채 띠는 불길처럼 보였다
  * 예전의 먹 화살·말린 잎(today-marker)·마스킹테이프 같은 그림 파일은 걷었다.
  */
-import styled, { css, keyframes } from "styled-components";
+import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialMonthCalendar.styles";
 import { MOBILE, NOT_WIDGET, SAFE_T, SAFE_B } from "@/styles/breakpoints";
 import { withAlpha } from "@/styles/color";
@@ -91,22 +91,7 @@ export const TodayButton = styled(C.TodayButton)`
     }
 `;
 
-/** 넘어가는 장의 그늘 — 들리며 빛을 등지는 만큼 짙어진다 */
-const turnShade = keyframes`
-    from { opacity: 0; }
-    to   { opacity: 1; }
-`;
-/** 넘어오는 장이 내려앉으며 밝아진다 */
-const landShade = keyframes`
-    from { opacity: 1; }
-    to   { opacity: 0; }
-`;
-
-/**
- * 달력 판 = 카드 한 장. 달을 넘기는 몸짓(책장 넘김, paperMotion)은 이 카드 안에서 일어난다.
- * 넘기는 장(SwapLayer)은 그동안 카드와 같은 종이로 칠한다 — 투명하면 밑의 새 장 글씨가 비쳐 두 달이 겹쳐 보였다.
- * 들리는 장은 밑의 장에 그림자를 드리우고, 책등에서 멀어질수록(오른쪽) 그늘이 진다.
- */
+/** 달이 바뀌어도 제본선과 바탕은 제자리에 남는다. */
 export const CalendarWindow = styled(C.CalendarWindow)`
     && { border:0; border-radius:0; background:transparent; box-shadow:none; }
     overflow: hidden;
@@ -116,28 +101,9 @@ export const CalendarWindow = styled(C.CalendarWindow)`
         &::before { content:""; position:absolute; left:15px; top:0; bottom:20px; width:1px; background:${p => p.theme.colors.primary}40; box-shadow:3px 0 0 ${p => p.theme.colors.primary}0D; pointer-events:none; }
     }
 
-    ${NOT_WIDGET} & {
-        & > [data-leaving][data-dir="next"],
-        & > [data-swapping][data-dir="prev"] {
-            background-color: ${(p) => p.theme.colors.background};
-            border-radius: 0;
-            backface-visibility: hidden;
-            box-shadow: 6px 0 22px -8px ${(p) => (dark(p) ? "rgba(0, 0, 0, 0.7)" : "rgba(86, 54, 32, 0.32)")};
-        }
-        & > [data-leaving][data-dir="next"]::after,
-        & > [data-swapping][data-dir="prev"]::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            z-index: 20;
-            border-radius: inherit;
-            pointer-events: none;
-            background: linear-gradient(90deg,
-                ${(p) => (dark(p) ? "rgba(0, 0, 0, 0.05)" : "rgba(86, 54, 32, 0.02)")},
-                ${(p) => (dark(p) ? "rgba(0, 0, 0, 0.42)" : "rgba(86, 54, 32, 0.2)")});
-        }
-        & > [data-leaving][data-dir="next"]::after { animation: ${turnShade} 0.64s cubic-bezier(0.55, 0.05, 0.35, 1) both; }
-        & > [data-swapping][data-dir="prev"]::after { animation: ${landShade} 0.62s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
+    html[data-presentation="mobile-app"] & {
+        padding-inline: 8px;
+        &::before { left: 2px; box-shadow:none; }
     }
 
     /* 위젯은 껍데기가 이미 카드다 — 카드 안의 카드는 두지 않는다 */
@@ -217,7 +183,7 @@ export const DayCell = styled(C.DayCell)`
     && { border-right-color:${(p) => hair(p.theme, .1)}; opacity:${(p) => p.$isCurrentMonth ? 1 : 0.5}; }
     && .day-header { padding:5px 9px; height:36px; flex:0 0 36px; }
     && .day-header .day-number { font-family:${p => p.theme.fonts.body}; font-variant-numeric:tabular-nums; font-size:.87rem; font-weight:${p => p.$isToday || p.$isSelected ? 700 : 500}; }
-    ${(p) => p.$isSelected && css`&& { background-color:${withAlpha(p.theme.colors.primary,.045)}; box-shadow:inset 2px 0 0 ${p.theme.colors.primary}90; }`}
+    ${(p) => p.$isSelected && !p.$dropTarget && css`&&, &&:hover { background-color:${withAlpha(p.theme.colors.primary,.12)}; box-shadow:none; }`}
     ${(p) => p.$dropTarget && css`&& { box-shadow: inset 0 0 0 2px ${p.theme.colors.primary}; }`}
     ${MOBILE} { && .day-header { height:28px; flex-basis:28px; padding:2px 4px; } && .day-header .day-number { font-size:.8rem; } }
     border-right: 1px solid ${(p) => hair(p.theme, dark(p) ? 0.1 : 0.08)};

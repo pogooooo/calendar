@@ -54,7 +54,7 @@ export const Days = styled(C.Days)`
 `;
 
 export const Day = styled(C.Day)`
-    && { min-height:78px; border-radius:3px; background-color:${(p) => p.$selected ? withAlpha(p.theme.colors.primary, .08) : 'transparent'}; box-shadow:${(p) => p.$selected ? `inset 0 -3px 0 ${p.theme.colors.primary}` : 'none'}; }
+    && { min-height:78px; border-radius:3px; background-color:${(p) => p.$selected ? withAlpha(p.theme.colors.primary, .13) : 'transparent'}; box-shadow:none; }
     && .num { font-family:${p => p.theme.fonts.body}; font-size:1rem; font-variant-numeric:tabular-nums; border-radius:0; }
     gap: 4px;
     min-height: 64px;

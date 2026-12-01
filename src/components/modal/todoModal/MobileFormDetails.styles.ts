@@ -1,4 +1,12 @@
-import styled, { createGlobalStyle } from 'styled-components';
+import styled, { createGlobalStyle, css } from 'styled-components';
+
+const compactScroll = css`
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    [data-todo-scroll] { flex: none; overflow: visible; }
+    .todo-footer { position: static; }
+`;
 
 /** Applies to the native mobile policy, independently of web viewport width. */
 export const MobileFormDetails = createGlobalStyle`
@@ -11,7 +19,18 @@ export const MobileFormDetails = createGlobalStyle`
         [data-todo-form] label:has(>input[type=checkbox]) .slider {top:11px !important;bottom:11px !important;}
     }
     [data-mobile-todo] {
-        min-height:0; max-height:100%;
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow: hidden;
+        [data-todo-scroll] {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+            touch-action: pan-y;
+            scroll-padding-block: 12px;
+        }
         .title-input { font-size:1.15rem; }
         .title-input, .close-btn { align-self: stretch; height: auto; }
         .title-input::placeholder {color:${({theme})=>theme.colors.textSecondary};opacity:1;}
@@ -20,7 +39,7 @@ export const MobileFormDetails = createGlobalStyle`
         .title-input, .close-btn, .todo-footer > button { min-height:48px !important; }
         label:has(> input[type=checkbox]) {height:44px !important;}
         label:has(> input[type=checkbox]) .slider {top:11px !important;bottom:11px !important;}
-        label:has(> input[type=checkbox]:focus-visible) {outline:2px solid ${({theme})=>theme.colors.primary};outline-offset:2px;}
+        label:has(> input[type=checkbox]:focus-visible) {outline:1px solid var(--field-focus-edge);outline-offset:2px;}
         .todo-extra {border-top:1px solid ${({theme})=>theme.colors.border};margin-top:8px;}
         .todo-extra summary {
             cursor:pointer;min-height:44px;padding:6px 4px;font-weight:650;
@@ -32,8 +51,12 @@ export const MobileFormDetails = createGlobalStyle`
         .todo-save-state:empty {display:none;}
         .todo-footer { flex-wrap:wrap; align-items:stretch; }
         .todo-footer > button { height:auto; }
-        :is(input,textarea,button):focus-visible {outline:2px solid ${({theme})=>theme.colors.primary};outline-offset:2px;}
+        button:focus-visible {outline:1px solid ${({theme})=>theme.colors.primary};outline-offset:2px;}
     }
+    @media (max-height: 520px) {
+        [data-mobile-todo] { ${compactScroll} }
+    }
+    [data-short-visual-viewport] [data-mobile-todo] { ${compactScroll} }
 `;
 
 export const SavedNotice = styled.div`

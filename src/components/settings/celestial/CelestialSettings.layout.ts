@@ -314,12 +314,12 @@ export const FamilyTile = styled.button<{ $selected: boolean }>`
     color: inherit;
     background: none;
     cursor: pointer;
-    border: 1px solid ${(p) => (p.$selected ? p.theme.colors.primary : `${p.theme.colors.primary}26`)};
+    border: 1px solid ${(p) => p.theme.colors.primary}26;
     transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
 
-    &:hover { border-color: ${(p) => p.theme.colors.primary}; transform: translateY(-2px); }
+    &:hover { border-color: var(--field-focus-edge); transform: translateY(-2px); }
     ${(p) => p.$selected && css`
-        box-shadow: 0 0 0 1px ${p.theme.colors.primary}, 0 0 22px ${p.theme.colors.primary}12;
+        background-color: ${p.theme.colors.primary}1C;
         &::after {
             content: "";
             position: absolute;
@@ -565,7 +565,7 @@ export const FontCard = styled.button<{ $selected: boolean }>`
     font-family: inherit;
     color: inherit;
     background-color: ${(p) => (p.$selected ? `${p.theme.colors.primary}12` : "transparent")};
-    border: 1px solid ${(p) => (p.$selected ? p.theme.colors.primary : `${p.theme.colors.primary}26`)};
+    border: 1px solid ${(p) => p.theme.colors.primary}26;
     cursor: pointer;
     transition: border-color 0.2s ease, background-color 0.2s ease;
 

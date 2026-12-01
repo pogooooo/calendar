@@ -1,6 +1,7 @@
 import styled, { css, keyframes } from "styled-components";
 import type { DialogKind } from "../arcana";
 import { celestialOnly, star4Mark } from "@/styles/celestial/ornaments";
+import { withAlpha } from "@/styles/color";
 
 const fade = keyframes`
     from { opacity: 0; }
@@ -46,6 +47,13 @@ export const Card = styled.div<{ $kind: DialogKind }>`
         border: 1px solid ${p => p.theme.colors.primary}33;
         pointer-events: none;
     }
+
+    ${celestialOnly(css`
+        --modal-divider: ${p => withAlpha(p.theme.colors.primary, .28)};
+        border-color: var(--modal-divider);
+        box-shadow: 0 8px 22px rgb(0 0 0 / 22%);
+        &::before { border-color: ${p => withAlpha(p.theme.colors.primary, .13)}; }
+    `)}
 
     .stroke {
         stroke-dasharray: 100;

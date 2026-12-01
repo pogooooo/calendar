@@ -20,12 +20,11 @@ const SidebarMenuButtonView = React.forwardRef<HTMLButtonElement, ButtonProps>((
     const S = usePickTheme(STYLES);
 
     const Component = asChild ? Slot : 'button';
+    const showIcon = S !== CelestialS || !props.label;
 
     const IconSection = (
         <S.IconContainer>
-            <S.MainIcon>
-                {props.children}
-            </S.MainIcon>
+            {showIcon && <S.MainIcon>{props.children}</S.MainIcon>}
 
             {props.$isDropdown && (
                 <S.ArrowIconWrapper
@@ -40,7 +39,7 @@ const SidebarMenuButtonView = React.forwardRef<HTMLButtonElement, ButtonProps>((
 
     return (
         <S.SidebarButton as={Component} ref={ref} {...props} >
-            {IconSection}
+            {(showIcon || props.$isDropdown) && IconSection}
             <span>{props.label}</span>
             {props.$numeral && <S.Numeral>{props.$numeral}</S.Numeral>}
         </S.SidebarButton>

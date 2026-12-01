@@ -311,6 +311,13 @@ export const CardAction = styled.button<{ $edit?: boolean }>`
     &:hover { color: ${p => p.$edit ? p.theme.colors.primary : p.theme.colors.error}; }
     &:focus-visible { opacity: 1; outline: 2px solid ${p => p.theme.colors.primary}; }
     ${TOUCH} { opacity: 1; width: 36px; height: 36px; }
+    ${celestialOnly(css`
+        width: auto;
+        min-width: 36px;
+        padding-inline: 4px;
+        font-size: 0.72rem;
+        white-space: nowrap;
+    `)}
 `;
 
 export const CardNumeral = styled.span`

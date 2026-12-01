@@ -44,7 +44,7 @@ export default function TodoModalView({
     ) : null;
 
     return (
-        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="420px" ariaLabel={todo ? t.todo.update : t.todo.newTodo}>
+        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="420px" ariaLabel={todo ? t.todo.update : t.todo.newTodo} ornamented>
             <S.FormWrapper onSubmit={handleSubmit} aria-busy={isSaving} data-todo-form data-mobile-todo={mobile || undefined}>
                 <MobileFormDetails />
                 <S.Header>
@@ -63,7 +63,7 @@ export default function TodoModalView({
                     </button>
                 </S.Header>
 
-                <S.ScrollBody inert={isSaving || undefined}>
+                <S.ScrollBody data-todo-scroll inert={isSaving || undefined}>
                     <div style={{ marginBottom: '8px', padding: '0 8px' }}>
                         <Select
                             value={categoryId}
@@ -203,7 +203,7 @@ export default function TodoModalView({
                     </details>
                 </S.ScrollBody>
 
-                <S.Footer className="todo-footer">
+                <S.Footer className="todo-footer" data-modal-actions>
                     <div className="todo-save-state" role={submitError ? 'alert' : 'status'}>{submitError || (isSaving ? t.account.saving : '')}</div>
                     {todo && (
                         <SecondaryButton type="button" onClick={handleDelete} $width="70px" $height="36px" $variant="danger">

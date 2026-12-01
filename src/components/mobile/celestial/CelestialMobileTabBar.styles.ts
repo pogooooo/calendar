@@ -67,14 +67,18 @@ export const Tab = styled.button<{ $on: boolean }>`
         transition: transform 0.18s ease;
     }
 
-    /* Celestial: 고른 탭 위의 마름모 대신 네 갈래 별 */
     ${celestialOnly(css<{ $on: boolean }>`
+        color: ${p => p.$on ? p.theme.colors.text : p.theme.colors.textSecondary};
+        span { font-size: 0.75rem; font-weight: ${p => p.$on ? 650 : 500}; }
         &::before {
-            ${star4Mark("9px")}
-            top: 2px;
-            margin-left: -4.5px;
-            color: ${p => p.theme.colors.primary};
-            transform: scale(${p => (p.$on ? 1 : 0)});
+            top: auto;
+            bottom: 6px;
+            left: 30%;
+            width: 40%;
+            height: 2px;
+            margin-left: 0;
+            border-radius: 2px;
+            transform: scaleX(${p => p.$on ? 1 : 0});
         }
     `)}
 `;

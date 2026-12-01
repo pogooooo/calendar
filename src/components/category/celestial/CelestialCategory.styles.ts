@@ -246,6 +246,7 @@ export const DeckAddCard = styled.button`
     line-height: 1;
     cursor: pointer;
     transition: border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    ${celestialOnly(css`font-size: 0.8rem; font-weight: 600; white-space: nowrap;`)}
 
     &:hover {
         border-color: ${(p) => p.theme.colors.primary};

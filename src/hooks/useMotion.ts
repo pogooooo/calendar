@@ -95,7 +95,7 @@ export interface SwapOptions {
     /** 판 이름처럼 글자 차례가 뜻이 없는 열쇠의 차례 */
     order?: readonly SwapKey[];
     disabled?: boolean;
-    /** Gem content identities in target order. Unchanged regions are kept in place. */
+    /** Content identities in target order, for themes that keep unchanged regions in place. */
     contentKeys?: readonly string[];
 }
 
@@ -148,20 +148,21 @@ export function useSwapMotion(key: SwapKey | null | undefined, target: MotionTar
         animations.splice(0).forEach(cancel => cancel());
         if (!step) return;
         animations.push(...targets.map((el, index) => {
-            if (set === gemMotion && opts.contentKeys && contentKeys.current[index] === opts.contentKeys[index]) return () => {};
+            if ((set === gemMotion || set === paperMotion) && opts.contentKeys && contentKeys.current[index] === opts.contentKeys[index]) return () => {};
             if (set === gemMotion) return exchangeContent(el, widget ? undefined : snapshots.current[index], level);
             const animation = startOnNextFrame(el.animate(enterFrames(step.pose, restOpacity(el)), optionsOf(step)));
             return () => animation.cancel();
         }));
     }, [key]);
 
-    // Only regions that supply semantic content keys keep an outgoing copy.
+    // Maple remembers which regions changed. Gem also keeps an outgoing copy.
     useIsoLayoutEffect(() => {
-        if (set !== gemMotion || level === "off" || opts.disabled || !opts.contentKeys || isWidgetWindow()) return;
-        const elements = targetsOf(target);
-        snapshots.current = elements.map((el, index) => contentKeys.current[index] === opts.contentKeys?.[index]
-            ? snapshots.current[index] ?? captureContent(el)
-            : captureContent(el));
+        if ((set !== gemMotion && set !== paperMotion) || level === "off" || opts.disabled || !opts.contentKeys || isWidgetWindow()) return;
+        if (set === gemMotion) {
+            snapshots.current = targetsOf(target).map((el, index) => contentKeys.current[index] === opts.contentKeys?.[index]
+                ? snapshots.current[index] ?? captureContent(el)
+                : captureContent(el));
+        }
         contentKeys.current = opts.contentKeys;
     });
 }

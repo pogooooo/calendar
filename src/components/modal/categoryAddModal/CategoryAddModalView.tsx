@@ -26,7 +26,7 @@ export default function CategoryAddModalView({
     const f = t.form;
 
     return (
-        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="400px">
+        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="400px" ornamented>
             <S.FormWrapper onSubmit={handleSubmit}>
                 <S.Header>
                     <input

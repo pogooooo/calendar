@@ -2,7 +2,6 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { useT } from '@/i18n/useT';
 import useSettingStore from '@/store/useSettingStore';
 import ReadingSeal from '@/components/ornament/celestial/ReadingSeal';
-import { Plus } from 'lucide-react';
 import type { HomeLayoutProps } from '../HomeLayout.types';
 import * as S from './CelestialMobileHome.styles';
 
@@ -29,7 +28,7 @@ export default function CelestialMobileHome(p: Props) {
             <h1><i aria-hidden="true">✦</i>{t.sidebar.home}</h1>
             <div>
                 <span>{t.home.monthLabel(p.month)}</span>
-                <button type="button" aria-label={t.calendar.newTodo} onClick={p.onAdd}><Plus size={16} /></button>
+                <button type="button" aria-label={t.calendar.newTodo} onClick={p.onAdd}>{t.calendar.newTodo}</button>
             </div>
         </S.Masthead>
         <div {...p.listProps}>

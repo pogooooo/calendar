@@ -46,8 +46,7 @@ export const RememberRow = styled(C.RememberRow)`
         transform: none;
         ${inkCheckbox(false)}
     }
-    label:hover .box { border-color: ${(p) => p.theme.colors.primary}; }
-    label:hover .box::after { opacity: 0.35; }
+    label:hover .box { color: ${(p) => p.theme.colors.primary}; }
 
     input:checked + .box { ${inkCheckbox(true)} }
     input:focus-visible + .box { box-shadow: 0 0 0 3px ${(p) => withAlpha(p.theme.colors.primary, 0.28)}; }

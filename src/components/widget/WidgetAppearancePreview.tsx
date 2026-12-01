@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ThemeProvider, useTheme } from "styled-components";
 import useSettingStore from "@/store/useSettingStore";
 import { usePickTheme, useThemeFamily } from "@/styles/themed";
@@ -108,7 +108,8 @@ export default function WidgetAppearancePreview({
                                     <S.Shell data-widget={kind} data-widget-preview data-widget-design={appearance.design}
                                         data-widget-motion="off"
                                         style={{ width, height,
-                                            background: "transparent", borderColor: "transparent", boxShadow: "none" }}>
+                                            background: "transparent", borderColor: "transparent", boxShadow: "none",
+                                            "--widget-ornament-opacity": appearance.intensity } as CSSProperties}>
                                         <WidgetLayers kind={kind} bg={bg} appearance={appearance} wallpaper={wallpaper}
                                             wallpaperTransform={`translate(${-x + GLASS_MARGIN}px, ${-y + GLASS_MARGIN}px)`} locked={false} />
                                         <S.Content $kind={kind} data-gem-preview-content><WidgetContent kind={kind} /></S.Content>

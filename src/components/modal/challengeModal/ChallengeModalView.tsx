@@ -27,7 +27,7 @@ export default function ChallengeModalView({
     const t = useT();
 
     return (
-        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="450px" ariaLabel={isEditing ? t.challenge.editTitle : t.challenge.createTitle}>
+        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="450px" ariaLabel={isEditing ? t.challenge.editTitle : t.challenge.createTitle} ornamented>
             <S.ModalHeader>
                 {isEditing ? t.challenge.editTitle : t.challenge.createTitle}
             </S.ModalHeader>

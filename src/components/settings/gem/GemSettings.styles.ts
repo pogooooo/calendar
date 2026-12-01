@@ -24,7 +24,7 @@ export const layout = {
         background: var(--gem-panel);
         border-color: var(--gem-line);
         backdrop-filter: none;
-        &[aria-checked="true"] { border-color: var(--gem-gold); }
+        &[aria-checked="true"] { background-color: var(--field-focus-fill); }
     `,
     ThemeStage: styled(L.ThemeStage)`${gemPanel} background: var(--gem-heading);`,
     StageName: styled(L.StageName)`font-family: ${({ theme }) => theme.fonts.display};`,
@@ -32,7 +32,7 @@ export const layout = {
         ${gemQuietButton}
         &[aria-checked="true"], &[aria-pressed="true"] { ${gemButton} }
     `,
-    FontCard: styled(L.FontCard)`${gemPanel} &[aria-checked="true"] { border-color: var(--gem-gold); }`,
+    FontCard: styled(L.FontCard)`${gemPanel} &[aria-checked="true"] { background-color: var(--field-focus-fill); }`,
     WidgetCard: styled(L.WidgetCard)`${gemPanel}`,
 };
 

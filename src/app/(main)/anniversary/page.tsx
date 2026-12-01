@@ -172,7 +172,7 @@ export default function AnniversaryPage() {
                     <AnnualDatePicker month={month} day={day} change={change} disabled={isEdit ? editSaving : pending} />
                 </S.DateField>
                 {!isEdit && <S.AddButton type="submit" disabled={!title.trim() || pending}>
-                    <Plus size={14} />
+                    {family !== "celestial" && <Plus size={14} />}
                     {t.anniversaryPage.add}
                 </S.AddButton>}
             </S.FormRow>
@@ -183,7 +183,7 @@ export default function AnniversaryPage() {
         <>
             <Layout S={S} items={items} onEdit={handleEdit} onDelete={handleDelete} onSubmit={handleAdd}
                 fields={renderFields(draft, patch => setDraft(current => ({ ...current, ...patch })), false)} />
-            <BaseModal isOpen={editing !== null} onClose={closeEdit} maxWidth="520px" ariaLabel={t.anniversaryPage.editTitle}>
+            <BaseModal isOpen={editing !== null} onClose={closeEdit} maxWidth="520px" ariaLabel={t.anniversaryPage.editTitle} ornamented>
                 {editing && (
                     <S.EditForm onSubmit={saveEdit} aria-busy={editSaving}>
                         <h2>{t.anniversaryPage.editTitle}</h2>

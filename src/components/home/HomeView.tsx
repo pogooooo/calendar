@@ -246,10 +246,13 @@ export default function HomeView() {
         return [...groups.entries()].slice(0, 6);
     }, [upcomingTodos, gem]);
     const listKeys = [
-        JSON.stringify(dayTodos.map(todo => [todo.id, todo.title, todo.startAt, todo.completions?.length])),
-        JSON.stringify(upcomingGroups.map(([key, entries]) => [key, entries.map(todo => [todo.id, todo.title, todo.startAt, todo.completions?.length])])),
+        dayTodos.length === 0 ? (isToday ? "empty-today" : "empty-day") : JSON.stringify(dayTodos.map(todo => [
+            todo.id, todo.title, isDoneOn(todo),
+            !todo.isAllDay && todo.startAt && localDateKey(todo.startAt) === focusKey ? todo.startAt : null,
+        ])),
+        JSON.stringify(upcomingGroups.map(([key, entries]) => [key, entries.map(todo => [todo.id, todo.title, todo.startAt, isDoneOn(todo)])])),
     ];
-    useSwapMotion(focusKey, () => [todayListRef.current, upcomingListRef.current], { contentKeys: listKeys, disabled: family === "maple" });
+    useSwapMotion(focusKey, () => [todayListRef.current, upcomingListRef.current], { contentKeys: listKeys });
 
     const activeProjects = React.useMemo(
         () => projects.filter(p => p.status !== "done").slice(0, 4),
@@ -386,7 +389,7 @@ export default function HomeView() {
             </TaskActions.Check>
             <TaskActions.Open type="button" disabled={pending} aria-label={`${t.menu.edit}: ${todo.title}`} onClick={() => {setEditingTodo(todo.originalTodo ?? todo);setDetailOpen(true);}}>
                 <span className="name">{todo.title}</span>
-                {pending ? <em role="status">{t.account.saving}</em> : <>{at && <em>{at}</em>}<Pencil size={14} aria-hidden="true" /></>}
+                {pending ? <em role="status">{t.account.saving}</em> : <>{at && <em>{at}</em>}{family !== "celestial" && <Pencil size={14} aria-hidden="true" />}</>}
             </TaskActions.Open>
         </S.Row>;
     };
@@ -410,7 +413,6 @@ export default function HomeView() {
     </>;
 
     const regions = {
-        dateKey: focusKey,
         arch: (<S.ArchWrap data-home-arch={family === "maple" ? undefined : true}>
                         <MonthArch daysInMonth={daysInMonth} focusIdx={focusIdx} monthLoad={monthLoad} marks={marks} focus={focus} />
 

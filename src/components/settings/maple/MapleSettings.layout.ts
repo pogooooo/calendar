@@ -8,7 +8,7 @@
  */
 import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialSettings.layout";
-import { cardShadow, crest, hair, paperCard, paperTab } from "@/styles/maple/ink";
+import { bookControlTrim, crest, hair, paperCard, paperTab } from "@/styles/maple/ink";
 import { withAlpha } from "@/styles/color";
 import { MOBILE } from "@/styles/breakpoints";
 
@@ -149,12 +149,12 @@ export const FamilyTile = styled(C.FamilyTile)`
     ${paperCard()}
     overflow: hidden;
     border-radius: 12px;
-    border-color: ${(p) => (p.$selected ? p.theme.colors.primary : line(p))};
+    border-color: ${line};
     ${(p) => p.$selected && css`
-        box-shadow: 0 0 0 1px ${p.theme.colors.primary}, ${cardShadow(p)};
+        background-color: ${tint(p)};
     `}
 
-    &:hover { border-color: ${(p) => (p.$selected ? p.theme.colors.primary : hair(p.theme, 0.22))}; }
+    &:hover { border-color: ${(p) => hair(p.theme, 0.22)}; }
     &::after { display: none; }
 `;
 
@@ -229,6 +229,7 @@ export const SegGroup = styled(C.SegGroup)`
 `;
 
 export const Seg = styled(C.Seg)`
+    position: relative;
     padding: 7px 14px;
     border: none;
     border-right: none;
@@ -239,6 +240,10 @@ export const Seg = styled(C.Seg)`
     background-color: ${(p) => (p.$selected ? p.theme.colors.surface : "transparent")};
     box-shadow: ${(p) => (p.$selected ? (dark(p) ? "0 1px 3px rgba(0, 0, 0, 0.4)" : "0 1px 3px rgba(86, 54, 32, 0.12)") : "none")};
     transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    ${p => p.$selected && css`
+        ${bookControlTrim}
+        box-shadow: inset 0 0 0 1px ${withAlpha(p.theme.colors.primary, .53)};
+    `}
 
     &:hover { color: ${(p) => p.theme.colors.text}; }
 
@@ -253,9 +258,9 @@ export const FontCard = styled(C.FontCard)`
     ${paperCard()}
     border-radius: 12px;
     background-color: ${(p) => (p.$selected ? tint(p) : p.theme.colors.surface)};
-    border-color: ${(p) => (p.$selected ? withAlpha(p.theme.colors.primary, 0.6) : line(p))};
+    border-color: ${line};
 
-    &:hover { border-color: ${(p) => (p.$selected ? withAlpha(p.theme.colors.primary, 0.6) : hair(p.theme, 0.22))}; }
+    &:hover { border-color: ${(p) => hair(p.theme, 0.22)}; }
     &::after { display: none; }
 `;
 

@@ -2,14 +2,14 @@
  * Maple 의 폰 탭바 — 카드색 띠. 뼈대는 Celestial 과 같으므로 그쪽 것을 통째로 가져오고, 달라지는 것만 덮어쓴다.
  * (여기서 이름을 새로 정의하면 그것이 위의 재수출보다 앞선다 — ES 모듈 규칙)
  *
- * 고른 탭은 그림 뒤에 단풍 붉음을 옅게 깐 알약이 선다(마름모·잎 표식 대신). 더보기 시트는 위가 둥근 카드.
+ * 고른 탭은 공책의 금박 책갈피처럼 테두리를 두른다.
  * 2026-10-15 다시 그리며 위를 찢은 종이 시트·명조 탭 이름을 걷었다 — 작은 명조 글씨가 흐렸다.
  */
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { MOBILE_BREAKPOINT } from "@/styles/breakpoints";
 import * as C from "../celestial/CelestialMobileTabBar.styles";
 import { withAlpha } from "@/styles/color";
-import { crest, hair } from "@/styles/maple/ink";
+import { bookControlTrim, crest, hair } from "@/styles/maple/ink";
 
 export * from "../celestial/CelestialMobileTabBar.styles";
 
@@ -32,17 +32,37 @@ export const Tab = styled(C.Tab)`
         letter-spacing: 0;
     }
 
-    /* 그림 뒤의 알약 — 고른 탭에만 */
     svg {
-        box-sizing: content-box;
-        padding: 3px 14px;
-        border-radius: 999px;
-        background-color: ${(p) => (p.$on ? withAlpha(p.theme.colors.primary, dark(p) ? 0.18 : 0.12) : "transparent")};
-        transition: background-color 0.18s ease;
+        box-sizing: border-box;
+        flex: none;
     }
 
     &:active { background-color: ${(p) => hair(p.theme, 0.05)}; }
     &::before { display: none; }
+    ${p => p.$on && css`
+        ${bookControlTrim}
+        &::before {
+            content: "";
+            display: block;
+            position: absolute;
+            inset: 5px 3px;
+            width: auto;
+            height: auto;
+            margin: 0;
+            border: 1px solid ${withAlpha(p.theme.colors.primary, .56)};
+            border-radius: 6px;
+            background: ${withAlpha(p.theme.colors.primary, dark(p) ? .18 : .09)};
+            transform: none;
+            pointer-events: none;
+        }
+        &::after { inset: 8px 6px; opacity: .65; }
+        > span, > svg { position: relative; }
+    `}
+
+    html[data-presentation="mobile-app"]:not([data-mobile-appearance="rich"]) && {
+        &::before { border: 0; }
+        &::after { display: none; }
+    }
 `;
 
 export const SheetBody = styled(C.SheetBody)`

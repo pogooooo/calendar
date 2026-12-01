@@ -8,8 +8,8 @@
  */
 import styled from "styled-components";
 import * as C from "../celestial/CelestialCalendarPage.styles";
-import { withAlpha } from "@/styles/color";
-import { crest, hair, paperTab, stampButton } from "@/styles/maple/ink";
+import { inkOnFill, withAlpha } from "@/styles/color";
+import { bookControlTrim, crest, hair, paperTab, stampButton } from "@/styles/maple/ink";
 
 export * from "../celestial/CelestialCalendarPage.styles";
 
@@ -22,7 +22,7 @@ export const ViewSwitch = styled(C.ViewSwitch)`
 `;
 
 export const SwitchButton = styled(C.SwitchButton)`
-    &&::after { display:none; }
+    &&::after { display: ${p => p.$on ? "block" : "none"}; }
     ${(p) => paperTab(p.$on)}
     padding: 11px 0 10px;
     border-right: none;
@@ -31,8 +31,11 @@ export const SwitchButton = styled(C.SwitchButton)`
     letter-spacing: 0;
     background: transparent;
 
-    /* 밑줄은 탭 가운데에 짧게, 아래 선 위에 얹는다 */
-    &::after { left: 22%; right: 22%; bottom: -1px; }
+    ${p => p.$on && `
+        background-color: ${withAlpha(p.theme.colors.primary, p.theme.mode === "dark" ? .15 : .10)};
+        border-radius: 6px 6px 0 0;
+    `}
+    ${bookControlTrim}
 
     &:active { background-color: ${(p) => hair(p.theme, 0.04)}; }
 
@@ -54,6 +57,9 @@ export const MobilePane = styled(C.MobilePane)`
 /** 떠 있는 + : 단풍 붉음으로 채운 둥근 네모 */
 export const Fab = styled(C.Fab)`
     ${stampButton("primary", { square: true })}
+    --mobile-calendar-add-surface: ${p => p.theme.colors.primary};
+    --mobile-calendar-add-ink: ${p => inkOnFill(p.theme.colors.primary)};
+    --mobile-calendar-add-border: var(--stamp-ink);
     /* 단추 조각이 거는 relative 가 떠 있는 자리를 덮지 않게 (안 그러면 + 가 달력 칸 위 흐름 속으로 들어간다) */
     position: fixed;
     width: 54px;

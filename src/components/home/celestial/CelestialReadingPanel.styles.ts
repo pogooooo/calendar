@@ -90,7 +90,7 @@ export const Frame = styled(ListCol)`
             box-shadow: inset 0 0 0 1px var(--reading-brass);
             color: ${p => p.theme.colors.text};
         }
-        &:focus-within { border-color: var(--reading-brass); outline: 1px solid var(--reading-fine); }
+        &:focus-within { border-color: var(--field-focus-edge); }
     }
     ${Scroll} {
         flex: 0 1 auto;
@@ -112,8 +112,8 @@ export const Frame = styled(ListCol)`
         &:last-child { border-bottom-color: transparent; }
         em { color: ${p => p.theme.colors.textSecondary}; letter-spacing: .035em; }
         &:is(:hover, :focus-visible, :focus-within) {
-            border-color: var(--reading-brass);
-            box-shadow: inset 0 0 0 2px var(--reading-paper), inset 0 0 0 3px var(--reading-fine);
+            background-color: var(--field-focus-fill);
+            box-shadow: none;
             color: ${p => p.theme.colors.text};
         }
         &:hover ${Mark} { box-shadow: none; }

@@ -10,13 +10,8 @@ export const Input = styled.input`
     &::placeholder { color: ${p => p.theme.colors.textSecondary}; }
     &[data-celestial-quick-search] {
         padding-inline:8px;
-        border:1px solid ${p => p.theme.colors.border};
+        border:1px solid var(--field-focus-edge);
         border-radius:5px;
-    }
-    &&&[data-celestial-quick-search]:focus {
-        border-color:var(--control-ink);
-        outline:1px solid var(--control-ink);
-        outline-offset:-1px;
     }
 `;
 export const Close = styled.button`

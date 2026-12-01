@@ -1,7 +1,6 @@
 "use client";
 import styled, { css } from 'styled-components';
 import { useThemeFamily } from "@/styles/themed";
-import { ControlSeal } from "@/components/ornament/celestial/ControlOrnaments";
 import { chartAdd } from "@/styles/celestial/controls";
 import { celestialOnly } from "@/styles/celestial/ornaments";
 import { Plus } from 'lucide-react';
@@ -18,7 +17,7 @@ export default function CalendarWorkspace({children,onAdd}:{children:ReactNode;o
         <header data-workspace-heading>
             <div><span className="eyebrow">CRONOS / {locale==='ko'?'일정과 기록':'PLANNING & JOURNAL'}</span><h1>{locale==='ko'?'캘린더':'Calendar'}</h1></div>
             <div className="key"><span><i className="today"/>{t.home.today}</span><span><i className="selected"/>{locale==='ko'?'선택한 날짜':'Selected date'}</span></div>
-            <button type="button" onClick={onAdd}>{celestial ? <ControlSeal kind="add" size={20} /> : <Plus size={17}/>}{t.calendar.addTask}</button>
+            <button type="button" onClick={onAdd}>{!celestial && <Plus size={17}/>}{t.calendar.addTask}</button>
         </header>
         {children}
     </Workspace>;
@@ -37,7 +36,7 @@ const Workspace=styled.div`
     .key span {display:flex;align-items:center;gap:6px;white-space:nowrap;}
     .key i {display:block;width:14px;height:14px;}
     .today {border-bottom:2px solid var(--control-ink);}
-    .selected {border:1px solid var(--control-ink);background:${({theme})=>theme.colors.primary}18;}
+    .selected {background:${({theme})=>theme.colors.primary}18;}
     header>button {display:flex;align-items:center;gap:7px;min-height:42px;padding:8px 14px;border:1px solid var(--control-ink);color:var(--control-ink);background:${({theme})=>theme.colors.surface}aa;border-radius:6px;font:600 .8rem ${({theme})=>theme.fonts.body};cursor:pointer;}
     ${celestialOnly(css`
         & > header > button {

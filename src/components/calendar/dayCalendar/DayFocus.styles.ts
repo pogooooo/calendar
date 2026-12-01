@@ -1,5 +1,3 @@
-import { chartControl, optionRow } from "@/styles/celestial/controls";
-import { celestialOnly } from "@/styles/celestial/ornaments";
 import styled, { css } from "styled-components";
 
 export const DateActions = styled.div`
@@ -15,7 +13,7 @@ export const DateActions = styled.div`
     @container day-pane (max-width: 32rem) { gap: 6px; }
 `;
 
-export const FocusPicker = styled.label`
+export const FocusPicker = styled.div`
     flex: 0 1 auto;
     min-width: 0;
     display: flex;
@@ -25,42 +23,11 @@ export const FocusPicker = styled.label`
     white-space: nowrap;
     font: 500 .8rem/1.4 ${p => p.theme.fonts.body};
     color: ${p => p.theme.colors.textSecondary};
-    select {
-        max-width: 100%;
-        min-width: 0;
-        align-self: stretch;
-        field-sizing: content;
-        min-height: 34px;
-        padding: 3px 8px;
-        font: inherit;
-        color: ${p => p.theme.colors.text};
-        background: transparent;
-        border: 0;
-        border-radius: 6px;
-    }
+    > div { width: clamp(6.9rem, 25vw, 10rem); }
     @container day-pane (max-width: 32rem) {
         > span { display: none; }
         max-width: 11em;
     }
-    @media (pointer: coarse) { select { min-height: 44px; } }
-    ${celestialOnly(css`
-        select { ${chartControl} }
-        @supports (appearance: base-select) {
-            select, select::picker(select) { appearance: base-select; }
-            select { align-items: center; gap: 8px; }
-            select::picker-icon { padding-inline-start: 2px; color: var(--ce-brass); }
-            select::picker(select) {
-                margin-block: 3px; padding: 4px;
-                background: var(--ce-paper); border: 1px solid var(--ce-brass); border-radius: 3px;
-                box-shadow: inset 0 0 0 2px var(--ce-paper), inset 0 0 0 3px var(--ce-line);
-            }
-            option {
-                ${optionRow} padding: 6px 8px;
-                &:checked { background: var(--ce-night); color: var(--ce-star); }
-                @media (pointer: coarse) { min-height: 44px; }
-            }
-        }
-    `)}
 `;
 
 export const focusedDay = css`

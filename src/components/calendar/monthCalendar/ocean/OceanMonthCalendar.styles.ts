@@ -162,8 +162,7 @@ export const DayCell = styled(C.DayCell)`
             ? css`box-shadow: inset 0 0 0 2px ${p.theme.colors.primary}; background: ${withAlpha(p.theme.colors.primary, 0.12)};`
             : p.$isSelected
                 ? css`
-                    background: linear-gradient(180deg,transparent,${withAlpha(p.theme.colors.primary, .075)});
-                    box-shadow: inset 0 -2px 0 ${withAlpha(p.theme.colors.primary, .65)};
+                    background-color: ${withAlpha(p.theme.colors.primary, .10)};
                 `
                 : css``)}
     }

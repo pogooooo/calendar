@@ -255,8 +255,7 @@ export const QuickForm = styled.form`
     transition: border-color 0.18s, box-shadow 0.18s;
 
     &:focus-within {
-        border-color: ${p => p.theme.colors.primary};
-        box-shadow: 0 0 7px ${p => p.theme.colors.primary}3D;
+        border-color: var(--field-focus-edge);
     }
 
     .dot {

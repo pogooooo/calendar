@@ -67,7 +67,7 @@ export default function CategoryFilter({
     return (
         <S.SettingsContainer ref={anchorRef}>
             <S.SetCategoryButton type="button" aria-label={t.popup.display} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-                <Settings2 strokeWidth={1.5} size={24} />
+                {S === CelestialS ? t.popup.display : <Settings2 strokeWidth={1.5} size={24} />}
             </S.SetCategoryButton>
 
             <AnimatePresence>

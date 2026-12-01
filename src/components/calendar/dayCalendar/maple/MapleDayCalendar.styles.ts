@@ -61,6 +61,25 @@ export const DateHeader = styled(C.DateHeader)`
         margin-bottom: 8px;
         justify-content: flex-end;
     }
+
+    @media (max-width: 420px) {
+        html[data-presentation="mobile-app"] && {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            align-items: start;
+            gap: 8px;
+            padding-block: 8px 12px;
+            [data-day-date-stamp] { display: none; }
+            [data-day-date-text] { margin: 0; }
+            [data-day-actions] {
+                width: 100%;
+                margin-inline-start: 0;
+                gap: 8px;
+                > div:first-child { flex: 1; max-width: none; }
+                > div:first-child > div { width: 100%; }
+            }
+        }
+    }
 `;
 
 /** 카드 사이를 끌어 나누는 손잡이 — 옅은 점 셋, 짚으면 붉게 */
@@ -285,9 +304,17 @@ export const MemoCard = styled(C.MemoCard)`
         line-height: 28px;
         padding-top: 3px;
         color: ${(p) => p.theme.colors.text};
+        caret-color: ${(p) => p.theme.colors.primary};
+        border: 0;
+        box-shadow: none;
+        &:focus { outline: none; box-shadow: none; }
+        @media (forced-colors: active) {
+            &:focus-visible { outline: 1px solid Highlight; outline-offset: -1px; }
+        }
     }
     ${notebookPanel}
     overflow: hidden;
+    &:has(textarea:focus) > button .label { color: ${(p) => p.theme.colors.primary}; }
 
     textarea {
         padding: 2px 14px 12px;
@@ -317,8 +344,8 @@ export const ChallengeItem = styled(C.ChallengeItem)`
     &:hover { background-color: ${(p) => hair(p.theme, dark(p) ? 0.05 : 0.035)}; }
 
     .box {
-        width: 18px;
-        height: 18px;
+        width: 22px;
+        height: 22px;
         ${(p) => inkCheckbox(p.$isDone)}
     }
 
@@ -359,14 +386,15 @@ export const TaskItem = styled(C.TaskItem)`
     &:hover { background-color: ${(p) => hair(p.theme, dark(p) ? 0.05 : 0.035)}; }
 
     .check-btn {
-        width: 18px;
-        height: 18px;
+        width: 22px;
+        height: 22px;
         ${(p) => inkCheckbox(p.$isDone)}
 
         &:focus-visible {
             outline: 2px solid ${(p) => withAlpha(p.theme.colors.primary, 0.4)};
             outline-offset: 2px;
         }
+        ${MOBILE} { min-width: 44px; min-height: 44px; }
     }
 
     .task-text { font-size: 0.875rem; }
@@ -426,6 +454,11 @@ export const MemoError = styled(C.MemoError)`
  */
 export const ContentLayout = styled(C.ContentLayout)`
     padding-bottom: 12px;
+
+    html[data-presentation="mobile-app"] & {
+        padding-bottom: 16px;
+        [data-calendar-panel], [data-day-todo-card] { scroll-margin-block: 66px 12px; }
+    }
 
     @media (min-width: 769px) {
         & > ${TimelineSection} + ${SideSection} { margin-top: ${GAP}; }

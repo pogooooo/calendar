@@ -1,6 +1,5 @@
 "use client";
 
-import { ControlSeal } from "@/components/ornament/celestial/ControlOrnaments";
 import React from 'react';
 import { Slot } from "@radix-ui/react-slot";
 import type { ButtonProps } from "./celestial/SecondaryButton.styles";
@@ -31,28 +30,30 @@ const STYLES: ThemeImpls<typeof CelestialS> = {
 export type { ButtonProps } from "./celestial/SecondaryButton.styles";
 
 
+function hasVisibleLabel(children: React.ReactNode): boolean {
+    return React.Children.toArray(children).some(child => {
+        if (typeof child === 'string' || typeof child === 'number') return String(child).trim().length > 0;
+        if (!React.isValidElement<{ children?: React.ReactNode; 'aria-hidden'?: boolean | string; className?: string }>(child)) return false;
+        const { children: inner, 'aria-hidden': hidden, className } = child.props;
+        return child.type !== 'svg' && hidden !== true && hidden !== 'true'
+            && !className?.split(/\s+/).includes('sr-only') && hasVisibleLabel(inner);
+    });
+}
+
 const SecondaryButtonView = React.forwardRef<HTMLButtonElement, ButtonProps>(({ asChild, $variant, ...props }, ref) => {
     const S = usePickTheme(STYLES);
     const celestial = S === CelestialS;
     const variant = $variant ?? (celestial && props.type === "submit" ? "primary" : "default");
+    const textButton = celestial && hasVisibleLabel(props.children) || undefined;
     if (asChild) {
         return (
-            <S.SecondaryButton as={Slot} ref={ref} $variant={celestial ? variant : undefined} {...props}>
+            <S.SecondaryButton as={Slot} ref={ref} $variant={celestial ? variant : undefined}
+                data-text-button={textButton} {...props}>
                 {props.children}
             </S.SecondaryButton>
         );
     }
-
-    if (celestial && variant === 'primary' && props.children) {
-        const hasIcon = React.Children.toArray(props.children).some(React.isValidElement);
-        return <S.SecondaryButton ref={ref} $variant={variant} {...props}>
-            {!hasIcon && <ControlSeal kind="sun" size={20} />}
-            {props.children}
-            <ControlSeal kind="star" size={7} />
-        </S.SecondaryButton>;
-    }
-
-    return <S.SecondaryButton ref={ref} $variant={variant} {...props} />;
+    return <S.SecondaryButton ref={ref} $variant={variant} data-text-button={textButton} {...props} />;
 });
 
 SecondaryButtonView.displayName = 'CelestialSecondaryInput';

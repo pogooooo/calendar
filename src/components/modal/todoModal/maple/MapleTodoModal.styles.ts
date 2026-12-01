@@ -166,7 +166,6 @@ export const MemoRow = styled(C.MemoRow)`
         line-height: 1.55;
         resize: vertical;
 
-        &:focus { ${fieldBg} }
         ${MOBILE} { font-size: max(16px, 1rem); }
     }
 `;

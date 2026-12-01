@@ -6,6 +6,7 @@ import PanelHeightHandle, { type DayPanel } from "./PanelHeightHandle";
 import EngravedDayBar from "./celestial/EngravedDayBar";
 import useIsMobile from "@/hooks/useIsMobile";
 import { DateActions, FocusPicker } from "./DayFocus.styles";
+import Select from "@/components/input/select/Select";
 import { Slot } from "@radix-ui/react-slot";
 import { Plus, Trash2, Check, ChevronDown, GripVertical } from "lucide-react";
 
@@ -264,17 +265,19 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
                     <S.DateStamp data-day-date-stamp ref={stampRef} aria-hidden="true">{selectedDate.getDate()}<small>{selectedDate.toLocaleDateString('en-US', { weekday: 'short' })}</small></S.DateStamp>
                     <span data-day-date-text ref={titleRef}>{formattedDate}</span>
                     <hr />
-                    <DateActions>
+                    <DateActions data-day-actions>
                         <FocusPicker>
                             <span aria-hidden="true">{t.calendar.focusSection}</span>
-                            <select aria-label={t.calendar.focusSection} value={focus} onChange={event => setFocus(event.target.value as DayView)}>
-                                <option value="all">{t.calendar.allSections}</option>
-                                <option value="todos">{t.home.tasks}</option>
-                                <option value="timeline">{t.calendar.timeline}</option>
-                                <option value="challenge">{t.popup.challenges}</option>
-                                <option value="task">{t.calendar.temporaryTask}</option>
-                                <option value="memo">{t.calendar.dailyMemo}</option>
-                            </select>
+                            <Select size="sm" ariaLabel={t.calendar.focusSection} value={focus}
+                                onChange={value => setFocus(value as DayView)}
+                                options={[
+                                    { value: "all", label: t.calendar.allSections },
+                                    { value: "todos", label: t.home.tasks },
+                                    { value: "timeline", label: t.calendar.timeline },
+                                    { value: "challenge", label: t.popup.challenges },
+                                    { value: "task", label: t.calendar.temporaryTask },
+                                    { value: "memo", label: t.calendar.dailyMemo },
+                                ]} />
                         </FocusPicker>
                         <CategoryFilter
                             categories={categories}

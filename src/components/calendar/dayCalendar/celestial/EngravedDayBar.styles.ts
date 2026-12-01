@@ -10,7 +10,10 @@ export const Frame = styled.span`
     display: block; container: day-engraving / inline-size; width: 100%; min-width: 0;
     background: transparent; color: ${p=>p.theme.colors.text}; pointer-events: none;
     &[data-done] { --ribbon: #7E897A; --edge: #899285; .word { text-decoration: line-through; } }
-    &[data-selected] { --edge: var(--metal); --hair: var(--metal); --ribbon: #D4AF37; --mark: #352A10; }
+    &[data-selected] {
+        --ribbon: #D4AF37; --mark: #352A10;
+        .face { background-color: var(--field-focus-fill); }
+    }
     .face { position: relative; display: flex; align-items: center; gap: 9px; padding: 4px 12px;
         min-height: 45px; border: 1px solid var(--edge); background: transparent; }
     .face::before { content: ""; position: absolute; inset: 4px; border: 1px solid var(--hair); }

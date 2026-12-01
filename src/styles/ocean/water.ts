@@ -330,7 +330,7 @@ export const seaButton = (variant: "default" | "primary" | "danger" | "ghost" = 
     ${focusRing}
 `;
 
-/** 입력칸 — 흰 면, 선 하나, 누르면 청록 선과 옅은 고리 */
+/** 입력칸 — 초점이 와도 유리 바탕을 유지한다. */
 export const tideInput = css`
     border-radius: 10px;
     border: 1px solid ${(p) => hairline(p.theme, true)};
@@ -340,9 +340,10 @@ export const tideInput = css`
     &:hover { border-color: ${(p) => ink(p.theme, dark(p.theme) ? 0.22 : 0.2)}; }
     &:focus, &:focus-within {
         outline: none;
-        border-color: ${(p) => p.theme.colors.primary};
-        box-shadow: 0 0 0 3px ${(p) => withAlpha(p.theme.colors.primary, 0.16)};
+        border-color: var(--field-focus-edge);
+        box-shadow: none;
     }
+    &:focus-visible { outline: 1px solid var(--field-focus-edge); outline-offset: 1px; }
 `;
 
 /** 체크칸 — 동그라미. 끝내면 청록으로 차고 흰 체크가 선다 */

@@ -76,9 +76,18 @@ export const DayNav = styled(C.DayNav)`
     padding: 0;
 
     ${MOBILE} { padding: 0; }
+    html[data-presentation="mobile-app"] &&[data-home-nav] {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 5px;
+        > div { min-width: 0; flex: 1; }
+        > button { flex: none; min-width: 44px; }
+        > button:last-child { padding-inline: 5px; }
+    }
 `;
 
 export const NavButton = styled(C.NavButton)`
+    ${stampButton("default", { square: true })}
     width: 36px;
     height: 36px;
     padding: 0;
@@ -91,6 +100,11 @@ export const NavButton = styled(C.NavButton)`
     &:focus-visible { outline: 2px solid ${(p) => withAlpha(p.theme.colors.primary, 0.45)}; outline-offset: 1px; }
 
     ${MOBILE} { width: 44px; height: 44px; }
+    html[data-presentation="mobile-app"]:not([data-mobile-appearance="rich"]) && {
+        border-color: transparent;
+        box-shadow: none;
+        &::after { display: none; }
+    }
 `;
 
 export const DayPick = styled(C.DayPick)`
@@ -108,6 +122,13 @@ export const DayPick = styled(C.DayPick)`
 
     ${MOBILE} {
         button { font-size: 0.875rem; padding: 9px 12px; min-height: 44px; }
+    }
+    html[data-presentation="mobile-app"] && button {
+        min-width: 0;
+        padding-inline: 6px;
+    }
+    html[data-presentation="mobile-app"]:not([data-mobile-appearance="rich"]) && button::after {
+        display: none;
     }
 `;
 
@@ -167,8 +188,7 @@ export const QuickForm = styled(C.QuickForm)`
     background-color: ${(p) => p.theme.colors.background};
 
     &:focus-within {
-        border-color: ${(p) => withAlpha(p.theme.colors.primary, 0.6)};
-        box-shadow: 0 0 0 3px ${(p) => withAlpha(p.theme.colors.primary, 0.12)};
+        border-color: var(--field-focus-edge);
     }
 
     /* 색은 인라인 style(카테고리 색)로 온다 */
@@ -194,13 +214,27 @@ export const QuickForm = styled(C.QuickForm)`
 
         &:not(:disabled):hover { background-color: ${tint}; }
         &:not(:disabled):active { background-color: ${(p) => withAlpha(p.theme.colors.primary, 0.2)}; }
-        &.detail { color: ${(p) => p.theme.colors.textSecondary}; }
-        &.detail:hover { color: ${(p) => p.theme.colors.primary}; }
+        &.detail {
+            ${stampButton("default", { square: true })}
+            color: ${(p) => p.theme.colors.text};
+        }
+        &[type="submit"] {
+            ${stampButton("primary", { square: true })}
+            &:disabled { opacity: .60; }
+        }
     }
 
     ${MOBILE} {
         input { padding: 12px 0 12px 2px; font-size: 0.9rem; }
         button { width: 40px; height: 40px; }
+    }
+    html[data-presentation="mobile-app"]:not([data-mobile-appearance="rich"]) && {
+        gap: 4px;
+        button.detail {
+            border-color: transparent;
+            box-shadow: none;
+            &::after { display: none; }
+        }
     }
 `;
 
@@ -214,12 +248,16 @@ export const Empty = styled(C.Empty)`
     font-size: 0.85rem;
 `;
 
-/** 할 일의 체크 칸 — 둥근 네모, 끝내면 단풍 붉음에 흰 체크 */
+/** 할 일의 체크 칸 — 끝내면 잎맥이 있는 단풍 도장이 찍힌다. */
 export const Mark = styled(C.Mark)`
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
     transform: none;
     ${(p) => inkCheckbox(p.$on)}
+    html[data-presentation="mobile-app"] [data-home-row] > button > && {
+        width: 22px;
+        height: 22px;
+    }
 `;
 
 export const Row = styled(C.Row)`
@@ -230,6 +268,13 @@ export const Row = styled(C.Row)`
     padding-bottom: ${(p) => (p.$soft ? "8px" : "9px")};
     font-size: ${(p) => (p.$soft ? "0.875rem" : "0.92rem")};
     color: ${(p) => (p.$done ? p.theme.colors.textSecondary : p.theme.colors.text)};
+
+    html[data-presentation="mobile-app"] &&[data-home-row] {
+        width: 100%;
+        margin-inline: 0;
+        border-radius: 0;
+        .name { overflow-wrap: anywhere; }
+    }
 
     .name { text-decoration-color: ${(p) => hair(p.theme, 0.45)}; }
 
@@ -251,7 +296,7 @@ export const Row = styled(C.Row)`
             color: ${p.theme.colors.primary};
             opacity: 0.85;
 
-            &::after { content: none; }
+            &::before, &::after { content: none; }
         }
     `}
 `;

@@ -4,9 +4,8 @@ import {usePathname} from 'next/navigation';
 import styled from 'styled-components';
 import {useThemeFamily} from '@/styles/themed';
 import useThemeMotion from '@/hooks/useThemeMotion';
-import { boxesOf } from '@/hooks/useMotion';
+import { boxesOf, useSwapMotion } from '@/hooks/useMotion';
 import * as Ocean from './ocean/OceanPageTransition.styles';
-import MaplePaperTurn from './maple/MaplePaperTurn';
 
 const ORDER=['/','/calendar','/project','/challenge','/category','/anniversary','/settings','/download'];
 const rank=(p:string)=>ORDER.findIndex(r=>r==='/'?p===r:p===r||p.startsWith(`${r}/`));
@@ -20,6 +19,9 @@ export default function PageTransition({children,activePath}:{children:ReactNode
     const [nav,setNav]=useState<{path:string;dir:1|-1;navigated:boolean}>({path,dir:1,navigated:false});
     if(nav.path!==path)setNav({path,dir:rank(path)<rank(nav.path)?-1:1,navigated:true});
     const {dir,navigated}=nav;
+    useSwapMotion(path, () => Array.from(body.current?.querySelectorAll('[data-route-sheet]') ?? []), {
+        disabled:family!=='maple', dir, size:'page',
+    });
     useRouteEffect(()=>{
         const changed=previous.current!==path;
         previous.current=path;
@@ -37,8 +39,9 @@ export default function PageTransition({children,activePath}:{children:ReactNode
         const animation=body.current.animate(frames,{duration:motion==='gentle'?140:240,easing:'cubic-bezier(.16,1,.3,1)'});
         return()=>animation.cancel();
     },[path,family,motion,dir]);
-    return <Stage><MaplePaperTurn contentRef={body} turnKey={path} level={family==='maple'?motion:'off'} direction={dir}>{children}</MaplePaperTurn>
+    return <Stage><Body ref={body}>{children}</Body>
         {navigated&&motion!=='off'&&family==='ocean'&&<Ocean.Veil key={path} $dir={dir} $gentle={motion==='gentle'} aria-hidden data-page-transition-overlay/>}
     </Stage>;
 }
 const Stage=styled.div`position:relative;height:100%;`;
+const Body=styled.div`position:relative;height:100%;min-width:0;`;

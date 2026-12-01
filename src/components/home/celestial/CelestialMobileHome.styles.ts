@@ -20,7 +20,7 @@ export const Masthead = styled.header`
     h1 { display:flex; align-items:center; gap:9px; margin:0; font-size:1.15rem; font-weight:700; line-height:1.4; }
     i, >div { color:var(--control-ink); font-size:.82rem; font-style:normal; }
     >div { display:flex; align-items:center; }
-    button { display:grid; place-items:center; width:44px; min-height:44px; padding:0; background:none; border:0; color:inherit; cursor:pointer; }
+    button { display:grid; place-items:center; min-width:44px; min-height:44px; padding:0 6px; background:none; border:0; color:inherit; font-size:.76rem; font-weight:600; white-space:nowrap; cursor:pointer; }
 `;
 
 export const Summary = styled.section`

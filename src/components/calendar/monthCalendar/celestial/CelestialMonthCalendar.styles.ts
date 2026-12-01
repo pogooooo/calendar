@@ -376,7 +376,7 @@ export const DayCell = styled.div<{ $isToday: boolean; $isCurrentMonth: boolean;
         && .day-header { padding:3px 9px; height:36px; flex:0 0 36px; }
         && .day-header .day-number { font-family:${p => p.theme.fonts.body}; font-size:.88rem; font-variant-numeric:tabular-nums; }
         &&:first-child .day-header .day-number { color:${p => p.theme.colors.weekend}; }
-        ${p => p.$isSelected && !p.$dropTarget && css`&&, &&:hover { background-color:${p.theme.colors.primary}0B; box-shadow:inset 0 -2px 0 ${p.theme.colors.primary}; }`}
+        ${p => p.$isSelected && !p.$dropTarget && css`&&, &&:hover { background-color:${p.theme.colors.primary}1C; box-shadow:none; }`}
         ${p => p.$isToday && css`&& .day-header .day-number { ${todayNumeral} }`}
         && [data-anniversary-crown] .day-number::before { display:none; }
         ${MOBILE} { && .day-header { padding:3px 4px; height:32px; flex-basis:32px; } && .day-header .day-number { font-size:.77rem; } }
@@ -402,13 +402,9 @@ export const DayCell = styled.div<{ $isToday: boolean; $isCurrentMonth: boolean;
         overflow: hidden;
         min-height: 0;
     }
-    /* 배경을 채우지 않는다 — 셀 내용(날짜·할 일 바)이 가려지지 않도록
-       선택/호버는 테두리로만, 오늘은 모서리 브래킷으로 표시한다 */
-    background-color: ${(props) => props.$isSelected ? `${props.theme.colors.primary}0F` : "transparent"};
+    background-color: ${(props) => props.$isSelected ? `${props.theme.colors.primary}18` : "transparent"};
     box-shadow: ${(props) => props.$dropTarget
         ? `inset 0 0 0 2px ${props.theme.colors.primary}`
-        : props.$isSelected
-        ? `inset 0 0 0 1px ${props.theme.colors.primary}99`
         : 'none'};
     cursor: pointer;
     transition: box-shadow 0.2s ease, background-color 0.2s ease;
@@ -417,9 +413,7 @@ export const DayCell = styled.div<{ $isToday: boolean; $isCurrentMonth: boolean;
         border-right: none;
     }
 
-    &:hover {
-        box-shadow: inset 0 0 0 1px ${(props) => props.theme.colors.primary}8C;
-    }
+    ${p => !p.$isSelected && !p.$dropTarget && css`&:hover { background-color: ${p.theme.colors.primary}0D; }`}
 
     .day-header {
         display: flex;

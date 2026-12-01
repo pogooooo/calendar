@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Select from "@/components/input/select/Select";
 import ReadingSeal from "@/components/ornament/celestial/ReadingSeal";
 import { useCurrentDayKey } from "@/hooks/useCurrentDay";
 import { endDateKey, labelDate, localDateKey } from "@/lib/dateKey";
@@ -89,9 +90,8 @@ export default function CelestialMobileProject(p: Props) {
         {!p.project ? <S.Empty>{t.home.noProjects}</S.Empty> : <>
             <S.Project>
                 {p.category && <small>{p.category}</small>}
-                <select aria-label={ko ? "프로젝트 선택" : "Select project"} value={p.project.id} onChange={e=>projectChange(e.target.value)}>
-                    {p.projects.map(project=><option key={project.id} value={project.id}>{project.title}</option>)}
-                </select>
+                <Select ariaLabel={t.project.selectProject} value={p.project.id} onChange={projectChange}
+                    options={p.projects.map(project => ({ value: project.id, label: project.title }))} />
             </S.Project>
             <S.Summary>
                 <div><b>{ko ? "프로젝트 진척" : "Project progress"}</b> <strong>{tasks.length ? Math.round(done / tasks.length * 100) : 0}%</strong></div>
@@ -105,7 +105,7 @@ export default function CelestialMobileProject(p: Props) {
                     <button type="button" aria-pressed={view==="timeline" || view==="all"} onClick={()=>setView("timeline")}>{t.project.timeline}</button>
                     {view==="board" && <button type="button" aria-pressed>{t.project.board}</button>}
                 </nav>
-                <button type="button" onClick={p.onAddTask}><Plus size={15} />{ko ? "할 일 추가" : "Add task"}</button>
+                <button type="button" onClick={p.onAddTask}>{ko ? "할 일 추가" : "Add task"}</button>
             </S.Toolbar>
             {view==="board" ? p.board : view==="all" ? p.fullTimeline : view==="ledger" ? <>
                 <S.LedgerHeading>{ko ? "마감일순" : "By deadline"}</S.LedgerHeading>

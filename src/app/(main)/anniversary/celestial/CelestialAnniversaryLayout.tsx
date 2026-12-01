@@ -20,7 +20,8 @@ const RING_C = 2 * Math.PI * RING_R;
  */
 export default function CelestialAnniversaryLayout({ S, items, onEdit, onDelete, onSubmit, fields }: AnniversaryLayoutProps) {
     const t = useT();
-    const gem = useThemeFamily() === "gem";
+    const family = useThemeFamily();
+    const gem = family === "gem";
 
     return (
         <S.Page>
@@ -45,22 +46,22 @@ export default function CelestialAnniversaryLayout({ S, items, onEdit, onDelete,
             </S.AddForm>
 
             {items.length === 0 ? (
-                <S.Empty>
+                <S.Empty data-route-sheet>
                     <EmptyArt kind="anniversaries" />
                     <Cake size={28} strokeWidth={1.2} />
                     <p>{t.anniversaryPage.empty}<br />{t.anniversaryPage.emptyHint}</p>
                 </S.Empty>
             ) : (
-                <S.CardGrid data-gem-route-content={gem ? "" : undefined}>
+                <S.CardGrid data-route-sheet data-gem-route-content={gem ? "" : undefined}>
                     {items.map(({ anniversary: a, diff, isToday }, idx) => {
                         return (
                             <S.Card key={a.id} $today={isToday} data-fx-anchor={isToday ? "anniversary-today" : undefined}>
                                 <S.Corners><i /><i /><i /><i /></S.Corners>
                                 <S.CardAction $edit type="button" onClick={() => onEdit(a)} title={t.menu.edit} aria-label={`${t.menu.edit}: ${a.title}`}>
-                                    <Pencil size={14} />
+                                    {family === "celestial" ? t.menu.edit : <Pencil size={14} />}
                                 </S.CardAction>
                                 <S.CardAction type="button" onClick={() => onDelete(a)} aria-label={`${t.menu.delete}: ${a.title}`}>
-                                    <Trash2 size={13} />
+                                    {family === "celestial" ? t.menu.delete : <Trash2 size={13} />}
                                 </S.CardAction>
                                 {!gem && <S.CardNumeral>{ROMAN[idx] ?? String(idx + 1)}</S.CardNumeral>}
                                 <S.CardEmblem $today={isToday}>

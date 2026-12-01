@@ -192,7 +192,7 @@ export const EmblemWrap = styled(C.EmblemWrap)`
     svg { display: none; }
 
     &:hover { box-shadow: 0 0 0 4px ${(p) => `color-mix(in srgb, ${p.$color} 18%, transparent)`}; }
-    &:focus-within { box-shadow: 0 0 0 3px ${(p) => withAlpha(p.theme.colors.primary, 0.3)}; }
+    &:focus-within { outline: 1px solid var(--field-focus-edge); outline-offset: 1px; }
 `;
 
 /** 이름 — 명조 굵게(화면의 둘째 제목). 고칠 수 있는 칸이라 올리면 옅은 밑줄, 쓰는 동안 붉은 밑줄 */

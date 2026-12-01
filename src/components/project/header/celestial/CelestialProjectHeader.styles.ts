@@ -141,6 +141,7 @@ export const TabContainer = styled.div`
         max-height: 84px;
         & > * { flex: 0 1 auto; max-width: 100%; }
     }
+    &&[data-project-picker] { overflow: visible; max-height: none; }
 `;
 
 export const Tab = styled.button.attrs({ type: 'button' })<{ $active: boolean }>`

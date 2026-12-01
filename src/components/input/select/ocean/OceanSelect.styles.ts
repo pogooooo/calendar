@@ -19,8 +19,7 @@ export const Trigger = styled(C.Trigger)`
     font-size: ${(p) => (p.$size === "sm" ? "0.78rem" : "0.8125rem")};
 
     &:hover:not(:disabled) { border-color: ${(p) => ink(p.theme, 0.2)}; }
-    &:focus-visible { outline: none; border-color: ${(p) => p.theme.colors.primary}; }
-    &[aria-expanded="true"] { border-color: ${(p) => p.theme.colors.primary}; }
+    &[aria-expanded="true"] { border-color: var(--field-focus-edge); background-color: var(--field-focus-fill); }
 `;
 
 /** ▾ 글자 대신 가는 화살 */

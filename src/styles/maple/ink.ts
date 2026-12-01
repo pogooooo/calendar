@@ -10,7 +10,7 @@
  * (stampButton·tornTop·tape …)은 이제 그 자리의 깨끗한 모양을 낸다.
  */
 import { css } from "styled-components";
-import { withAlpha } from "@/styles/color";
+import { inkOnFill, withAlpha } from "@/styles/color";
 import { AGED_TONE, agedArt, vintage } from "@/styles/vintage";
 
 /** 선 — 붉은 primary 가 아니라 글자색(text)을 옅게 */
@@ -29,6 +29,10 @@ export const LEAF_PATH = "M12 1.6 13.7 5.3 16.3 4.1 15.7 8.7 19.5 7.1 18.7 9.5 2
 export const LEAF_FILLED = svgUrl("0 0 24 24", `<path d='${LEAF_PATH}' fill='black' stroke='black' stroke-width='0.7' stroke-linejoin='round'/>`);
 export const LEAF_OUTLINE = svgUrl("0 0 24 24", `<path d='${LEAF_PATH}' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'/>`);
 const CHECK = svgUrl("0 0 24 24", "<path d='M5.5 12.6l4.1 4.1L18.6 7.6' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/>");
+const STAMP_LEAF_PATH = "M12 2.1C13 5.3 14 5.2 15.9 4.3C15.5 6.7 15 8.1 16.1 8.4C17.6 8 19.2 7.1 21.6 7.7C20.9 9.2 21 10.7 22.2 12.2C19.7 13.1 18.2 14 18.8 15.2L21 16.2C18 16.3 17.4 18.2 16.8 20C14.4 19.2 13.2 18.3 12 17.2C10.8 18.3 9.6 19.2 7.2 20C6.6 18.2 6 16.3 3 16.2L5.2 15.2C5.8 14 4.3 13.1 1.8 12.2C3 10.7 3.1 9.2 2.4 7.7C4.8 7.1 6.4 8 7.9 8.4C9 8.1 8.5 6.7 8.1 4.3C10 5.2 11 5.3 12 2.1Z";
+const STAMP_LEAF_OUTLINE = svgUrl("0 0 24 24", `<path d='${STAMP_LEAF_PATH}' fill='none' stroke='black' stroke-width='1.65' stroke-linejoin='round'/>`);
+const STAMP_LEAF_FILL = svgUrl("0 0 24 24", `<path d='${STAMP_LEAF_PATH}' fill='black' stroke='black' stroke-width='1' stroke-linejoin='round'/>`);
+const STAMP_LEAF_VEIN = svgUrl("0 0 24 24", "<path d='M12 7.5V17M7 11.6 12 14.5 17 11.6' fill='none' stroke='black' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/>");
 const RING = svgUrl("0 0 100 100", "<circle cx='50' cy='50' r='48' fill='none' stroke='black' stroke-width='1.5'/>");
 /** 짧은 선 장식 — 가운데 작은 잎, 양쪽에 가는 선 */
 const SHORT_RULE = svgUrl("0 0 160 14",
@@ -142,6 +146,29 @@ type Fonted = Themed & { theme: { fonts: { display: string } } };
 const dark = (p: Themed) => p.theme.mode === "dark";
 /** 채운 붉음 위의 글자색 */
 const onPrimary = (p: Themed) => (dark(p) ? "#1A1512" : "#FFFFFF");
+const bookMetal = (p: Themed) => dark(p)
+    ? p.theme.colors.accent
+    : `color-mix(in srgb, ${p.theme.colors.primary} 75%, ${p.theme.colors.accent})`;
+
+/** Short foil rules at the corners of a book label. */
+export const bookControlTrim = css`
+    --maple-control-foil: ${bookMetal};
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        border-radius: 2px;
+        pointer-events: none;
+        background:
+            linear-gradient(var(--maple-control-foil) 0 0) left top / 6px 1px,
+            linear-gradient(var(--maple-control-foil) 0 0) left top / 1px 5px,
+            linear-gradient(var(--maple-control-foil) 0 0) right bottom / 6px 1px,
+            linear-gradient(var(--maple-control-foil) 0 0) right bottom / 1px 5px;
+        background-repeat: no-repeat;
+        opacity: .82;
+    }
+`;
 /**
  * 카드의 그림자 — 종이에서 살짝 떠 있게.
  * 빈티지 벌은 카드 가장자리가 안쪽으로 누렇게 바랜다(오래 둔 종이의 테) — 카드마다 따로 칠하지 않아도 이 한 줄로.
@@ -169,7 +196,7 @@ const paperCardCss = css`
 
 /**
  * 단추. default 는 카드 같은 단추(옅은 선), primary 는 단풍 붉음 채움, danger 는 붉은 글씨(누르면 채움), ghost 는 바탕 없음.
- * --stamp-ink 는 예전 이름 그대로 선의 색이다(쓰는 쪽이 hover 에 바꾸던 것). square 면 둥근 네모(아이콘 단추), 아니면 알약.
+ * --stamp-ink 는 테두리 색이다. 앱의 주된 조작에는 책갈피 모서리를 더한다.
  */
 export const stampButton = (variant: "default" | "primary" | "danger" | "ghost" = "default", { square = false } = {}) => css`
     position: relative;
@@ -231,43 +258,65 @@ export const stampButton = (variant: "default" | "primary" | "danger" | "ghost" 
     &:active { transform: translateY(1px); }
 
     &:focus-visible {
-        outline: none;
-        box-shadow: 0 0 0 3px ${(p: Themed) => withAlpha(p.theme.colors.primary, 0.28)};
+        outline: 1px solid var(--field-focus-edge);
+        outline-offset: 2px;
     }
 
     &::after { content: none; }
+
+    ${variant !== "ghost" && css`
+        &:not(:where([data-widget] *, [data-widget-appearance] *)) {
+            ${bookControlTrim}
+            border-radius: ${square ? "6px" : "7px"};
+            --stamp-ink: color-mix(in srgb, var(--maple-control-foil) 62%, transparent);
+            box-shadow: inset 0 0 0 2px ${p => withAlpha(p.theme.colors.background, dark(p) ? .20 : .18)};
+            &:hover:not(:disabled) { --stamp-ink: var(--maple-control-foil); }
+            &:focus-visible { outline: 2px solid var(--maple-control-foil); outline-offset: 2px; }
+
+            ${variant === "primary" && css`
+                --maple-control-foil: color-mix(in srgb, ${p => p.theme.colors.accent} 62%, #fff);
+                --mobile-submit-background: ${p => p.theme.colors.primary};
+                --mobile-submit-ink: ${onPrimary};
+                --stamp-ink: color-mix(in srgb, ${p => p.theme.colors.primary} 78%, ${p => p.theme.colors.text});
+                &::after { filter: drop-shadow(0 1px 0 #371b0c88); }
+            `}
+        }
+    `}
 `;
 
 /**
- * 체크 칸 — 둥근 네모. done 이면 단풍 붉음으로 채우고 흰 체크, 아니면 옅은 선만(마우스를 올리면 체크가 옅게 비친다).
- * 크기는 쓰는 쪽에서(width·height). 안의 svg(체크 아이콘)는 숨긴다 — ::after 가 대신 그린다.
+ * 체크 칸 — 잎 윤곽에 단풍색이 차고 잎맥이 나타난다.
+ * SVG는 장식이며 조작 상태는 버튼 또는 입력이 그대로 전달한다.
  */
 export const inkCheckbox = (done: boolean) => css`
     position: relative;
-    border: 1.5px solid ${(p: Themed) => (done ? p.theme.colors.primary : hair(p.theme, 0.32))};
-    border-radius: 6px;
-    background-color: ${(p: Themed) => (done ? p.theme.colors.primary : "transparent")};
-    ${(p: Themed) => (done ? `background-image: linear-gradient(${p.theme.colors.primary}, ${p.theme.colors.primary});` : "")}
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
     box-shadow: none;
-    color: transparent;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    color: ${done ? (p: Themed) => p.theme.colors.primary : bookMetal};
 
     svg { display: none; }
-    &::before { content: none; }
-
-    &::after {
+    &::before, &::after {
         content: "";
         position: absolute;
-        inset: 8%;
-        ${vectorMask(CHECK)}
-        background-color: ${(p: Themed) => (done ? onPrimary(p) : p.theme.colors.primary)};
-        opacity: ${done ? 1 : 0};
-        transition: opacity 0.15s ease;
+        inset: 50% auto auto 50%;
+        inline-size: min(100%, 22px);
+        block-size: min(100%, 22px);
+        transform: translate(-50%, -50%);
         pointer-events: none;
     }
-
-    &:hover { border-color: ${(p: Themed) => p.theme.colors.primary}; }
-    &:hover::after { opacity: ${done ? 1 : 0.35}; }
+    &::before { ${vectorMask(done ? STAMP_LEAF_FILL : STAMP_LEAF_OUTLINE)} }
+    &::after {
+        ${vectorMask(STAMP_LEAF_VEIN)}
+        background-color: ${(p: Themed) => inkOnFill(p.theme.colors.primary)};
+        opacity: ${done ? .78 : 0};
+    }
+    @media (forced-colors: active) {
+        &::before, &::after { forced-color-adjust: none; }
+        &::before { background-color: ${done ? "Highlight" : "CanvasText"}; }
+        &::after { background-color: HighlightText; }
+    }
 `;
 
 /** 밑줄 — ::after 안에서 쓴다. 둥근 끝의 가는 막대(색은 쓰는 쪽의 background-color) */
@@ -335,7 +384,7 @@ const leafChipCss = (size: string) => css`
     ${vectorMask(LEAF_FILLED)}
 `;
 
-/** 입력칸 — 카드 위의 둥근 칸. 초점이 오면 붉은 테와 옅은 번짐 */
+/** 입력칸 — 초점이 와도 종이 바탕을 유지한다. */
 export const inkInput = css`
     background-color: ${(p: Themed) => (dark(p) ? withAlpha("#000000", 0.18) : withAlpha("#FFFFFF", 0.85))};
     border: 1px solid ${(p: Themed) => hair(p.theme, dark(p) ? 0.16 : 0.14)};
@@ -348,9 +397,10 @@ export const inkInput = css`
 
     &:focus, &:focus-within {
         outline: none;
-        border-color: ${(p: Themed) => p.theme.colors.primary};
-        box-shadow: 0 0 0 3px ${(p: Themed) => withAlpha(p.theme.colors.primary, 0.14)};
+        border-color: var(--field-focus-edge);
+        box-shadow: none;
     }
+    &:focus-visible { outline: 1px solid var(--field-focus-edge); outline-offset: 1px; }
 `;
 
 /** 탭 — 고른 탭은 진한 글씨와 밑의 붉은 막대. 안 고른 탭은 옅은 글씨 */
@@ -425,40 +475,56 @@ export const formFooter = css`
     border-radius: 0;
 `;
 
-/** 켜고 끄는 스위치: 옅은 홈에 흰 손잡이, 켜면 붉은 홈 */
+/** Brass-edged switch with a leaf engraved on the moving tab. */
 export const paperToggle = css`
-    /* 치수까지 여기서 — 뼈대의 60×22 에 18px 손잡이를 얹으면 손잡이가 한쪽으로 쏠렸다. 40×24, 손잡이 18px, 둘레 3px */
     width: 40px;
     min-width: 40px !important;
     height: 24px;
 
     .slider {
-        background-color: ${(p: Themed) => hair(p.theme, 0.18)};
-        border: none;
+        background-color: ${(p: Themed) => hair(p.theme, 0.1)};
+        border: 1px solid ${bookMetal};
         box-sizing: border-box;
-        border-radius: 999px;
+        border-radius: 5px;
+        box-shadow: inset 0 0 0 2px ${(p: Themed) => withAlpha(p.theme.colors.surface, .72)};
         transition: background-color 0.18s ease;
     }
 
-    .slider::before {
-        background-color: #FFFFFF;
-        opacity: 1;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-        height: 18px;
-        width: 18px;
-        left: 3px;
-        bottom: 3px;
-        transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.4, 1);
+    .slider::before, .slider::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        bottom: auto;
+        transform: translateY(-50%);
+        pointer-events: none;
+        transition: left .18s ease;
     }
-
+    .slider::before {
+        background-color: ${(p: Themed) => p.theme.colors.text};
+        width: 16px;
+        height: 16px;
+        left: 3px;
+        border-radius: 3px;
+        box-shadow: 0 1px 2px #0004;
+    }
+    .slider::after {
+        width: 12px;
+        height: 12px;
+        left: 5px;
+        color: ${(p: Themed) => inkOnFill(p.theme.colors.text)};
+        ${vectorMask(STAMP_LEAF_OUTLINE)}
+    }
     input:checked + .slider {
         background-color: ${(p: Themed) => p.theme.colors.primary};
-        border-color: ${(p: Themed) => p.theme.colors.primary};
+    }
+    input:checked + .slider::before {
+        left: calc(100% - 19px);
+        transform: translateY(-50%);
+    }
+    input:checked + .slider::after {
+        left: calc(100% - 17px);
+        ${vectorMask(STAMP_LEAF_FILL)}
     }
 
-    input:checked + .slider::before {
-        background-color: #FFFFFF;
-        opacity: 1;
-        transform: translateX(16px);
-    }
+    input:disabled + .slider { opacity: .55; cursor: default; }
 `;

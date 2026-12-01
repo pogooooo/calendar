@@ -90,6 +90,11 @@ const MapleGround = createGlobalStyle`
         opacity: ${(p) => p.theme.mode === "dark" ? 0.08 : p.theme.variant === "vintage" ? 0.16 : 0.1};
     }
 
+    html[data-presentation="mobile-app"] [data-main-content] { background-image: none; }
+    html[data-presentation="mobile-app"]:not([data-mobile-appearance="rich"]) body::after {
+        opacity: ${p => p.theme.variant === "vintage" ? .08 : .045};
+    }
+
     html:has([data-widget]:not([data-widget-preview])) body::after {
         display: none;
     }

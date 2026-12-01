@@ -256,7 +256,7 @@ export default function DateTimePicker({ value, onChange, mode = "datetime", ran
     return (
         <>
             <S.Trigger ref={triggerRef} type="button" disabled={disabled} $open={open} aria-label={ariaLabel} aria-expanded={open} onClick={() => (open ? setOpen(false) : openPopover())}>
-                {showIcon && <CalendarDays size={14} aria-hidden="true" />}
+                {showIcon && S !== CelestialS && <CalendarDays size={14} aria-hidden="true" />}
                 <span>{displayLabel ?? label}</span>
             </S.Trigger>
 

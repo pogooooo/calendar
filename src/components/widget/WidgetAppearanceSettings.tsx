@@ -114,7 +114,7 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
                         {bg.opacity===0&&<div className="context-note"><Info size={15}/><span>{text('배경은 숨겨져 있습니다. 불투명도를 올리면 선택한 배경이 보입니다.','The backdrop is hidden. Increase opacity to see the selected backdrop.')}</span></div>}
                         <fieldset><legend>{text('배경 종류','Backdrop type')}</legend><div className="choices three">
                             {(['theme','glass','custom'] as BgMode[]).map(value=><button key={value} type="button" aria-pressed={bg.mode===value} onClick={()=>change(undefined,{mode:value})}>
-                                <Check size={13} className="selected-mark" aria-hidden/><span className="choice-label">{value==='theme'?text('테마','Theme'):value==='glass'?text('유리','Glass'):text('색상','Color')}</span>
+                                {S!==Celestial && <Check size={13} className="selected-mark" aria-hidden/>}<span className="choice-label">{value==='theme'?text('테마','Theme'):value==='glass'?text('유리','Glass'):text('색상','Color')}</span>
                             </button>)}
                         </div></fieldset>
                         {bg.mode==='glass'&&<>
@@ -148,7 +148,7 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
             </div>
         </div>
         <footer className="settings-foot"><div className="save-status" role={saveError?'alert':'status'}>{saveError?<><Info size={15}/><span>{text('기기에 저장하지 못했습니다.','Could not save on this device.')}</span><button type="button" onClick={()=>{try{retry.current?.();setSaveError(false);retry.current=null;}catch{setSaveError(true);}}}>{text('재시도','Retry')}</button></>:<><Check size={15}/><span>{text('이 기기에 자동 저장','Saved on this device')}</span></>}</div>
-            <button type="button" className="undo" disabled={!changed&&!saveError} title={text('배경·장식·움직임을 설정창을 열기 전 상태로 되돌립니다.','Restore backdrop, ornaments and motion from when this panel opened.')} aria-label={text('이번 설정창을 열기 전 상태로 되돌리기','Restore settings from when this panel opened')} onClick={()=>{save(initial);setColorDraft({source:initial.bg.customColor,text:initial.bg.customColor,error:false});}}><RotateCcw size={15}/><span>{text('열기 전으로','Undo changes')}</span></button>
+            <button type="button" className="undo" disabled={!changed&&!saveError} title={text('배경·장식·움직임을 설정창을 열기 전 상태로 되돌립니다.','Restore backdrop, ornaments and motion from when this panel opened.')} aria-label={text('이번 설정창을 열기 전 상태로 되돌리기','Restore settings from when this panel opened')} onClick={()=>{save(initial);setColorDraft({source:initial.bg.customColor,text:initial.bg.customColor,error:false});}}>{S!==Celestial && <RotateCcw size={15}/>}<span>{text('열기 전으로','Undo changes')}</span></button>
             <button type="button" className="done" onClick={onDone}>{text('닫기','Close')}</button>
         </footer>
     </S.Surface>;

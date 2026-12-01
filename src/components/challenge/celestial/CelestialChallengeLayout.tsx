@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useTheme } from "styled-components";
-import { Plus, Trash2, Settings2, X, Check } from "lucide-react";
+
 
 import SecondaryButton from "@/components/button/secondary/SecondaryButton";
 import EmptyArt from "@/components/empty/EmptyArt";
@@ -149,14 +149,14 @@ export default function CelestialChallengeLayout({
                 <hr />
             </S.DateHeader>
 
-            <S.ContentLayout ref={contentRef} data-gem-route-content={theme.family === "gem" ? "" : undefined}>
+            <S.ContentLayout ref={contentRef} data-route-sheet data-gem-route-content={theme.family === "gem" ? "" : undefined}>
                 <S.TimelineSection ref={leftPanelRef} $flex={leftRatio}>
                     <div className="timeline-header">
                         {tr.myChallenges}
                         <div className="header-actions">
                             {filter}
                             <button className="add-header-btn" onClick={onCreate}>
-                                <Plus size={16} /> {tr.new}
+                                {tr.new}
                             </button>
                         </div>
                     </div>
@@ -228,7 +228,6 @@ export default function CelestialChallengeLayout({
                                                 disabled={isCompletionSaving}
                                                 style={{ padding: '12px', fontSize: '1rem', fontWeight: 600, gap: '8px' }}
                                             >
-                                                {today === "undo" ? <X size={18} /> : <Check size={18} />}
                                                 {today === "undo" ? tr.cancelToday : tr.doneToday}
                                             </SecondaryButton>
                                         ) : today === "ended" || today === "reached" ? (
@@ -250,10 +249,10 @@ export default function CelestialChallengeLayout({
                                         )}
                                         <div className="sub-actions">
                                             <SecondaryButton onClick={() => onEdit(selectedChallenge)} style={{ gap: '6px' }}>
-                                                <Settings2 size={16} /> {tr.edit}
+                                                {tr.edit}
                                             </SecondaryButton>
                                             <SecondaryButton $variant="danger" onClick={onDelete} style={{ gap: '6px' }}>
-                                                <Trash2 size={16} /> {tr.delete}
+                                                {tr.delete}
                                             </SecondaryButton>
                                         </div>
                                     </div>

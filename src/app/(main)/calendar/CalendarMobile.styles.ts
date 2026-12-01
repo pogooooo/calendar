@@ -105,7 +105,7 @@ export const Wrapper = styled.div`
         [data-engraved-bar='agenda'] .clock {color:${p=>p.theme.colors.textSecondary};padding-left:5px;}
         [data-engraved-bar='timed'] .face {background:${p=>p.theme.colors.surface};border-color:${p=>p.theme.colors.border};}
         [data-engraved-bar='timed'] .word {font-size:.76rem;font-weight:600;}
-        [data-engraved-bar][data-selected] .face {box-shadow:inset 0 0 0 1px var(--control-ink);}
+        [data-engraved-bar][data-selected] .face {background-color:var(--field-focus-fill); box-shadow:none;}
     }
 
     :where(html[data-theme-family='gem']) && [data-month-cell] .day-number {
@@ -131,6 +131,12 @@ export const Toolbar = styled.div`
         border-radius: 10px; font-family: inherit; font-size: .8rem; font-weight: 600;
         animation: none;
         svg { width: 18px; height: 18px; }
+    }
+
+    html[data-theme-family="maple"][data-presentation="mobile-app"]:not([data-mobile-appearance="rich"]) && {
+        padding-bottom: 6px;
+        border-bottom: 1px solid ${p => p.theme.colors.border}45;
+        [role='tab']::after { display: none; }
     }
 `;
 

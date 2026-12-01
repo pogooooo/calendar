@@ -5,7 +5,7 @@ export const ModalHeader = styled.div`
     font-size: 1.1rem;
     color: ${(props) => props.theme.colors.text};
     padding: 15px 20px;
-    border-bottom: 1px solid ${(props) => props.theme.colors.primary};
+    border-bottom: 1px solid var(--modal-divider, ${(props) => props.theme.colors.primary});
 `;
 
 export const ModalBody = styled.div`

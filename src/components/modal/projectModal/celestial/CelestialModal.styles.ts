@@ -20,7 +20,7 @@ export const Header = styled.div`
     justify-content: space-between;
     align-items: center;
     padding: 16px 20px 12px 20px;
-    border-bottom: 1px solid ${(props) => props.theme.colors.primary}; /* 얇은 테마 선 */
+    border-bottom: 1px solid var(--modal-divider, ${(props) => props.theme.colors.primary});
     background-color: ${(props) => props.theme.colors.surface};
 `;
 
@@ -62,7 +62,7 @@ export const CloseButton = styled.button`
     }
 `;
 
-export const ScrollBody = styled.fieldset`
+export const ScrollBody = styled.div`
     border: none;
     margin: 0;
     min-width: 0;
@@ -71,12 +71,12 @@ export const ScrollBody = styled.fieldset`
     flex-direction: column;
     gap: 8px;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
     background-color: ${(props) => props.theme.colors.surface};
     flex: 1;
     min-height: 0;
-    /* fieldset 은 넘친 안쪽을 다 잘라 주지 않는다 — 종이 무늬로 relative 가 걸린 칩(선행 조건)이
-       아래 단추 줄 위로 비어져 나왔다. 그리기를 이 상자 안으로 가둔다 */
-    contain: paint;
+    & > * { flex-shrink: 0; }
 `;
 
 export const FieldRow = styled.div`

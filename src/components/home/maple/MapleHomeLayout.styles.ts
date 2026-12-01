@@ -1,5 +1,4 @@
 import styled, { css } from 'styled-components';
-import MaplePaperTurn from '@/components/transition/maple/MaplePaperTurn';
 import { MOBILE } from '@/styles/breakpoints';
 import { withAlpha } from '@/styles/color';
 
@@ -21,6 +20,8 @@ export const Journal = styled.div<{ $compact:boolean }>`
         gap:${p=>p.$compact?'12px':'18px'};
         ${p=>p.$compact&&css`[data-maple-ribbon] { display:none; }`}
     }
+
+    html[data-presentation="mobile-app"] & { gap: 18px; }
 `;
 
 export const JournalHeader = styled.header`
@@ -36,6 +37,13 @@ export const JournalHeader = styled.header`
     ${MOBILE} {
         &[data-compact] { grid-template-areas:"title" "nav" "foot"; }
     }
+    html[data-presentation="mobile-app"] &[data-compact] {
+        gap: 10px;
+        [data-maple-cover] {
+            border-color: ${p => withAlpha(p.theme.colors.primary, .4)};
+            box-shadow: none;
+        }
+    }
 `;
 
 export const DateBookmark = styled.div`
@@ -44,9 +52,8 @@ export const DateBookmark = styled.div`
     & > * { justify-content:center; flex-wrap:wrap; }
 `;
 
-export const Reading = styled(MaplePaperTurn)`
+export const Reading = styled.div`
     grid-area:reading;
-    height:auto;
     min-width:0;
 `;
 
@@ -66,6 +73,11 @@ export const OpenPages = styled.div`
     }
 
     ${MOBILE} { gap:13px; > * { padding:10px 0 12px; } }
+    html[data-presentation="mobile-app"] & {
+        background: none;
+        gap: 18px;
+        > * { padding: 12px 0; }
+    }
 `;
 
 export const FieldNotes = styled.aside`

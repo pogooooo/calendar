@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { ControlSeal } from "@/components/ornament/celestial/ControlOrnaments";
 import { Plus } from "lucide-react";
 import useCategoryStore from "@/store/useCategoryStore";
 import useTodoStore from "@/store/useTodoStore";
@@ -140,13 +139,12 @@ export default function CalendarPage() {
                             $on={mobileView === id}
                             onClick={() => setMobileView(id)}
                         >
-                            {celestial && <ControlSeal kind={id === 'month' ? 'sun' : 'moon'} size={16} />}
                             {label}
                         </S.SwitchButton>
                     ))}
                 </S.ViewSwitch>
                     <S.Fab data-calendar-add type="button" onClick={() => setAddOpen(true)} aria-label={t.calendar.newTodo}>
-                        {celestial ? <ControlSeal kind="add" size={20} /> : <Plus size={18} strokeWidth={2} />}<span>{t.calendar.newTodo}</span>
+                        {!celestial && <Plus size={18} strokeWidth={2} />}<span>{t.calendar.newTodo}</span>
                     </S.Fab>
                 </Mobile.Toolbar>
 
@@ -161,7 +159,7 @@ export default function CalendarPage() {
                     />
                 )}
 
-                <Mobile.Pane ref={paneRef} key={mobileView} $day={mobileView === "week"} {...(mobileView === "week" ? daySwipe : {})}>
+                <Mobile.Pane ref={paneRef} key={mobileView} data-route-sheet $day={mobileView === "week"} {...(mobileView === "week" ? daySwipe : {})}>
                     {mobileView === "month" ? (
                         <>
                             <Mobile.MonthArea>

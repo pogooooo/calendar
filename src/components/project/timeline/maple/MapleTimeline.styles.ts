@@ -192,6 +192,14 @@ export const AgendaList = styled(C.AgendaList)`
     ${thinScroll}
 `;
 
+export const MobileTaskRow = styled(C.MobileTaskRow)`
+    html[data-presentation="mobile-app"] & {
+        gap: 6px;
+        border-bottom: 1px solid ${p => hair(p.theme, .12)};
+        &:last-child { border-bottom: 0; }
+    }
+`;
+
 export const AgendaRow = styled(C.AgendaRow)`
     gap: 12px;
     min-height: 50px;
@@ -209,6 +217,23 @@ export const AgendaRow = styled(C.AgendaRow)`
     }
 
     &:active { background: ${(p) => hair(p.theme, 0.04)}; }
+
+    html[data-presentation="mobile-app"] & {
+        min-width: 0;
+        display: grid;
+        grid-template-columns: 8px minmax(0, 1fr);
+        align-items: start;
+        gap: 4px 8px;
+        padding: 9px 2px 10px 0;
+        border-bottom: none;
+        &::before {
+            grid-column: 1;
+            grid-row: 2;
+            width: 6px;
+            height: 6px;
+            margin-top: .55em;
+        }
+    }
 `;
 
 export const AgendaWhen = styled(C.AgendaWhen)`
@@ -226,12 +251,32 @@ export const AgendaWhen = styled(C.AgendaWhen)`
         font-size: 12px;
         color: ${(p) => p.theme.colors.textSecondary};
     }
+
+    html[data-presentation="mobile-app"] & {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 3px 5px;
+        b, em { font-size: .74rem; color: ${p => p.theme.colors.textSecondary}; }
+        em::before { content: "–"; padding-inline-end: 5px; }
+    }
 `;
 
 export const AgendaTitle = styled(C.AgendaTitle)`
     font-family: ${(p) => p.theme.fonts.body};
     font-size: 14px;
     text-decoration-color: ${(p) => hair(p.theme, 0.45)};
+
+    html[data-presentation="mobile-app"] & {
+        grid-column: 2;
+        grid-row: 2;
+        font-size: .9rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
 `;
 
 export const AgendaEmpty = styled(C.AgendaEmpty)`
@@ -251,5 +296,13 @@ export const MobileConnector = styled(C.MobileConnector)`
         color: ${(p) => p.theme.colors.primary};
         border-color: ${(p) => withAlpha(p.theme.colors.primary, 0.45)};
         background: ${(p) => withAlpha(p.theme.colors.primary, dark(p) ? 0.16 : 0.1)};
+    }
+
+    html[data-presentation="mobile-app"] & {
+        border-color: transparent;
+        border-radius: 6px;
+        min-width: 44px;
+        min-height: 44px;
+        &[aria-pressed="true"] { border-color: transparent; }
     }
 `;

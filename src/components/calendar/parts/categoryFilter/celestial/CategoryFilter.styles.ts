@@ -1,4 +1,4 @@
-import { menuFrame, optionRow, iconButton } from "@/styles/celestial/controls";
+import { menuFrame, optionRow, chartControl } from "@/styles/celestial/controls";
 import styled, { css } from "styled-components";
 import { celestialOnly, star4Mark } from "@/styles/celestial/ornaments";
 
@@ -27,8 +27,13 @@ export const SetCategoryButton = styled.button`
         filter: drop-shadow(0 0 3px ${(props) => props.theme.colors.primary});
     }
     ${celestialOnly(css`
-        && { ${iconButton} svg { width: 18px; height: 18px; } }
-        &:hover svg { filter: none; }
+        && {
+            ${chartControl}
+            padding-inline: 6px;
+            font-size: 0.72rem;
+            white-space: nowrap;
+            &[aria-expanded="true"] { box-shadow: inset 0 -1px var(--ce-brass); }
+        }
         @media (pointer: coarse) { min-width: 44px; min-height: 44px; }
     `)}
 `;

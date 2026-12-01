@@ -12,7 +12,7 @@ export const Header = styled.div`
     justify-content: space-between;
     align-items: center;
     padding: 24px 24px 16px 24px;
-    border-bottom: 1px solid ${(props) => props.theme.colors.primary};
+    border-bottom: 1px solid var(--modal-divider, ${(props) => props.theme.colors.primary});
     
     .title-input {
         flex: 1;

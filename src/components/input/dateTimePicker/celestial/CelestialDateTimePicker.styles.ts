@@ -34,19 +34,15 @@ export const Trigger = styled.button<{ $open: boolean }>`
     text-align: left;
     color: ${p => p.theme.colors.text};
     background: none;
-    border: 1px solid ${p => p.theme.colors.primary}${p => (p.$open ? "" : "44")};
+    border: 1px solid ${p => p.theme.colors.primary}44;
     cursor: pointer;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: background-color 0.2s;
 
     svg { color: ${p => p.theme.colors.primary}; flex: 0 0 auto; }
     span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-    &:hover { border-color: ${p => p.theme.colors.primary}; }
-
-    ${p => p.$open && css`
-        box-shadow: 0 0 8px ${p.theme.colors.primary}44;
-    `}
     ${field}
+    &[aria-expanded="true"] { background-color: var(--field-focus-fill); }
 `;
 
 export const Popover = styled.div<{ $up: boolean }>`
@@ -231,12 +227,14 @@ export const Day = styled.button<{
         span { color: ${p.theme.colors.primary}; font-weight: 600; }
     `}
 
-    /* Celestial: 고른 날은 마름모 대신 겹고리(궤도) */
+    /* Celestial: 고른 날은 색을 채운 원으로 표시한다. */
     ${celestialOnly(css`
         &::after {
             border-radius: 50%;
             transform: none;
-            box-shadow: 0 0 0 2px ${(p) => p.theme.colors.surface}, 0 0 0 3px ${(p) => p.theme.colors.primary}55;
+            border-color: transparent;
+            background-color: ${p => p.theme.colors.primary}22;
+            box-shadow: none;
         }
     `)}
 `;

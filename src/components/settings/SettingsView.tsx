@@ -230,7 +230,7 @@ export default function SettingsView({
                         </L.PaneNote> : active.note && <L.PaneNote>{active.note}</L.PaneNote>}
                     </L.PaneHeader>
 
-                    <L.PaneBody key={tab} ref={paneBodyRef} role="tabpanel" id={`${tabListId}-panel`} aria-labelledby={`${tabListId}-tab-${tab}`}>
+                    <L.PaneBody key={tab} ref={paneBodyRef} data-route-sheet role="tabpanel" id={`${tabListId}-panel`} aria-labelledby={`${tabListId}-tab-${tab}`}>
                         {/* ── 모양 ──────────────────────────────────────────── */}
                         {tab === "look" && (
                             <>

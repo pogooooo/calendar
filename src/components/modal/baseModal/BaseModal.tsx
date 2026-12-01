@@ -5,6 +5,7 @@ import { ThemeProvider, DefaultTheme } from "styled-components";
 import { MOBILE_BREAKPOINT } from "@/styles/breakpoints";
 import { usePickTheme, type ThemeImpls } from "@/styles/themed";
 import useThemeMotion, { useMotionHeldByOs } from "@/hooks/useThemeMotion";
+import { MenuCrown } from "@/components/ornament/celestial/ControlOrnaments";
 import * as CelestialS from "./celestial/CelestialBaseModal.styles";
 import * as MapleS from "./maple/MapleBaseModal.styles";
 import * as OceanS from './ocean/OceanBaseModal.styles';
@@ -70,9 +71,10 @@ export interface CelestialBaseModalProps {
     children: React.ReactNode;
     maxWidth?: string;
     ariaLabel?: string;
+    ornamented?: boolean;
 }
 
-export default function BaseModal({ isOpen, onClose, children, maxWidth = "400px", ariaLabel }: CelestialBaseModalProps) {
+export default function BaseModal({ isOpen, onClose, children, maxWidth = "400px", ariaLabel, ornamented = false }: CelestialBaseModalProps) {
     const S = usePickTheme(STYLES);
     const themedMotion = usePickTheme(MOTION);
     const containerRef = React.useRef<HTMLDivElement>(null);
@@ -180,6 +182,7 @@ export default function BaseModal({ isOpen, onClose, children, maxWidth = "400px
                     {...veil}
                     onClick={onClose}
                     style={keyboardBox ?? undefined}
+                    data-short-visual-viewport={keyboardBox && keyboardBox.height <= 520 ? "" : undefined}
                 >
                     <S.Container
                         ref={containerRef}
@@ -191,6 +194,7 @@ export default function BaseModal({ isOpen, onClose, children, maxWidth = "400px
                         {...sheet}
                         onClick={(e) => e.stopPropagation()}
                     >
+                        {ornamented && S === CelestialS && <CelestialS.Masthead data-modal-engraving aria-hidden="true"><MenuCrown /></CelestialS.Masthead>}
                         {children}
                     </S.Container>
                 </S.Overlay>

@@ -1,7 +1,33 @@
 import { field } from "@/styles/celestial/controls";
-import styled from 'styled-components';
+import { celestialOnly, star4Mark } from "@/styles/celestial/ornaments";
+import { withAlpha } from "@/styles/color";
+import styled, { css } from 'styled-components';
 import { motion } from 'framer-motion';
 import { SAFE_B, SAFE_T } from '@/styles/breakpoints';
+
+export const Masthead = styled.div`
+    flex: none;
+    margin: 9px 20px 0;
+    pointer-events: none;
+    color: var(--control-ink, ${p => p.theme.colors.primary});
+
+    .ce-crown {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+    .ce-crown::before, .ce-crown::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: currentColor;
+        opacity: .34;
+    }
+    @media (max-height: 520px) {
+        margin-top: 5px;
+        .ce-crown svg { height: 16px; }
+    }
+`;
 
 export const Overlay = styled(motion.div)`
     position: fixed;
@@ -37,6 +63,8 @@ export const Container = styled(motion.div)<{ $maxWidth: string }>`
     display: flex;
     flex-direction: column;
 
+    &:focus { outline: none; }
+
     @media (max-width: 768px) {
         width: 100%;
         max-width: none;
@@ -54,7 +82,64 @@ export const Container = styled(motion.div)<{ $maxWidth: string }>`
     @media (max-height: 520px) {
         max-height: calc(100% - 8px);
     }
-    && :is(input:not([type]), input[type="text"], input[type="number"], input[type="date"], input[type="email"], textarea) {
+    && input[type="date"] {
         ${field}
     }
+
+    /* Keep the paper continuous through text fields. A small inset mark tracks focus. */
+    &&&& :is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="tel"], [type="url"], [type="number"]), textarea) {
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+        background: transparent !important;
+        caret-color: ${p => p.theme.colors.text};
+        &:focus {
+            background: linear-gradient(var(--field-focus-edge), var(--field-focus-edge)) left 2px center / 1px 56% no-repeat !important;
+        }
+        &[aria-invalid="true"] {
+            background: linear-gradient(${p => p.theme.colors.error}, ${p => p.theme.colors.error}) left 2px center / 1px 56% no-repeat !important;
+        }
+        &[data-autofocus]:is(:focus, [aria-invalid="true"]) {
+            background-position: left bottom !important;
+            background-size: 2rem 1px !important;
+        }
+        @media (forced-colors: active) {
+            outline: 1px solid GrayText !important;
+            &:focus { outline-color: Highlight !important; }
+        }
+    }
+
+    ${celestialOnly(css`
+        --modal-divider: ${p => withAlpha(p.theme.colors.primary, .28)};
+        border-color: var(--modal-divider);
+        box-shadow: 0 8px 22px rgb(0 0 0 / 22%);
+
+        @media (max-width: 768px) {
+            border-top-color: var(--modal-divider);
+            box-shadow: none;
+        }
+
+        && :is([data-text-button], .close-btn) {
+            border-color: var(--modal-divider);
+            box-shadow: none;
+            &:hover:not(:disabled) { border-color: var(--modal-divider); box-shadow: none; }
+            &:focus-visible { outline-width: 1px; outline-offset: 2px; }
+            @media (hover: hover) {
+                &[type="submit"]:hover:not(:disabled) { filter: brightness(1.06); }
+            }
+        }
+
+        [data-modal-actions] {
+            position: relative;
+            border-top-color: var(--modal-divider);
+            &::before {
+                content: "";
+                position: absolute;
+                inset: -5px auto auto calc(50% - 4px);
+                pointer-events: none;
+                ${star4Mark("8px")}
+                color: var(--control-ink, ${p => p.theme.colors.primary});
+            }
+        }
+    `)}
 `;

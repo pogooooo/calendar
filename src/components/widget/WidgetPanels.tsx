@@ -4,6 +4,7 @@ import * as React from "react";
 import { useTheme } from "styled-components";
 import { usePickTheme, type ThemeImpls } from "@/styles/themed";
 import * as CelestialS from "./celestial/CelestialWidgetPanels.styles";
+import CelestialChallengeCards from "./celestial/CelestialChallengeCards";
 import * as MapleS from "./maple/MapleWidgetPanels.styles";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import useTodoStore from "@/store/useTodoStore";
@@ -531,8 +532,8 @@ export function StatsPanel() {
 
 export function ChallengePanel() {
     const preview = React.useContext(WidgetPreviewContext);
-    useCurrentDayKey();
     const S = usePickTheme(STYLES);
+    const celestial = S === CelestialS;
     const book = usePickTheme(BOOK);
     const { challenges, fetchChallenges, toggleChallengeCompletion } = useChallengeStore();
     const authFetch = useAuthFetch();
@@ -549,12 +550,18 @@ export function ChallengePanel() {
     // 고른 시간대가 기기와 다르면 위젯만 다른 날을 오늘로 봤다
     const key = useCurrentDayKey();
     const active = challenges.filter(c => {
-        const t = c.targetCount ?? null;
-        if (t !== null && (c.completions?.length ?? 0) >= t) return false;
-        return !challengeExpired(c, key);
+        if (challengeExpired(c, key)) return false;
+        if (c.targetCount == null || (c.completions?.length ?? 0) < c.targetCount) return true;
+        // Keep today's last card available so the final record can still be undone.
+        return celestial && (c.completions ?? []).some(completion => utcDayKey(completion.targetDate) === key);
     });
 
     const toggle = (id: string, dayKey: string) => toggleChallengeCompletion(authFetch, id, completionTargetFor(dayKey));
+
+    if (celestial) {
+        return <CelestialChallengeCards panelRef={ref} challenges={active} dayKey={key}
+            showRecent={box.height < 260} onToggle={toggle} />;
+    }
 
     if (active.length === 0) {
         return <S.Pad ref={ref}><S.SectionHead>{tr.home.challenge}</S.SectionHead><S.Thin>{tr.home.noChallenges}</S.Thin></S.Pad>;
@@ -610,7 +617,8 @@ export function ChallengePanel() {
                 const count = c.completions?.length ?? 0;
                 return (
                     <S.Row key={c.id}>
-                        <S.Box $done={done} aria-label={c.title} aria-pressed={done} onClick={() => toggle(c.id, key)}>
+                        <S.Box $done={done} aria-label={c.title}
+                            aria-pressed={done} onClick={() => toggle(c.id, key)}>
                             {done && <Check size={9} strokeWidth={3} />}
                         </S.Box>
                         <S.Name $done={done}>{c.title}</S.Name>

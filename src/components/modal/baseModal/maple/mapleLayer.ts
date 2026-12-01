@@ -102,7 +102,7 @@ export const fieldLabel = css`
 `;
 
 /**
- * 서식 칸 — ink 의 inkInput(10px 모서리·옅은 선·초점이면 붉은 테와 번짐)에 본문 글꼴 14px.
+ * 서식 칸 — inkInput의 옅은 선과 종이 바탕에 본문 글꼴을 얹는다.
  * 단추로 된 칸(고르개·날짜)은 눌러서 생긴 초점에는 테를 두르지 않는다 — 열렸을 때와 자판 초점만.
  */
 export const field = css`
@@ -155,7 +155,7 @@ export const roundIcon = (size = "36px", icon = "20px") => css`
     &:focus-visible { outline: none; box-shadow: 0 0 0 3px ${(p) => withAlpha(p.theme.colors.primary, 0.28)}; }
 `;
 
-/** 켜고 끄는 스위치 — ink 의 paperToggle(옅은 홈·흰 손잡이·켜면 붉은 홈, 40×24) 그대로, 줄에서 줄지 않게 */
+/** 책갈피 스위치 — 좁은 서식의 글줄에서도 줄어들지 않게. */
 export const switchToggle = css`
     ${paperToggle}
     flex: none;

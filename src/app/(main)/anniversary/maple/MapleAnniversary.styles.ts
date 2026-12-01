@@ -79,6 +79,14 @@ export const FormCaption = styled(C.FormCaption)`
 `;
 
 /** 아이콘 고르개 — 둥근 네모. 고른 것은 단풍 붉음이 옅게 */
+export const IconRow = styled(C.IconRow)`
+    html[data-presentation="mobile-app"] & {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+    }
+`;
+
 export const IconChoice = styled(C.IconChoice)`
     width: 38px;
     height: 38px;
@@ -102,6 +110,10 @@ export const IconChoice = styled(C.IconChoice)`
     }
 
     ${MOBILE} { height: 42px; }
+    html[data-presentation="mobile-app"] & {
+        width: 100%;
+        min-height: 44px;
+    }
 `;
 
 export const TitleInput = styled(C.TitleInput)`

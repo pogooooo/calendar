@@ -3,7 +3,7 @@
  * (여기서 이름을 새로 정의하면 그것이 위의 재수출보다 앞선다 — ES 모듈 규칙)
  *
  * 가을 노트: 판 셋(목록 · 스티커 판 · 자세히)이 종이 위의 카드로 서고, 목록 줄은 둥근 칸(고르면 단풍 붉음이 옅게),
- * 진행 막대는 둥근 알약, 스티커 판은 동그라미 격자(채우면 단풍잎 스티커 — MapleChallengeSticker).
+ * 진행 막대는 둥근 알약, 스티커 판은 작은 우표 격자(MapleChallengeSticker).
  * 예전의 놋쇠 메달·표본 대지의 점선 칸과 번호·귀퉁이의 큰 수채 잎은 걷었다.
  */
 import styled, { css } from "styled-components";
@@ -299,17 +299,21 @@ export const DetailArea = styled(C.DetailArea)`
     }
 `;
 
-/** 스티커 판 — 동그라미가 고른 칸으로 선다 (번호는 스티커 안에) */
+/** 스티커 칸과 날짜 사이의 간격은 라이트·다크·빈티지에서 같다. */
 export const StickerGrid = styled(C.StickerGrid)`
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
     gap: 10px 8px;
     justify-items: center;
     padding: 2px 0;
 `;
 
 export const StickerSlot = styled(C.StickerSlot)`
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    border-radius: 7px;
+
+    &&.record-slot:hover:enabled { box-shadow: none; }
+    &&.record-slot:disabled { opacity: 0.68; }
+    &&.record-slot[data-done]:disabled { opacity: 1; }
 `;

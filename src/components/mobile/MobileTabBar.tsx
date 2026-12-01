@@ -23,6 +23,7 @@ export { MOBILE_BREAKPOINT, TAB_BAR_HEIGHT };
 
 export default function MobileTabBar({activePath}:{activePath?:string} = {}) {
     const S = usePickTheme(STYLES);
+    const celestial = S === CelestialS;
     const navigate = useScreenNavigation();
     const routePathname = usePathname();
     const pathname = activePath ?? routePathname;
@@ -100,12 +101,12 @@ export default function MobileTabBar({activePath}:{activePath?:string} = {}) {
                         </S.SheetHead>
                         {extra.map(e => (
                             <S.SheetRow key={e.path} $on={!!isActive(e.path)} onClick={() => go(e.path)}>
-                                {e.icon}
+                                {!celestial && e.icon}
                                 <span>{e.label}</span>
                             </S.SheetRow>
                         ))}
-                        <S.SheetRow $on={false} onClick={() => { setMore(false); openQuickNavigation(); }}><Search size={18} /><span>{t.interaction.quickFind}</span></S.SheetRow>
-                        <S.SheetRow $on={false} onClick={() => { void handleLogout(); }}><LogOut size={18} /><span>{t.sidebar.logout}</span></S.SheetRow>
+                        <S.SheetRow $on={false} onClick={() => { setMore(false); openQuickNavigation(); }}>{!celestial && <Search size={18} />}<span>{t.interaction.quickFind}</span></S.SheetRow>
+                        <S.SheetRow $on={false} onClick={() => { void handleLogout(); }}>{!celestial && <LogOut size={18} />}<span>{t.sidebar.logout}</span></S.SheetRow>
                     </S.SheetBody>
                 </S.Sheet>
             )}
@@ -113,12 +114,12 @@ export default function MobileTabBar({activePath}:{activePath?:string} = {}) {
             <S.Bar data-mobile-nav role="navigation" aria-label="CRONOS">
                 {tabs.map(tab => (
                     <S.Tab key={tab.path} aria-current={isActive(tab.path) ? "page" : undefined} $on={!!isActive(tab.path)} onClick={() => go(tab.path)}>
-                        {tab.icon}
+                        {!celestial && tab.icon}
                         <span>{tab.label}</span>
                     </S.Tab>
                 ))}
                 <S.Tab aria-expanded={more} $on={moreActive || more} onClick={() => setMore(v => !v)}>
-                    <MoreHorizontal size={19} />
+                    {!celestial && <MoreHorizontal size={19} />}
                     <span>{t.sidebar.more}</span>
                 </S.Tab>
             </S.Bar>

@@ -179,7 +179,10 @@ export const Seg = styled(C.Seg)`
 `;
 
 /* ── 테마 고르기 — 타일 진열장과 무대 ───────────────────────────────── */
-const ring = css`box-shadow: 0 0 0 2px ${(p) => p.theme.colors.primary}, 0 8px 20px -12px ${(p) => withAlpha(p.theme.colors.primary, 0.6)};`;
+const selectedTile = css`
+    background-color: var(--field-focus-fill);
+    &::after { display: none; }
+`;
 
 export const FamilyTile = styled(C.FamilyTile)`
     ${surface("card")}
@@ -187,11 +190,7 @@ export const FamilyTile = styled(C.FamilyTile)`
     transition: transform 0.2s ${EASE}, box-shadow 0.2s ease, border-color 0.2s ease;
     &:hover { border-color: ${(p) => hairline(p.theme, true)}; transform: translateY(-2px); }
     ${focusRing}
-    ${(p) => p.$selected && css`
-        border-color: transparent;
-        ${ring}
-        &::after { display: none; }
-    `}
+    ${(p) => p.$selected && selectedTile}
 `;
 
 export const FamilyFoot = styled(C.FamilyFoot)`
@@ -245,11 +244,7 @@ export const FontCard = styled(C.FontCard)`
     transition: box-shadow 0.15s ease, border-color 0.15s ease;
     &:hover { border-color: ${(p) => hairline(p.theme, true)}; }
     ${focusRing}
-    ${(p) => p.$selected && css`
-        border-color: transparent;
-        ${ring}
-        &::after { display: none; }
-    `}
+    ${(p) => p.$selected && selectedTile}
 `;
 
 /** 문장 끝 표식은 없다 */

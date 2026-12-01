@@ -75,8 +75,8 @@ export const Days = styled.div`
 
 export const Day = styled.button<{ $selected: boolean; $today: boolean; $weekend: boolean }>`
     ${celestialOnly(css<{ $today:boolean; $selected:boolean }>`
-        && { border-radius:2px; min-height:66px; border-color:${p => p.$selected ? `${p.theme.colors.primary}90` : 'transparent'}; }
-        && .num { width:32px; height:28px; border:0; border-radius:0; color:${p => p.theme.colors.text}; font-family:${p => p.theme.fonts.body}; }
+        && { border-radius:2px; min-height:66px; border-color:transparent; }
+        && .num { width:32px; height:28px; border:0; border-radius:0; color:${p => p.theme.colors.text}; font-family:${p => p.theme.fonts.body}; font-weight:${p => p.$selected ? 700 : 500}; }
         ${p => p.$today && css`
             && .num { ${todayNumeral} width:32px; height:28px; padding-right:0; justify-content:center; }
             && .num::before { right:0; top:1px; }

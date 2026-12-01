@@ -455,6 +455,7 @@ export interface Translations {
         doneToday: string;
         cancelToday: string;
         recordsHint: string;
+        recordShort: string;
         recordAction: (dayKey: string, done: boolean) => string;
         ended: string;
         goalReached: string;
@@ -611,6 +612,7 @@ export interface Translations {
         waitingTitle: string;
         waitingMsg: string;
         inProject: string;
+        selectProject: string;
         noProject: string;
         projectTaskHint: string;
         period: string;

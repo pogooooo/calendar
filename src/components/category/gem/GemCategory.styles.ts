@@ -63,7 +63,7 @@ export const EmblemWrap = styled(C.EmblemWrap)`
     width: 44px;
     height: 44px;
     svg { opacity: 0; }
-    &:focus-within { outline: 2px solid var(--gem-gold); outline-offset: 2px; }
+    &:focus-within { outline: 1px solid var(--field-focus-edge); outline-offset: 1px; }
 `;
 export const PlateText = styled(C.PlateText)`
     .numeral { display: none; }
