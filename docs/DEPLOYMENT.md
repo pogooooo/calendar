@@ -91,6 +91,8 @@ npm run android:release-apk
 
 GitHub 직접 익명 다운로드가 404인 이력이 있어 앱의 기본 업데이터와 다운로드는 Worker 중계를 사용한다. Worker의 `GITHUB_TOKEN`이 만료되면 중계도 실패하므로 직접 GitHub 주소만 확인해서 완료로 판단하지 않는다.
 
+Windows 업데이트 없이 APK만 게시할 때는 서명 검증을 마친 APK를 버전별 GitHub 릴리스에 올리고 `--latest=false`로 게시한다. 웹의 Android 내려받기는 최신 태그의 APK를 찾고, Windows 자동 업데이트는 기존 최신 릴리스의 `latest.json`을 사용한다. 게시 후 두 버전을 따로 확인한다.
+
 ## Android Google Play 업데이트
 
 Android 시작 검증은 서명된 릴리스 APK로 수행한다. 기존 APK 위에 업데이트 설치한 뒤 첫 화면 진입, 여러 번의 완전 종료·재실행, 백그라운드 복귀와 `logcat -b crash`를 확인한다. `src-tauri/android-overlay/app/cronos-runtime.pro`는 Rust에서 JNI로 호출하는 `TauriActivity.getPluginManager`를 보존한다. Rust 빌드 캐시로 자동 생성 규칙이 누락되는 경우에도 이 규칙이 적용되며, `native-release.mjs`는 패키징 후 실제 R8 매핑을 검사해 해당 메서드가 제거된 빌드를 차단한다.

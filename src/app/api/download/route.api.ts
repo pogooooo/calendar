@@ -14,7 +14,8 @@ const MATCHERS: Record<PlatformKey, RegExp[]> = {
 /** 그 운영체제의 설치 파일이 있는 가장 최신 릴리스. 판이 어긋나도 (윈도우만 새 판이어도) 끊기지 않는다 */
 async function pick(platform: PlatformKey) {
     for (const rule of MATCHERS[platform]) {
-        const hit = await findInReleases((a: Asset) => rule.test(a.name));
+        // An APK-only release can follow the latest desktop release without changing the desktop updater URL.
+        const hit = await findInReleases((a: Asset) => rule.test(a.name), { preferTags: platform === "android" });
         if (hit) return hit;
     }
     return null;

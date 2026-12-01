@@ -51,19 +51,16 @@ export const fetchLatestRelease = () => ghJson<Release>("releases/latest");
  *
  * `/releases` 목록 API 는 플래그된 계정에서 **빈 배열**을 준다(토큰이 있어도). 반면
  * `/releases/latest`, `/releases/tags/{tag}`, `/tags` 는 멀쩡하다.
- * 그래서 최신 하나를 먼저 보고, 없으면 태그를 거슬러 가며 그 태그의 릴리스를 하나씩 연다.
+ * 태그를 최근 것부터 읽고 각 태그의 게시된 릴리스를 확인한다.
  * 태그만 있고 릴리스가 없는 것(v1.0.2 처럼)은 404 라 건너뛴다.
  */
-async function* walkReleases(): AsyncGenerator<Release> {
-    const latest = await fetchLatestRelease();
-    if (latest) yield latest;
-
+async function* walkTaggedReleases(skipTag?: string): AsyncGenerator<Release> {
     for (let page = 1; ; page += 1) {
         const tags = await ghJson<{ name: string }[]>(`tags?per_page=${TAG_PAGE_SIZE}&page=${page}`);
         if (!tags?.length) return;
 
         for (const { name } of tags) {
-            if (name === latest?.tag_name) continue;
+            if (name === skipTag) continue;
             const rel = await ghJson<Release>(`releases/tags/${encodeURIComponent(name)}`);
             if (rel && !rel.draft && !rel.prerelease) yield rel;
         }
@@ -77,12 +74,18 @@ export const findAsset = (release: Release | null, name: string): Asset | null =
 /** 조건에 맞는 자산이 있는 가장 최신 릴리스를 찾는다 */
 export async function findInReleases(
     match: (a: Asset) => boolean,
+    { preferTags = false }: { preferTags?: boolean } = {},
 ): Promise<{ release: Release; asset: Asset } | null> {
-    for await (const release of walkReleases()) {
+    const latest = await fetchLatestRelease();
+    const latestAsset = latest?.assets?.find(match);
+    const fallback = latest && latestAsset ? { release: latest, asset: latestAsset } : null;
+    if (fallback && !preferTags) return fallback;
+
+    for await (const release of walkTaggedReleases(preferTags ? undefined : latest?.tag_name)) {
         const asset = release.assets?.find(match);
         if (asset) return { release, asset };
     }
-    return null;
+    return fallback;
 }
 
 /**
