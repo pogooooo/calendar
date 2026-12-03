@@ -96,5 +96,7 @@ export const Surface=styled.section`
 export const MotionRules=styled.div`
  display:contents;
  [data-widget-motion=off] *,[data-widget-motion=off] *::before,[data-widget-motion=off] *::after{animation:none !important;transition:none !important;}
- [data-widget-motion=gentle] [data-widget-decoration] *,[data-widget-motion=gentle] [data-widget-decoration] *::before,[data-widget-motion=gentle] [data-widget-decoration] *::after{animation-duration:220ms !important;animation-iteration-count:1 !important;}
+ [data-widget-motion=gentle] [data-widget-decoration]:not([data-shore-motion]) *,
+ [data-widget-motion=gentle] [data-widget-decoration]:not([data-shore-motion]) *::before,
+ [data-widget-motion=gentle] [data-widget-decoration]:not([data-shore-motion]) *::after{animation-duration:220ms !important;animation-iteration-count:1 !important;}
 `;

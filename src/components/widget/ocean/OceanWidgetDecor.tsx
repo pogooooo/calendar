@@ -15,12 +15,11 @@ export default function OceanWidgetDecor({
     const theme = useTheme();
     const motion = useThemeMotion();
     const layer = useRef<HTMLDivElement>(null);
-    const state = { dark: theme.mode === "dark", body: bodyOpacity, ornaments: intensity, motion };
-    const settings = useRef(state);
+    const settings = useRef({ dark: theme.mode === "dark", body: bodyOpacity, ornaments: intensity });
     useLayoutEffect(() => {
-        settings.current = { dark: theme.mode === "dark", body: bodyOpacity, ornaments: intensity, motion };
-    }, [theme.mode, bodyOpacity, intensity, motion]);
-    const animate = motion !== "off" && intensity > 0;
+        settings.current = { dark: theme.mode === "dark", body: bodyOpacity, ornaments: intensity };
+    }, [theme.mode, bodyOpacity, intensity]);
+    const animate = motion === "full" && intensity > 0;
     useEffect(() => {
         if (animate && layer.current) return mountShoreWater(layer.current, () => settings.current);
     }, [animate]);
@@ -28,6 +27,7 @@ export default function OceanWidgetDecor({
         <Decor
             ref={layer}
             data-widget-decoration
+            data-shore-motion={intensity > 0 ? motion : "off"}
             data-ambient="widget-decor"
             aria-hidden
             style={{ "--shore-body": bodyOpacity, "--shore-ornaments": intensity } as CSSProperties}

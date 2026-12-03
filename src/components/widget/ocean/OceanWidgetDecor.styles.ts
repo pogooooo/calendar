@@ -5,6 +5,16 @@ const outward=keyframes`
     to { opacity:0;transform:translate(-50%,-50%) scale(1); }
 `;
 
+const drift = keyframes`
+    from { transform: translate3d(-0.8%, 0.25%, 0) scale(1.05); }
+    to { transform: translate3d(0.8%, -0.45%, 0) scale(1.05); }
+`;
+
+const float = keyframes`
+    from { transform: translate3d(-0.5px, 1px, 0); }
+    to { transform: translate3d(1px, -3px, 0); }
+`;
+
 export const Decor=styled.div`
     position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit;
     --sun:${p=>p.theme.mode==="dark"?"222 255 246":"255 255 238"};
@@ -16,6 +26,19 @@ export const Decor=styled.div`
     canvas{opacity:0}
     &[data-live] canvas{opacity:1}
     &[data-live]::before,&[data-live]::after{visibility:hidden}
+    &[data-shore-motion="gentle"]::before {
+        animation: ${drift} 24s ease-in-out infinite alternate;
+    }
+    &[data-shore-motion="gentle"]::after {
+        animation: ${drift} 29s ease-in-out -12s infinite alternate-reverse;
+    }
+    &[data-shore-motion="gentle"] [data-drop] {
+        animation: ${float} 9s ease-in-out infinite alternate;
+    }
+    &[data-shore-motion="gentle"] [data-drop]:nth-child(even) {
+        animation-delay: -4s;
+        animation-direction: alternate-reverse;
+    }
     .bubbles{z-index:1;opacity:var(--shore-ornaments)}
     [data-drop]{display:block;position:absolute;width:clamp(22px,9%,56px);aspect-ratio:1;border-radius:50%;
         background:radial-gradient(ellipse 14% 8% at 31% 18%,rgb(var(--sun)/.94),transparent 97%),
@@ -31,4 +54,9 @@ export const Decor=styled.div`
     [data-drop]:nth-child(4){left:3%;top:10%;width:clamp(7px,2%,13px)}
     :is([data-widget=stats],[data-widget=memo],[data-widget=anniversary]) & [data-drop]:first-child{top:8%}
     .shore-impact{position:absolute;width:100px;height:100px;border:1px solid rgb(var(--sun)/.65);border-radius:50%;animation:${outward} 850ms ease-out both}
+
+    [data-widget-glass="true"] ~ & {
+        &::after { opacity: calc(.45 * var(--shore-ornaments)); }
+        &[data-live] canvas { opacity: .45; }
+    }
 `;

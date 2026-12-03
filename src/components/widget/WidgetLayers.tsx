@@ -3,7 +3,7 @@
 import type { Ref } from "react";
 import { useTheme } from "styled-components";
 import { usePickTheme, type ThemeImpls } from "@/styles/themed";
-import { widgetBackgroundStyle, type WidgetBgSettings } from "@/lib/widgetBackground";
+import { DEFAULT_WIDGET_GLASS_BLUR, SAMPLE_WALLPAPER, widgetBackgroundStyle, type WidgetBgSettings } from "@/lib/widgetBackground";
 import type { WidgetAppearance } from "@/lib/widgetAppearance";
 import type { WidgetKind } from "@/lib/widgetKinds";
 import * as Celestial from "./celestial/CelestialWidgetShell.styles";
@@ -20,7 +20,7 @@ export const WIDGET_SHELLS: ThemeImpls<typeof Celestial> = {
 export type WidgetWallpaper = { url: string; mw: number; mh: number };
 
 export default function WidgetLayers({
-    kind, bg, appearance, wallpaper, wallpaperTransform, monitorRef, locked,
+    kind, bg, appearance, wallpaper, wallpaperTransform, monitorRef, locked, sampleWallpaper = false,
 }: {
     kind: WidgetKind;
     bg: WidgetBgSettings;
@@ -29,22 +29,33 @@ export default function WidgetLayers({
     wallpaperTransform?: string;
     monitorRef?: Ref<HTMLDivElement>;
     locked: boolean;
+    sampleWallpaper?: boolean;
 }) {
     const S = usePickTheme(WIDGET_SHELLS);
     const theme = useTheme();
     const surface = theme.baseColors?.surface ?? theme.colors.surface;
+    const glass = bg.mode === "glass" && bg.opacity > 0;
+    const autoTint = glass && bg.autoTextColor && bg.textColorMode !== "custom"
+        ? theme.colors.text.toUpperCase() === "#FFFFFF" ? "dark" : "light"
+        : undefined;
+    const wallpaperUrl = wallpaper?.url;
+    const useSample = !wallpaperUrl && sampleWallpaper;
+    const blur = bg.glassBlur ?? DEFAULT_WIDGET_GLASS_BLUR;
     return <>
         <S.BackgroundSurface data-widget-background aria-hidden
             data-widget-background-mode={bg.mode}
+            data-widget-glass={glass || undefined}
+            data-widget-glass-tint={autoTint}
             data-ornate={appearance.design === "ornate" && bg.mode === "theme"}
-            style={widgetBackgroundStyle(bg, surface)}>
-            {bg.mode === "glass" && wallpaper?.url && (
-                <S.FakeGlassLayer $blur={bg.glassBlur ?? 36.8}>
-                    <S.VirtualMonitor ref={monitorRef} $url={wallpaper.url} $mw={wallpaper.mw} $mh={wallpaper.mh}
-                        style={wallpaperTransform ? { transform: wallpaperTransform } : undefined} />
+            style={widgetBackgroundStyle(bg, surface, !!wallpaperUrl || useSample)}>
+            {glass && (wallpaperUrl || useSample) && (
+                <S.FakeGlassLayer $blur={blur} $sample={useSample ? SAMPLE_WALLPAPER : undefined}>
+                    {wallpaperUrl && wallpaper && <S.VirtualMonitor ref={monitorRef} $url={wallpaperUrl}
+                        $mw={wallpaper.mw} $mh={wallpaper.mh}
+                        style={wallpaperTransform ? { transform: wallpaperTransform } : undefined} />}
                 </S.FakeGlassLayer>
             )}
-            {bg.mode === "glass" && bg.gloss && <S.GlossOverlay />}
+            {glass && (bg.gloss ?? true) && <S.GlossOverlay data-widget-gloss />}
         </S.BackgroundSurface>
         {appearance.design === "ornate" && <>
             <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: appearance.intensity }}>

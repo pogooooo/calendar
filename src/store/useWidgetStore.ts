@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {normalizeWidgetAppearance,type WidgetAppearance} from '@/lib/widgetAppearance';
 
-import { normalizeWidgetBackground, type WidgetBgSettings } from '@/lib/widgetBackground';
+import { DEFAULT_WIDGET_GLASS_BLUR, normalizeWidgetBackground, type WidgetBgSettings } from '@/lib/widgetBackground';
 export type { BgMode, WidgetBgSettings } from '@/lib/widgetBackground';
 export type WidgetPriority = "top" | "normal" | "bottom";
 
@@ -12,7 +12,7 @@ export interface WidgetSettings {
     appearance?: WidgetAppearance;
 }
 
-const defaultBg: WidgetBgSettings = { mode: "theme", opacity: 0.92, glassBlur: 36.8, customColor: "#1a160e", autoTextColor: true };
+const defaultBg: WidgetBgSettings = { mode: "theme", opacity: 0.92, glassBlur: DEFAULT_WIDGET_GLASS_BLUR, customColor: "#1a160e", autoTextColor: true };
 
 // 목록은 lib/widgetKinds.ts 한 곳에서만 정한다.
 export type { WidgetKind } from "@/lib/widgetKinds";

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useState, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ThemeProvider, useTheme } from "styled-components";
 import { usePickTheme } from "@/styles/themed";
 import { GLASS_MARGIN } from "./celestial/CelestialWidgetShell.styles";
@@ -18,8 +18,9 @@ import {WidgetMotionContext} from './WidgetMotionContext';
 import useThemeMotion from '@/hooks/useThemeMotion';
 import useWidgetAppearanceWindow from '@/hooks/useWidgetAppearanceWindow';
 import {normalizeWidgetAppearance,resolveWidgetEffect} from '@/lib/widgetAppearance';
-import {normalizeWidgetBackground} from '@/lib/widgetBackground';
+import {normalizeWidgetBackground, widgetTextColors} from '@/lib/widgetBackground';
 import WidgetLayers, { WIDGET_SHELLS } from "./WidgetLayers";
+import { rgbLuminance } from "@/hooks/useWidgetPreviewDesktop";
 
 interface Props {
     kind: WidgetKind;
@@ -29,6 +30,8 @@ interface Props {
 }
 
 const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const subscribeToPlatform = () => () => {};
+const isBrowser = () => !isTauri();
 
 async function startDrag() {
     if (!isTauri()) return;
@@ -84,15 +87,14 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
     const appMotion=useThemeMotion();
     const widgetMotion=resolveWidgetEffect(appMotion,appearance.effect);
     const openAppearance = useWidgetAppearanceWindow();
+    const browser = useSyncExternalStore(subscribeToPlatform, isBrowser, () => false);
+    const sampleWallpaper = browser && backdropLuminance === undefined;
     const [locked, setLocked] = useState(false);
     const [wallpaper, setWallpaper] = useState({ url: "", mw: 1920, mh: 1080 });
-    // 벽지를 읽어 정한 글자색. 아직 못 읽었으면 null 이고, 그때는 아래 baseline 을 쓴다.
-    const [dynamicTextColor, setDynamicTextColor] = useState<{ text: string; textSecondary: string } | null>(null);
     const [sampledLuminance, setSampledLuminance] = useState<number | null>(null);
 
     const monitorRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
-    const textColorRef = useRef("#ffffff");
 
     React.useEffect(() => {
         if (!isTauri()) return;
@@ -135,12 +137,10 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
     const surfaceColor = theme?.colors?.surface;
 
     const bgRef = useRef(bg);
-    const surfaceColorRef = useRef(surfaceColor);
 
     useEffect(() => {
         bgRef.current = bg;
-        surfaceColorRef.current = surfaceColor;
-    }, [bg, surfaceColor]);
+    }, [bg]);
 
     /**
      * 벽지를 아직 못 읽었을 때(브라우저·첫 프레임·벽지 읽기 실패) 쓰는 글자색.
@@ -149,31 +149,24 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
      * 바탕색만으로도 밝고 어두움은 알 수 있으니 그걸로 먼저 정하고,
      * 벽지를 읽고 나면 그 값으로 바꾼다. 유리 모드는 벽지를 모르면 테마 글자색을 둔다.
      */
-    const baselineTextColor = useMemo(() => {
-        const solidLuminance = bg.mode === "custom" ? getLuminance(bg.customColor)
-            : bg.mode === "theme" ? getLuminance(surfaceColor || "#ffffff")
-            : null;
-        const lum = backdropLuminance === undefined ? solidLuminance
-            : solidLuminance === null ? backdropLuminance
-            : solidLuminance * bg.opacity + backdropLuminance * (1 - bg.opacity);
-        if (lum === null) return {};
-        return lum > 0.179
-            ? { text: "#1a1a1a", textSecondary: "#555555" }
-            : { text: "#ffffff", textSecondary: "#dddddd" };
-    }, [bg.mode, bg.customColor, bg.opacity, surfaceColor, backdropLuminance]);
+    const solidLuminance = getLuminance(bg.mode === "custom" ? bg.customColor : surfaceColor || "#ffffff");
+    const wallpaperLuminance = sampledLuminance ?? backdropLuminance;
+    const effectiveLuminance = bg.mode === "glass"
+        ? wallpaperLuminance ?? (sampleWallpaper && bg.opacity > 0 ? solidLuminance : null)
+        : solidLuminance * bg.opacity + (wallpaperLuminance ?? solidLuminance) * (1 - bg.opacity);
 
     const widgetTheme = useMemo(() => {
         return {
             ...theme,
             colors: {
                 ...theme?.colors,
-                ...(bg.autoTextColor ? (dynamicTextColor ?? baselineTextColor) : {}),
+                ...widgetTextColors(bg, effectiveLuminance),
                 surface: "transparent",
             },
             // 모달처럼 불투명해야 하는 요소가 되돌려 쓸 원본 색상
             baseColors: theme?.colors,
         };
-    }, [theme, bg.autoTextColor, dynamicTextColor, baselineTextColor]);
+    }, [theme, bg, effectiveLuminance]);
 
     const handleLock = useCallback(() => {
         setLocked(true);
@@ -196,6 +189,7 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
         let wallTimer = 0;
         let onFocus: (() => void) | undefined;
         let unlistenMove: (() => void) | undefined;
+        let objUrl = "";
 
         async function setupWallpaperSync() {
             if (!isTauri()) return;
@@ -208,24 +202,36 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
                 let assetUrl = convertFileSrc(path);
                 const img = new Image();
                 img.crossOrigin = "anonymous";
-                let objUrl = "";
                 // 벽지를 읽어 들인다 — 켤 때, 그리고 벽지가 바뀌었을 때(슬라이드 쇼·바꿈). 예전엔 켤 때 한 번뿐이라 바뀐 벽지와 어긋났다
-                const loadImage = async () => {
+                const loadImage = async (): Promise<boolean> => {
                     let next = assetUrl;
                     try {
                         const res = await fetch(assetUrl);
-                        next = URL.createObjectURL(await res.blob());
+                        if (res.ok && !cancelled) next = URL.createObjectURL(await res.blob());
                     } catch {}
-                    if (objUrl) URL.revokeObjectURL(objUrl);
-                    objUrl = next.startsWith("blob:") ? next : "";
+                    const nextObjectUrl = next.startsWith("blob:") ? next : "";
+                    if (cancelled) return false;
                     img.src = next;
-                    await new Promise(r => { img.onload = r; img.onerror = r; });
+                    try {
+                        await img.decode();
+                    } catch {
+                        if (nextObjectUrl) URL.revokeObjectURL(nextObjectUrl);
+                        return false;
+                    }
+                    if (cancelled) {
+                        if (nextObjectUrl) URL.revokeObjectURL(nextObjectUrl);
+                        return false;
+                    }
+                    if (objUrl) URL.revokeObjectURL(objUrl);
+                    objUrl = nextObjectUrl;
+                    return true;
                 };
-                await loadImage();
+                if (!await loadImage()) return;
 
                 const win = getCurrentWindow();
                 let mx = 0, my = 0, mw = 1920, mh = 1080, sf = 1;
                 let baseOffsetX = 0, baseOffsetY = 0;
+                let refreshingWallpaper = false;
 
                 const updateMonitor = async () => {
                     const monitor = await currentMonitor();
@@ -234,19 +240,22 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
                     mh = (monitor?.size.height ?? 1080) / sf;
                     mx = (monitor?.position.x ?? 0) / sf;
                     my = (monitor?.position.y ?? 0) / sf;
-                    setWallpaper({ url: assetUrl, mw, mh });
+                    if (!cancelled) setWallpaper({ url: objUrl || assetUrl, mw, mh });
                 };
 
                 const refreshWallpaper = async () => {
-                    if (cancelled) return;
+                    if (cancelled || refreshingWallpaper) return;
+                    refreshingWallpaper = true;
                     try {
                         const now = await invoke<string>("get_wallpaper_path");
-                        if (!now || now === wallPath) return;
-                        wallPath = now;
+                        if (cancelled || !now || now === wallPath) return;
                         assetUrl = convertFileSrc(now);
-                        await loadImage();
-                        setWallpaper({ url: assetUrl, mw, mh });
-                    } catch {}
+                        if (!await loadImage()) return;
+                        wallPath = now;
+                        setWallpaper({ url: objUrl || assetUrl, mw, mh });
+                    } catch {} finally {
+                        refreshingWallpaper = false;
+                    }
                 };
                 wallTimer = window.setInterval(refreshWallpaper, 5 * 60 * 1000);
                 onFocus = () => { void refreshWallpaper(); };
@@ -264,10 +273,13 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
 
                 await updateMonitor();
                 await syncOffset();
+                if (cancelled) return;
 
                 let lastRelX = -9999;
                 let lastRelY = -9999;
                 let lastLumUpdate = 0;
+                let lastMonitor: HTMLDivElement | null = null;
+                let lastSample = "";
 
                 const canvas = document.createElement('canvas');
                 canvas.width = 1;
@@ -283,20 +295,20 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
                     const newRelY = currentY - my;
                     const curBg = bgRef.current;
 
-                    if (curBg.mode === 'glass') {
-                        if (newRelX !== lastRelX || newRelY !== lastRelY) {
+                    const monitor = monitorRef.current;
+                    if (monitor) {
+                        if (monitor !== lastMonitor || newRelX !== lastRelX || newRelY !== lastRelY) {
                             lastRelX = newRelX;
                             lastRelY = newRelY;
-
-                            if (monitorRef.current) {
-                                monitorRef.current.style.transform = `translate(${-newRelX + GLASS_MARGIN}px, ${-newRelY + GLASS_MARGIN}px)`;
-                            }
+                            monitor.style.transform = `translate(${-newRelX + GLASS_MARGIN}px, ${-newRelY + GLASS_MARGIN}px)`;
                         }
                     }
+                    lastMonitor = monitor;
 
                     const now = performance.now();
                     if (now - lastLumUpdate > 150 && ctx && img.naturalWidth > 0 && curBg.autoTextColor) {
                         lastLumUpdate = now;
+                        const sample = `${img.src}|${newRelX},${newRelY},${mw},${mh},${window.innerWidth},${window.innerHeight}`;
                         const scaleX = img.naturalWidth / mw;
                         const scaleY = img.naturalHeight / mh;
                         const srcX = Math.max(0, newRelX * scaleX);
@@ -304,41 +316,19 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
                         const srcW = Math.min(img.naturalWidth - srcX, window.innerWidth * scaleX);
                         const srcH = Math.min(img.naturalHeight - srcY, window.innerHeight * scaleY);
 
-                        if (srcW > 0 && srcH > 0) {
-                            ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, 1, 1);
-                            const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-                            const linear = (c: number) => {
-                                c /= 255;
-                                return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-                            };
-                            const lum = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-
-                            let effLum = 0.5;
-
-                            if (curBg.mode === 'glass') {
-                                effLum = lum;
-                            } else if (curBg.mode === 'custom') {
-                                const cLum = getLuminance(curBg.customColor);
-                                effLum = lum * (1 - curBg.opacity) + cLum * curBg.opacity;
-                            } else {
-                                const sLum = getLuminance(surfaceColorRef.current);
-                                effLum = lum * (1 - curBg.opacity) + sLum * curBg.opacity;
-                            }
-
-                            const newColor = effLum > 0.179 ? "#1a1a1a" : "#ffffff";
-
-                            if (textColorRef.current !== newColor) {
-                                textColorRef.current = newColor;
-                                setDynamicTextColor(
-                                    newColor === "#1a1a1a"
-                                        ? { text: "#1a1a1a", textSecondary: "#555555" }
-                                        : { text: "#ffffff", textSecondary: "#dddddd" }
-                                );
+                        if (sample !== lastSample && srcW > 0 && srcH > 0) {
+                            lastSample = sample;
+                            try {
+                                ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, 1, 1);
+                                const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+                                setSampledLuminance(rgbLuminance(r, g, b));
+                            } catch {
+                                // The webview can display a wallpaper even when it blocks canvas reads.
                             }
                         }
                     }
 
-                    if (curBg.mode === 'glass') {
+                    if (monitor) {
                         rafId = requestAnimationFrame(tick);
                     } else {
                         timerId = window.setTimeout(() => {
@@ -354,6 +344,7 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
                     if (x < mx || y < my || x >= mx + mw || y >= my + mh) await updateMonitor();
                     await syncOffset();
                 });
+                if (cancelled) unlistenMove();
             } catch {}
         }
 
@@ -366,6 +357,7 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
             clearInterval(wallTimer);
             if (onFocus) window.removeEventListener("focus", onFocus);
             if (unlistenMove) unlistenMove();
+            if (objUrl) URL.revokeObjectURL(objUrl);
         };
     }, []);
 
@@ -379,7 +371,8 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
     return (
         <WidgetMotionContext.Provider value={appearance.effect}><MotionRules><S.Shell
             style={{background:'transparent',borderColor:'transparent',boxShadow:'none',
-                '--widget-ornament-opacity': appearance.intensity} as React.CSSProperties}
+                '--widget-ornament-opacity': appearance.intensity,
+                '--widget-custom-text': bg.textColorMode === 'custom' ? bg.textColor : undefined} as React.CSSProperties}
             data-widget={kind}
             data-widget-design={appearance.design}
             data-widget-motion={widgetMotion}
@@ -388,7 +381,7 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
         >
             <ThemeProvider theme={widgetTheme}>
                 <WidgetLayers kind={kind} bg={bg} appearance={appearance} wallpaper={wallpaper}
-                    monitorRef={monitorRef} locked={locked} />
+                    monitorRef={monitorRef} locked={locked} sampleWallpaper={sampleWallpaper} />
 
                 {!locked && (
                     <S.TopBar onMouseDown={startDrag}>

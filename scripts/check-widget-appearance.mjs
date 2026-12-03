@@ -6,7 +6,7 @@ const require=createRequire(import.meta.url);
 function load(file,overrides={}){const loaded={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;new Function('require','module','exports','window',code)(id=>overrides[id]??require(id),loaded,loaded.exports,{addEventListener(){}});return loaded.exports;}
 const appearance=load('src/lib/widgetAppearance.ts');
 const background=load('src/lib/widgetBackground.ts');
-const {normalizeWidgetBackground:normalizeBg,widgetBackgroundStyle:backgroundStyle}=background;
+const {normalizeWidgetBackground:normalizeBg,widgetBackgroundStyle:backgroundStyle,widgetTextColors}=background;
 const {normalizeWidgetAppearance:normalize,resolveWidgetEffect:effect}=appearance;
 assert.deepEqual(normalize(),{design:'ornate',intensity:1,effect:'inherit'});
 assert.deepEqual(normalize({design:'invalid',intensity:Infinity,effect:'invalid'}),normalize());
@@ -54,6 +54,22 @@ try{
  reopened.getState().updateBg('monthly',{opacity:0});
  assert.equal(open().getState().monthly.bg.opacity,0);
  assert.equal(open().getState().monthly.bg.glassBlur,.37*40);
+ const glass={...restored,glassBlur:18};
+ assert.equal(backgroundStyle(glass,'#112233').backdropFilter,'blur(18px) saturate(140%)');
+ assert.equal(backgroundStyle(glass,'#112233',true).backdropFilter,undefined,'Do not blur a wallpaper copy twice');
+ assert.equal(backgroundStyle({...glass,opacity:0},'#112233').backdropFilter,undefined);
+ const oldLiquid=normalizeBg({...glass,glassBlur:17,liquid:true,gloss:false});
+ assert.equal(Object.hasOwn(oldLiquid,'liquid'),false);
+ assert.equal(oldLiquid.mode,'glass');
+ assert.equal(oldLiquid.glassBlur,17);
+ assert.equal(oldLiquid.gloss,false);
+ reopened.getState().updateBg('monthly',{textColorMode:'custom',textColor:'ab12cd',autoTextColor:false});
+ const customText=open().getState().monthly.bg;
+ assert.equal(customText.textColor,'#AB12CD');
+ assert.deepEqual(widgetTextColors(customText,.92),{text:'#AB12CD',textSecondary:'#AB12CD'});
+ assert.deepEqual(widgetTextColors({...customText,textColorMode:'auto',autoTextColor:true},.92),{text:'#1a1a1a',textSecondary:'#555555'});
+ assert.deepEqual(widgetTextColors({...customText,textColorMode:'theme'},.92),{});
+ assert.equal(open().getState().today.bg.textColor,undefined,'A custom color belongs to one widget kind');
  assert.equal(records.size,1,'Desktop appearance must not write app or Android preferences');
  console.log('Desktop widget appearance: independent backdrop/ornament opacity, glass blur migration, per-widget persistence and motion caps passed.');
 }finally{if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;}

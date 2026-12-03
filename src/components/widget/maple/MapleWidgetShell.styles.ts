@@ -49,12 +49,6 @@ export const BackgroundSurface = styled(Shell)`
     }
 `;
 
-/** 유리 모드의 광택 — 아주 옅은 흰 막 한 겹 */
-export const GlossOverlay = styled(C.GlossOverlay)`
-    background: rgba(255, 255, 255, 0.05);
-    box-shadow: none;
-`;
-
 export const TopBar = styled(C.TopBar)`
     gap: 6px;
     padding: 5px 6px 5px 12px;

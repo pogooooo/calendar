@@ -1,10 +1,11 @@
 "use client";
 import {useId,useRef,useState,type CSSProperties} from 'react';
 import {Check,Info,RotateCcw,X} from 'lucide-react';
+import {useTheme} from 'styled-components';
 import useWidgetStore,{type WidgetKind,type WidgetSettings,type BgMode} from '@/store/useWidgetStore';
 import useSettingStore from '@/store/useSettingStore';
 import {normalizeWidgetAppearance,resolveWidgetEffect,type WidgetAppearance} from '@/lib/widgetAppearance';
-import {normalizeWidgetBackground,type WidgetBgSettings} from '@/lib/widgetBackground';
+import {DEFAULT_WIDGET_GLASS_BLUR,normalizeWidgetBackground,normalizeWidgetColor,type WidgetBgSettings} from '@/lib/widgetBackground';
 import {useWidgetMeta} from '@/hooks/useWidgetMeta';
 import {useMotionHeldByOs} from '@/hooks/useThemeMotion';
 import {useSwapMotion} from '@/hooks/useMotion';
@@ -42,23 +43,54 @@ function RangeControl({label,value,onChange,max=100,unit='%',disabled=false,low,
     </div>;
 }
 
+function ColorControl({ label, pickerLabel, value, errorMessage, onChange }: {
+    label: string;
+    pickerLabel: string;
+    value: string;
+    errorMessage: string;
+    onChange: (value: string) => void;
+}) {
+    const id = useId();
+    const [draft, setDraft] = useState({ source: value, text: value, invalid: false });
+    const text = draft.source === value ? draft.text : value;
+    const invalid = draft.source === value && draft.invalid;
+    const commit = (raw: string, blur = false) => {
+        const color = normalizeWidgetColor(raw);
+        setDraft({ source: color ?? value, text: blur && color ? color : raw, invalid: blur && !color });
+        if (color && color !== value) onChange(color);
+    };
+    return <div className="color-control">
+        <label htmlFor={id}>{label}</label>
+        <div className="color-inputs">
+            <input type="color" aria-label={pickerLabel} value={value} onChange={event => commit(event.target.value, true)} />
+            <input id={id} type="text" spellCheck={false} maxLength={7} value={text}
+                aria-invalid={invalid} aria-describedby={invalid ? id + '-error' : undefined}
+                onChange={event => commit(event.target.value)} onBlur={() => commit(text, true)}
+                onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+        </div>
+        {invalid && <p className="error" id={id + '-error'} role="alert">{errorMessage}</p>}
+    </div>;
+}
+
 export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:WidgetKind;size?:WidgetPreviewSize;onDone:()=>void}){
     const id=useId(),ko=useSettingStore(state=>state.locale)==='ko';
     const text=(korean:string,english:string)=>ko?korean:english;
     const S=usePickTheme(STYLES),{label}=useWidgetMeta()[kind];
+    const theme=useTheme();
     const settings=useWidgetStore(state=>state[kind]);
     const a=normalizeWidgetAppearance(settings.appearance),bg=normalizeWidgetBackground(settings.bg);
     const [initial]=useState(()=>({appearance:normalizeWidgetAppearance(settings.appearance),bg:normalizeWidgetBackground(settings.bg)}));
     const [section,setSection]=useState<Section>('background');
     const [saveError,setSaveError]=useState(false);
-    const [colorDraft,setColorDraft]=useState({source:bg.customColor,text:bg.customColor,error:false});
+    const [colorReset,setColorReset]=useState(0);
     const panel=useRef<HTMLDivElement>(null),retry=useRef<null|(()=>void)>(null);
     useSwapMotion(section, panel, {order: SECTIONS});
     const appMotion=useSettingStore(state=>state.motion),heldByOs=useMotionHeldByOs();
     const effectiveMotion=heldByOs?'off':resolveWidgetEffect(appMotion,a.effect);
     const changed=JSON.stringify(initial)!==JSON.stringify({appearance:a,bg});
-    const colorText=colorDraft.source===bg.customColor?colorDraft.text:bg.customColor;
-    const colorError=colorDraft.source===bg.customColor&&colorDraft.error;
+    const colorHelp = text('#328F9B처럼 여섯 자리 색상 코드를 입력해 주세요.', 'Enter a six-digit color such as #328F9B.');
+    const textColorMode = bg.textColorMode ?? (bg.autoTextColor ? 'auto' : 'theme');
+    const glassGloss = bg.gloss ?? true;
 
     const save=(patch:Partial<WidgetSettings>)=>{
         const action=()=>useWidgetStore.getState().update(kind,patch);
@@ -76,11 +108,6 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
     };
     const selectedLook=bg.opacity===0?(a.design==='simple'?'content':a.intensity===1?'ornaments':null)
         :bg.mode==='theme'&&bg.opacity===.92&&a.design==='ornate'&&a.intensity===1?'theme':null;
-    const commitColor=(raw:string,blur=false)=>{
-        const match=raw.trim().match(/^#?([\da-f]{6})$/i);
-        setColorDraft({source:bg.customColor,text:raw,error:blur&&!match});
-        if(match)change(undefined,{customColor:'#'+match[1].toUpperCase()});
-    };
     const sectionLabels={background:text('배경','Background'),ornaments:text('장식','Ornaments'),motion:text('움직임','Motion')};
     const motionLabels={inherit:text('앱 설정 따르기','Follow app'),full:text('풍성하게','Full'),gentle:text('잔잔하게','Gentle'),off:text('끄기','Off')};
     const sectionValues={background:`${Math.round(bg.opacity*100)}%`,ornaments:a.design==='simple'?text('숨김','Hidden'):`${Math.round(a.intensity*100)}%`,motion:motionLabels[effectiveMotion]};
@@ -113,19 +140,27 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
                         <RangeControl label={text('배경 불투명도','Background opacity')} value={Math.round(bg.opacity*100)} onChange={value=>change(undefined,{opacity:value/100})} low={text('투명하게','Transparent')} high={text('선명하게','Opaque')}/>
                         {bg.opacity===0&&<div className="context-note"><Info size={15}/><span>{text('배경은 숨겨져 있습니다. 불투명도를 올리면 선택한 배경이 보입니다.','The backdrop is hidden. Increase opacity to see the selected backdrop.')}</span></div>}
                         <fieldset><legend>{text('배경 종류','Backdrop type')}</legend><div className="choices three">
-                            {(['theme','glass','custom'] as BgMode[]).map(value=><button key={value} type="button" aria-pressed={bg.mode===value} onClick={()=>change(undefined,{mode:value})}>
+                            {(['theme','glass','custom'] as BgMode[]).map(value=><button key={value} type="button" aria-pressed={bg.mode===value} onClick={()=>change(undefined,{mode:value,...(value==='glass'&&bg.mode!=='glass'&&bg.opacity===0?{opacity:.92}:{})})}>
                                 {S!==Celestial && <Check size={13} className="selected-mark" aria-hidden/>}<span className="choice-label">{value==='theme'?text('테마','Theme'):value==='glass'?text('유리','Glass'):text('색상','Color')}</span>
                             </button>)}
                         </div></fieldset>
                         {bg.mode==='glass'&&<>
-                            <RangeControl label={text('유리 흐림','Glass blur')} value={Math.round(bg.glassBlur??36.8)} max={40} unit="px" onChange={value=>change(undefined,{glassBlur:value})} low={text('또렷하게','Clear')} high={text('부드럽게','Soft')}/>
-                            <div className="switch-row"><label htmlFor={id+'-gloss'}>{text('표면 반사광','Surface gloss')}</label><button id={id+'-gloss'} type="button" role="switch" aria-label={text('표면 반사광','Surface gloss')} aria-checked={!!bg.gloss} onClick={()=>change(undefined,{gloss:!bg.gloss})}><span/>{bg.gloss?text('켜짐','On'):text('꺼짐','Off')}</button></div>
+                            <RangeControl label={text('유리 흐림','Glass blur')} value={Math.round(bg.glassBlur??DEFAULT_WIDGET_GLASS_BLUR)} max={40} unit="px" onChange={value=>change(undefined,{glassBlur:value})} low={text('또렷하게','Clear')} high={text('부드럽게','Soft')}/>
+                            <div className="switch-row"><label htmlFor={id+'-gloss'}>{text('표면 반사광','Surface gloss')}</label><button id={id+'-gloss'} type="button" role="switch" aria-label={text('표면 반사광','Surface gloss')} aria-checked={glassGloss} onClick={()=>change(undefined,{gloss:!glassGloss})}><span/>{glassGloss?text('켜짐','On'):text('꺼짐','Off')}</button></div>
                         </>}
-                        {bg.mode==='custom'&&<div className="color-control"><label htmlFor={id+'-color-code'}>{text('배경 색상','Background color')}</label><div className="color-inputs">
-                            <input type="color" aria-label={text('배경 색상 선택','Choose background color')} value={bg.customColor} onChange={event=>change(undefined,{customColor:event.target.value})}/>
-                            <input id={id+'-color-code'} type="text" spellCheck={false} maxLength={7} value={colorText} aria-invalid={colorError} aria-describedby={colorError?id+'-color-error':undefined} onChange={event=>commitColor(event.target.value)} onBlur={()=>commitColor(colorText,true)} placeholder="#328F9B"/>
-                        </div>{colorError&&<p className="error" id={id+'-color-error'} role="alert">{text('#328F9B처럼 여섯 자리 색상 코드를 입력해 주세요.','Enter a six-digit color such as #328F9B.')}</p>}</div>}
-                        <div className="switch-row"><div><label htmlFor={id+'-contrast'}>{text('글자 대비 자동 조절','Automatic text contrast')}</label><p>{text('바탕에 맞춰 글자를 읽기 쉽게 조절합니다.','Adjust text for the backdrop.')}</p></div><button id={id+'-contrast'} type="button" role="switch" aria-label={text('글자 대비 자동 조절','Automatic text contrast')} aria-checked={bg.autoTextColor} onClick={()=>change(undefined,{autoTextColor:!bg.autoTextColor})}><span/>{bg.autoTextColor?text('켜짐','On'):text('꺼짐','Off')}</button></div>
+                        {bg.mode==='custom'&&<ColorControl key={'background-'+colorReset} label={text('배경 색상','Background color')}
+                            pickerLabel={text('배경 색상 선택','Choose background color')} value={bg.customColor}
+                            errorMessage={colorHelp} onChange={customColor=>change(undefined,{customColor})}/>}
+                        <fieldset><legend>{text('글자색','Text color')}</legend><div className="choices three">
+                            {(['auto','theme','custom'] as const).map(mode=><button key={mode} type="button" aria-pressed={textColorMode===mode}
+                                onClick={()=>change(undefined,{textColorMode:mode,autoTextColor:mode==='auto',
+                                    textColor:mode==='custom'?bg.textColor??normalizeWidgetColor(theme.colors.text)??'#202020':bg.textColor})}>
+                                <span className="choice-label">{mode==='auto'?text('자동 대비','Auto contrast'):mode==='theme'?text('테마 기본','Theme default'):text('직접 지정','Custom')}</span>
+                            </button>)}
+                        </div></fieldset>
+                        {textColorMode==='custom'&&bg.textColor&&<ColorControl key={'text-'+colorReset} label={text('글자색 코드','Text color code')}
+                            pickerLabel={text('글자색 선택','Choose text color')} value={bg.textColor}
+                            errorMessage={colorHelp} onChange={textColor=>change(undefined,{textColor})}/>}
                     </>}
                     {section==='ornaments'&&<>
                         <h4>{text('장식 표시와 진하기','Ornament visibility and opacity')}</h4>
@@ -148,7 +183,7 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
             </div>
         </div>
         <footer className="settings-foot"><div className="save-status" role={saveError?'alert':'status'}>{saveError?<><Info size={15}/><span>{text('기기에 저장하지 못했습니다.','Could not save on this device.')}</span><button type="button" onClick={()=>{try{retry.current?.();setSaveError(false);retry.current=null;}catch{setSaveError(true);}}}>{text('재시도','Retry')}</button></>:<><Check size={15}/><span>{text('이 기기에 자동 저장','Saved on this device')}</span></>}</div>
-            <button type="button" className="undo" disabled={!changed&&!saveError} title={text('배경·장식·움직임을 설정창을 열기 전 상태로 되돌립니다.','Restore backdrop, ornaments and motion from when this panel opened.')} aria-label={text('이번 설정창을 열기 전 상태로 되돌리기','Restore settings from when this panel opened')} onClick={()=>{save(initial);setColorDraft({source:initial.bg.customColor,text:initial.bg.customColor,error:false});}}>{S!==Celestial && <RotateCcw size={15}/>}<span>{text('열기 전으로','Undo changes')}</span></button>
+            <button type="button" className="undo" disabled={!changed&&!saveError} title={text('위젯 설정을 설정창을 열기 전 상태로 되돌립니다.','Restore widget settings from when this panel opened.')} aria-label={text('이번 설정창을 열기 전 상태로 되돌리기','Restore settings from when this panel opened')} onClick={()=>{save(initial);setColorReset(value=>value+1);}}>{S!==Celestial && <RotateCcw size={15}/>}<span>{text('열기 전으로','Undo changes')}</span></button>
             <button type="button" className="done" onClick={onDone}>{text('닫기','Close')}</button>
         </footer>
     </S.Surface>;

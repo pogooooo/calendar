@@ -5,7 +5,7 @@ import { ThemeProvider, useTheme } from "styled-components";
 import useSettingStore from "@/store/useSettingStore";
 import { usePickTheme, useThemeFamily } from "@/styles/themed";
 import { useWidgetPreviewDesktop, rgbLuminance, type WidgetPreviewSize } from "@/hooks/useWidgetPreviewDesktop";
-import type { WidgetBgSettings } from "@/lib/widgetBackground";
+import { SAMPLE_WALLPAPER, widgetTextColors, type WidgetBgSettings } from "@/lib/widgetBackground";
 import type { WidgetAppearance } from "@/lib/widgetAppearance";
 import type { WidgetKind } from "@/lib/widgetKinds";
 import WidgetContent from "./WidgetContent";
@@ -15,21 +15,6 @@ import { WidgetMotionContext } from "./WidgetMotionContext";
 import { WidgetPreviewContext } from "./WidgetPreviewContext";
 import { MotionRules } from "./WidgetAppearance.styles";
 import type { MotionLevel } from "@/lib/presentationMotion";
-
-const SAMPLE_WALLPAPER = "data:image/svg+xml," + encodeURIComponent(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="none">
-        <defs>
-            <linearGradient id="sky" x2="100%" y2="100%">
-                <stop stop-color="#dfbb9c"/>
-                <stop offset=".54" stop-color="#66949e"/>
-                <stop offset="1" stop-color="#23334d"/>
-            </linearGradient>
-        </defs>
-        <path fill="url(#sky)" d="M0 0h400v400H0z"/>
-        <path fill="#344b63" opacity=".6" d="M0 310Q106 118 215 232T400 191V400H0z"/>
-        <path fill="#223249" d="M0 362Q120 212 232 315T400 278V400H0z"/>
-    </svg>
-`);
 
 export default function WidgetAppearancePreview({
     kind, label, appearance, bg, size, previewMotion,
@@ -51,15 +36,19 @@ export default function WidgetAppearancePreview({
     const playback = useRef<Animation[]>([]);
     const gem = useThemeFamily() === "gem";
     const { width, height, url, mw, mh, x, y, luminance } = desktop;
+    const surround = bg.mode === "glass" ? 26 : 0;
+    const framedWidth = width + surround * 2;
+    const framedHeight = height + surround * 2;
+    const zoom = inspect ? 1 : scale;
     useEffect(() => {
         const node = stage.current;
         if (!node) return;
-        const fit = () => setScale(Math.min(node.clientWidth / width, node.clientHeight / height, 1));
+        const fit = () => setScale(Math.min(node.clientWidth / framedWidth, node.clientHeight / framedHeight, 1));
         fit();
         const observer = new ResizeObserver(fit);
         observer.observe(node);
         return () => observer.disconnect();
-    }, [width, height]);
+    }, [framedWidth, framedHeight]);
     useLayoutEffect(() => {
         stage.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }, [inspect]);
@@ -80,12 +69,10 @@ export default function WidgetAppearancePreview({
     const hex = /^#[\da-f]{6}$/i.test(surface) ? parseInt(surface.slice(1), 16) : null;
     const solid = hex === null ? null : rgbLuminance(hex >> 16, (hex >> 8) & 255, hex & 255);
     const wallpaperLuminance = url ? luminance : rgbLuminance(52, 75, 99);
-    const effective = bg.mode === "glass" ? wallpaperLuminance
+    const effective = bg.mode === "glass" ? (!url && bg.opacity > 0 ? solid : wallpaperLuminance)
         : wallpaperLuminance !== undefined && solid !== null ? wallpaperLuminance * (1 - bg.opacity) + solid * bg.opacity
         : solid ?? undefined;
-    const contrast = !bg.autoTextColor || effective === undefined ? {}
-        : effective > .179 ? { text: "#1a1a1a", textSecondary: "#555555" }
-        : { text: "#ffffff", textSecondary: "#dddddd" };
+    const contrast = widgetTextColors(bg, effective);
     const widgetTheme = { ...theme, baseColors: theme.colors, colors: { ...theme.colors, ...contrast, surface: "transparent" } };
     const wallpaper = { url: url ?? SAMPLE_WALLPAPER, mw, mh };
     const wallpaperOffset = `translate(${-x}px, ${-y}px)`;
@@ -98,26 +85,32 @@ export default function WidgetAppearancePreview({
         <div className="sample" ref={stage} data-inspect={inspect ? "" : undefined}
             tabIndex={inspect ? 0 : undefined} role={inspect ? "region" : undefined}
             aria-label={inspect ? (ko ? "실제 크기 위젯 미리보기" : "Actual size widget preview") : undefined}>
-            <div className="preview-wallpaper" style={{ width: width * (inspect ? 1 : scale), height: height * (inspect ? 1 : scale) }} inert>
-                <div style={{ position: "absolute", inset: 0, width, height, transform: `scale(${inspect ? 1 : scale})`, transformOrigin: "top left" }}>
-                    <S.VirtualMonitor $url={wallpaper.url} $mw={mw} $mh={mh} style={{ transform: wallpaperOffset }} />
-                    <WidgetPreviewContext.Provider value>
-                        <WidgetMotionContext.Provider value="off">
-                            <ThemeProvider theme={widgetTheme}>
-                                <MotionRules>
-                                    <S.Shell data-widget={kind} data-widget-preview data-widget-design={appearance.design}
-                                        data-widget-motion="off"
-                                        style={{ width, height,
-                                            background: "transparent", borderColor: "transparent", boxShadow: "none",
-                                            "--widget-ornament-opacity": appearance.intensity } as CSSProperties}>
-                                        <WidgetLayers kind={kind} bg={bg} appearance={appearance} wallpaper={wallpaper}
-                                            wallpaperTransform={`translate(${-x + GLASS_MARGIN}px, ${-y + GLASS_MARGIN}px)`} locked={false} />
-                                        <S.Content $kind={kind} data-gem-preview-content><WidgetContent kind={kind} /></S.Content>
-                                    </S.Shell>
-                                </MotionRules>
-                            </ThemeProvider>
-                        </WidgetMotionContext.Provider>
-                    </WidgetPreviewContext.Provider>
+            <div className="preview-wallpaper" style={{ width: framedWidth * zoom, height: framedHeight * zoom }} inert>
+                <div style={{ position: "absolute", inset: 0, width: framedWidth, height: framedHeight, transform: `scale(${zoom})`, transformOrigin: "top left" }}>
+                    <div style={{ position: "absolute", top: surround, left: surround, width, height }}>
+                        {surround > 0 && !url
+                            ? <S.FakeGlassLayer $blur={0} $sample={SAMPLE_WALLPAPER} style={{ filter: "none" }} />
+                            : <S.VirtualMonitor $url={wallpaper.url} $mw={mw} $mh={mh} style={{ transform: wallpaperOffset }} />}
+                        <WidgetPreviewContext.Provider value>
+                            <WidgetMotionContext.Provider value="off">
+                                <ThemeProvider theme={widgetTheme}>
+                                    <MotionRules>
+                                        <S.Shell data-widget={kind} data-widget-preview data-widget-design={appearance.design}
+                                            data-widget-motion="off"
+                                            style={{ width, height, filter: surround ? "drop-shadow(0 3px 8px rgb(12 22 34 / .24))" : undefined,
+                                                background: "transparent", borderColor: "transparent", boxShadow: "none",
+                                                "--widget-ornament-opacity": appearance.intensity,
+                                                "--widget-custom-text": bg.textColorMode === "custom" ? bg.textColor : undefined } as CSSProperties}>
+                                            <WidgetLayers kind={kind} bg={bg} appearance={appearance} wallpaper={url ? wallpaper : undefined}
+                                                sampleWallpaper={!url}
+                                                wallpaperTransform={`translate(${-x + GLASS_MARGIN}px, ${-y + GLASS_MARGIN}px)`} locked={false} />
+                                            <S.Content $kind={kind} data-gem-preview-content><WidgetContent kind={kind} /></S.Content>
+                                        </S.Shell>
+                                    </MotionRules>
+                                </ThemeProvider>
+                            </WidgetMotionContext.Provider>
+                        </WidgetPreviewContext.Provider>
+                    </div>
                 </div>
             </div>
         </div>

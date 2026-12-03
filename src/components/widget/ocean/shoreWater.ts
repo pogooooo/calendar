@@ -1,11 +1,9 @@
 import { shoreFragment } from "./shoreShader";
 
-type Motion = "full" | "gentle" | "off";
 export interface ShoreSettings {
     dark: boolean;
     body: number;
     ornaments: number;
-    motion: Motion;
 }
 
 const vertex =
@@ -131,7 +129,6 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
             visible &&
             !document.hidden &&
             !lost &&
-            settings().motion !== "off" &&
             settings().ornaments > 0
         )
             raf = requestAnimationFrame(frame);
@@ -153,8 +150,8 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
     function frame(now: number) {
         raf = 0;
         const s = settings();
-        if (!visible || document.hidden || lost || s.motion === "off" || !s.ornaments) return;
-        if (last && now - last < (s.motion === "gentle" ? 100 : 42)) {
+        if (!visible || document.hidden || lost || !s.ornaments) return;
+        if (last && now - last < 42) {
             start();
             return;
         }
@@ -164,11 +161,11 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
             tried = true;
             water = waterProgram(canvas!);
         }
-        t += dt * (s.motion === "gentle" ? 0.34 : 1.14);
+        t += dt * 1.14;
         const ease = 1 - Math.exp(-dt * 9);
         x += (tx - x) * ease;
         y += (ty - y) * ease;
-        hover += ((inside && s.motion === "full" ? 1 : 0) - hover) * ease;
+        hover += ((inside ? 1 : 0) - hover) * ease;
         geometry.forEach((g, i) => {
             const dx = g.x - x * width,
                 dy = g.y - y * height,
@@ -185,7 +182,7 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
         });
         if (water) {
             water.draw(t, s, x, y, hover, optics, impacts);
-            layer.dataset.live = "";
+            if (layer.dataset.live === undefined) layer.dataset.live = "";
         } else layer.style.setProperty("--shore-shift", Math.sin(t * 0.24) * 3 + "%");
         start();
     }
@@ -206,7 +203,6 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
         if (e.pointerType === "touch") leave();
     };
     function click(e: MouseEvent) {
-        if (settings().motion !== "full") return;
         if (e.detail) position(e);
         else if (e.target instanceof Element) {
             const rect = e.target.getBoundingClientRect(),
@@ -275,6 +271,7 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
         document.removeEventListener("visibilitychange", visibility);
         water?.dispose();
         delete layer.dataset.live;
+        layer.style.removeProperty("--shore-shift");
         drops.forEach((el) => el.style.removeProperty("transform"));
         layer.querySelectorAll(".shore-impact").forEach((el) => el.remove());
     };

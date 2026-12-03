@@ -26,6 +26,7 @@ import { isOccurrenceDone, toggleOccurrence, type Occurrence } from "@/lib/todoD
 import { challengeExpired, completionTargetFor, slotIndexOn } from "@/lib/challengeDays";
 import { useSwapMotion } from "@/hooks/useMotion";
 import * as OceanS from './ocean/OceanWidgetPanels.styles';
+import OceanChallengeStamp from "./ocean/OceanChallengeStamp";
 import * as GemS from "./gem/GemWidgetPanels.styles";
 
 /** 갈래마다 제 모양. 갈래를 더하면 여기서 컴파일러가 짚는다 */
@@ -582,7 +583,12 @@ export function ChallengePanel() {
                         const canRecord = on || slotIndexOn(challenge, dayKey) !== null;
                         return <Frames.Stamp type="button" key={dayKey} $on={on} $today={dayKey === key} disabled={!canRecord}
                             aria-label={challenge.title + " " + tr.challenge.recordAction(dayKey, on)} aria-pressed={on}
-                            onClick={() => toggle(challenge.id, dayKey)}><i aria-hidden="true" />{!book && <small aria-hidden="true">{tr.calendar.days[new Date(dayKey + "T12:00:00Z").getUTCDay()]}</small>}</Frames.Stamp>;
+                            onClick={() => toggle(challenge.id, dayKey)}>
+                            {book ? <i aria-hidden="true" /> : <>
+                                <OceanChallengeStamp filled={on} />
+                                <small aria-hidden="true">{tr.calendar.days[new Date(dayKey + "T12:00:00Z").getUTCDay()]}</small>
+                            </>}
+                        </Frames.Stamp>;
                     })}</Frames.SevenDays>
                 </Frames.Record>;
             })}

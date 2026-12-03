@@ -9,7 +9,13 @@ import { celestialOnly } from "@/styles/celestial/ornaments";
 /* ── 모양 ─────────────────────────────────────────────────────────── */
 
 /** 유리판이 창 밖으로 넘겨 그리는 여백 — 화면(WidgetShell)이 가짜 모니터를 밀 때 같은 값을 본다 */
-export const GLASS_MARGIN = 30;
+export const GLASS_MARGIN = 80;
+const FROST_GRAIN = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><filter id="grain">' +
+    '<feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="2" stitchTiles="stitch"/>' +
+    '<feColorMatrix type="saturate" values="0"/></filter>' +
+    '<rect width="100%" height="100%" filter="url(#grain)" opacity=".16"/></svg>'
+);
 
 export const Shell = styled.div<{ $locked?: boolean }>`
     --widget-pad: 10px;
@@ -32,38 +38,59 @@ export const Shell = styled.div<{ $locked?: boolean }>`
 
 export const backdropLayer = css`
     position:absolute;inset:0;width:auto;height:auto;z-index:0;pointer-events:none;
+    &[data-widget-background-mode="glass"] {
+        border: 0;
+        border-radius: 14px;
+        --glass-rim: ${p => p.theme.mode === "dark" ? "rgb(249 253 255 / .56)" : "rgb(255 255 255 / .88)"};
+        --glass-depth: ${p => p.theme.mode === "dark" ? "rgb(9 14 24 / .64)" : "rgb(29 43 58 / .32)"};
+        --glass-face: var(--widget-glass-tint);
+        --glass-wash: .23;
+    }
+    &[data-widget-glass-tint="light"] {
+        --glass-face: rgb(248 246 247 / .52);
+    }
+    &[data-widget-glass-tint="dark"] {
+        --glass-face: rgb(21 28 43 / .52);
+        --glass-wash: .13;
+        --glass-reflection: .31;
+    }
+    &[data-widget-background-mode="glass"]::before {
+        content: ""; position: absolute; inset: 0; z-index: 1;
+        background:
+            url('${FROST_GRAIN}') repeat,
+            linear-gradient(153deg, rgb(255 255 255 / var(--glass-wash)), rgb(255 255 255 / .05) 26%, transparent 59%),
+            var(--glass-face);
+        background-size: 128px, auto, auto;
+        background-blend-mode: soft-light, normal, normal;
+        box-shadow:
+            inset 0 1px 0 var(--glass-rim), inset 1px 0 0 rgb(255 255 255 / .31),
+            inset -1px -1px 0 var(--glass-depth), inset 0 0 0 2px rgb(255 255 255 / .12),
+            inset 0 8px 20px -15px rgb(255 255 255 / .7), inset 0 -9px 24px -17px var(--glass-depth);
+        border-radius: inherit;
+    }
 `;
 export const BackgroundSurface = styled(Shell)`${backdropLayer}`;
 
-export const FakeGlassLayer = styled.div<{ $blur: number }>`
+export const FakeGlassLayer = styled.div<{ $blur: number; $sample?: string }>`
     position: absolute;
     top: -${GLASS_MARGIN}px; left: -${GLASS_MARGIN}px;
     right: -${GLASS_MARGIN}px; bottom: -${GLASS_MARGIN}px;
-    z-index: -1;
+    z-index: 0;
     filter: blur(${p => p.$blur}px) saturate(140%);
-    will-change: filter;
     pointer-events: none;
-
-    &::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-    }
+    background: ${p => p.$sample ? `url('${p.$sample}') center / 100% 100%` : 'none'};
 `;
 
 export const GlossOverlay = styled.div`
     position: absolute;
     inset: 0;
     pointer-events: none;
-    z-index: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.03) 15%, transparent 30%);
-    box-shadow: inset 0px 0px 15px rgba(255, 255, 255, 0.05);
+    z-index: 2;
+    border-radius: inherit;
+    background:
+        radial-gradient(ellipse 68% 34% at 17% -4%, rgb(255 255 255 / var(--glass-reflection, .46)), transparent 96%),
+        linear-gradient(119deg, transparent 14%, rgb(255 255 255 / .10) 26%, transparent 50%);
 
-    /* Celestial: 비스듬한 윤 대신 위에서 내려오는 곧은 윤 */
-    ${celestialOnly(css`
-        background: linear-gradient(to bottom, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 14%, transparent 30%);
-    `)}
 `;
 
 export const VirtualMonitor = styled.div<{ $url: string; $mw: number; $mh: number }>`
@@ -326,6 +353,7 @@ export const Content = styled.div<{ $kind?: string; $locked?: boolean }>`
     min-width: 0;
     overflow: hidden;
     position: relative;
+    color: ${p => p.theme.colors.text};
 
     /**
      * 상단 바 자리는 잠기지 않은 동안 늘 비워 둔다.
