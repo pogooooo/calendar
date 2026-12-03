@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useSearchParams } from "next/navigation";
 import LocaleSelect from "@/components/LocaleSelect";
 import TimezoneSelect from "@/components/TimezoneSelect";
 import WidgetPreview from "./celestial/WidgetPreview";
@@ -74,8 +75,7 @@ export default function SettingsView({
 }: SettingsThemeProps) {
     const S = usePickTheme(STYLES);
     const L = usePickTheme(LAYOUTS);
-    const [requestedTab, setTab] = React.useState<TabId>("look");
-    const tab = requestedTab === "widget" && !showWidgets ? "look" : requestedTab;
+    const requestedTab = useSearchParams().get("tab");
     const openWidgetAppearance = useWidgetAppearanceWindow();
     const nativeMobile = useMobilePresentation();
     const mobileAppearance = useSettingStore(s => s.mobileAppearance);
@@ -111,8 +111,16 @@ export default function SettingsView({
     }));
     const lastMarkY = TAB_MARKS[TAB_MARKS.length - 1].y;
 
-    const active = TABS.find((x) => x.id === tab) ?? TABS[0];
+    const active = TABS.find((x) => x.id === requestedTab) ?? TABS[0];
+    const tab = active.id;
     const activeIndex = TABS.findIndex((x) => x.id === tab);
+
+    function setTab(nextTab: TabId) {
+        const url = new URL(window.location.href);
+        if (nextTab === "look") url.searchParams.delete("tab");
+        else url.searchParams.set("tab", nextTab);
+        if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+    }
 
     /* 판을 갈아 끼우면 새 판이 고른 탭 쪽에서 들어온다 — 아래(뒤) 탭이면 아래·오른쪽에서. 세로 목록(데스크톱 성좌)은 위아래로,
        가로 탭(폰·바다의 분절 단추)은 옆으로. 갈래가 배치 모듈에 PANE_AXIS 를 적으면 그것을 쓴다 */
@@ -192,7 +200,7 @@ export default function SettingsView({
                 </L.Constellation>
 
                 <L.Pane>
-                    <L.PaneHeader data-settings-heading>
+                    <L.PaneHeader data-settings-heading data-lagoon-heading="page">
                         {/* 판 머리의 천체 — 판마다 다른 하나(혼천의·해와 달·달의 궤도·보름·팔각별) */}
                         <L.Orbit viewBox="0 0 200 200" aria-hidden="true">
                             <circle className="hair" cx="100" cy="100" r="96" />

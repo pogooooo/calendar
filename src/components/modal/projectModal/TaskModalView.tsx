@@ -85,7 +85,7 @@ export default function TaskModalView({
     return (
         <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="480px" ariaLabel={data.title || f.taskName} ornamented>
             <S.FormWrapper onSubmit={onSave} aria-busy={pending}>
-                <S.Header>
+                <S.Header data-lagoon-heading="editor">
                     <S.TitleInput
                         aria-label={f.taskName}
                         data-autofocus
@@ -96,7 +96,7 @@ export default function TaskModalView({
                         required
                         autoFocus
                     />
-                    <S.CloseButton type="button" onClick={onClose} disabled={pending} aria-label={t.interaction.dismiss}>
+                    <S.CloseButton type="button" data-lagoon-action="default" onClick={onClose} disabled={pending} aria-label={t.interaction.dismiss}>
                         <X size={22} />
                     </S.CloseButton>
                 </S.Header>

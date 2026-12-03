@@ -24,7 +24,7 @@ export default function OceanCategoryLayout({
 
     return (
         <O.Page data-theme-layout="ocean-category">
-            <O.Bar>
+            <O.Bar data-lagoon-heading="page">
                 <O.Heading>
                     <O.Title>{t.category.title}</O.Title>
                     <O.Count>{categories.length}</O.Count>

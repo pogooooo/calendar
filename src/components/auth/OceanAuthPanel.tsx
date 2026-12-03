@@ -19,7 +19,7 @@ export default memo(function OceanAuthPanel({ busy = false }: { busy?: boolean }
     useOceanHeroSpot(orbRef, busy);
 
     return (
-        <S.Panel data-busy={busy}>
+        <S.Panel data-busy={busy} data-lagoon-heading="auth">
             <S.Wordmark>
                 <S.Orb ref={orbRef} aria-hidden="true" />
                 Cronos

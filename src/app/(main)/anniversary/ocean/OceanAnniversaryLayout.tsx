@@ -92,7 +92,7 @@ export default function OceanAnniversaryLayout({ items, onEdit, onDelete, onSubm
 
     return (
         <O.Frame data-theme-layout="ocean-anniversary">
-            <O.Bar>
+            <O.Bar data-lagoon-heading="page">
                 <O.Heading>
                     <O.Title>{tp.title}</O.Title>
                     <O.Count>{items.length}</O.Count>

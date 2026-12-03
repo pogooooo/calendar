@@ -261,6 +261,7 @@ const en: Translations = {
     sidebar: {
         home: 'Home',
         settings: 'Settings',
+        widgetSettings: 'Widget Settings',
         categories: 'Categories',
         calendar: 'Calendar',
         project: 'Project',

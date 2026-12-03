@@ -8,7 +8,8 @@ import { useAuthFetch } from "@/hooks/useAuthFetch";
 import { mirrorWidgetStateToFile } from "@/lib/widgetStateFile";
 import { useT } from "@/i18n/useT";
 import useIsMobile from "@/hooks/useIsMobile";
-import { isDesktopShell, isMobileShell } from "@/lib/platform";
+import usePresentation from "@/hooks/usePresentation";
+import { isDesktopShell } from "@/lib/platform";
 import { checkForUpdate } from "@/lib/updater";
 import { RELEASE_NOTES, type ReleaseNote } from "@/lib/releaseNotes";
 import { WIDGET_KINDS } from "@/lib/widgetKinds";
@@ -128,6 +129,7 @@ export default function SettingsPage() {
     const router = useRouter();
     const t = useT();
     const isMobile = useIsMobile();
+    const presentation = usePresentation();
 
     /**
      * 위젯 열기·닫기와 자동 시작은 데스크톱 전용 Tauri 명령이다
@@ -135,11 +137,9 @@ export default function SettingsPage() {
      * 폰에서 그 단추를 내보이면 눌러도 아무 일이 없다.
      */
     const [desktopShell, setDesktopShell] = React.useState(false);
-    const [mobileShell, setMobileShell] = React.useState(false);
-    React.useEffect(() => { setDesktopShell(isDesktopShell()); setMobileShell(isMobileShell()); }, []);
-    // 데스크톱 웹에서는 위젯이 새 창으로 뜨므로 그대로 쓸 수 있다.
-    // 폰 앱은 화면이 넓어져도(가로로 눕히기·태블릿) 위젯 창이 없다 — 폭만 보면 탭이 떠서 누르면 "열지 못했다" 만 나왔다
-    const showWidgets = !isMobile && !mobileShell;
+    React.useEffect(() => { setDesktopShell(isDesktopShell()); }, []);
+    // 데스크톱 앱에서는 좁은 창에서도 위젯을 설정할 수 있다.
+    const showWidgets = presentation === "desktop-app" || (presentation === "web" && !isMobile);
     const showAutostart = desktopShell;
     const locale = useSettingStore((s) => s.locale);
     const dialog = useDialog();
@@ -342,9 +342,16 @@ export default function SettingsPage() {
     const themeProps: SettingsThemeProps = {
         currentTheme,
         onThemeChange: handleThemeChange,
-        themes: listThemes(gemColor).map(choice => choice.id === "gem" && locale === "ko" ? {
-            ...choice, label: "Gem · 보석", description: "자수정 연마면과 석영의 결, 얇은 금속 세공",
-        } : choice),
+        themes: listThemes(gemColor).map(choice => {
+            if (locale !== "ko") return choice;
+            if (choice.id === "ocean") return {
+                ...choice, description: "햇살이 비치는 얕은 물과 투명 유리, 잔잔한 포말",
+            };
+            if (choice.id === "gem") return {
+                ...choice, label: "Gem · 보석", description: "자수정 연마면과 석영의 결, 얇은 금속 세공",
+            };
+            return choice;
+        }),
         themeOptions,
         onThemeOptionChange: handleThemeOptionChange,
         fontKey,

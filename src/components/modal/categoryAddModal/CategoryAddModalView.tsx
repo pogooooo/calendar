@@ -28,7 +28,7 @@ export default function CategoryAddModalView({
     return (
         <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="400px" ornamented>
             <S.FormWrapper onSubmit={handleSubmit}>
-                <S.Header>
+                <S.Header data-lagoon-heading="editor">
                     <input
                         value={name}
                         onChange={(e) => setName(e.target.value)}

@@ -142,11 +142,6 @@ export default function CategoryPage() {
             setInviteError(t.category.emailRequired);
             return;
         }
-        if (selectedCategory.participants?.some((p: { email: string }) => p.email === email)) {
-            setInviteError(t.category.alreadyMember);
-            return;
-        }
-
         try {
             const res = await authFetch('/api/category', {
                 method: 'PATCH',
@@ -156,7 +151,9 @@ export default function CategoryPage() {
 
             if (!res.ok) {
                 const errorData = await res.json();
-                setInviteError(errorData.message || t.category.inviteFailed);
+                setInviteError(errorData.code === "ALREADY_MEMBER"
+                    ? t.category.alreadyMember
+                    : errorData.message || t.category.inviteFailed);
                 return;
             }
 

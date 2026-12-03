@@ -41,6 +41,15 @@
         android:layout_marginEnd="44dp"
         android:visibility="gone" />
 
+    <LinearLayout
+        android:id="@+id/ov_ocean_nav" android:layout_width="match_parent"
+        android:layout_height="36dp" android:layout_marginTop="2dp"
+        android:orientation="horizontal" android:visibility="gone">
+        <FrameLayout android:id="@+id/ov_ocean_today" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" />
+        <FrameLayout android:id="@+id/ov_ocean_prev" android:layout_width="44dp" android:layout_height="match_parent" />
+        <FrameLayout android:id="@+id/ov_ocean_next" android:layout_width="44dp" android:layout_height="match_parent" />
+    </LinearLayout>
+
     <!-- 줄 목록 (오늘 할 일 · 챌린지 · 프로젝트) -->
     <LinearLayout
         android:id="@+id/ov_rows"

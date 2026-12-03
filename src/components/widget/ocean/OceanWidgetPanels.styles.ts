@@ -11,7 +11,7 @@
 import styled from "styled-components";
 import * as C from "../celestial/CelestialWidgetPanels.styles";
 import { withAlpha } from "@/styles/color";
-import { MONO, hairline, ink, tideInput } from "@/styles/ocean/water";
+import { SERIF, MONO, hairline, ink, tideInput } from "@/styles/ocean/water";
 
 export * from "../celestial/CelestialWidgetPanels.styles";
 
@@ -45,6 +45,9 @@ export const SectionHead = styled(C.SectionHead)`
 `;
 
 export const Row = styled(C.Row)`
+    padding-block:6px;border-bottom:1px solid ${p=>hairline(p.theme)};
+    &[data-next-anniversary]{display:grid;grid-template-columns:1fr;gap:3px}
+    &[data-next-anniversary] [data-dday]{grid-row:1;font:italic clamp(1.6rem,14cqw,3.2rem)/1.05 ${SERIF};color:inherit}
     gap: 10px;
 `;
 
@@ -117,6 +120,7 @@ export const NowTitle = styled(C.NowTitle)`
 `;
 
 export const NowMeta = styled(C.NowMeta)`
+    &[data-start-time]{order:-1;font:italic clamp(1.35rem,6cqw,2.1rem)/1.05 ${SERIF};color:inherit}
     font-size: 0.74rem;
     font-variant-numeric: tabular-nums;
 `;
@@ -136,8 +140,8 @@ export const Dot = styled(C.Dot)`
 /** 통계의 큰 숫자 */
 export const Big = styled(C.Big)`
     font-family: ${(p) => p.theme.fonts.body};
-    font-size: 2.4rem;
-    font-weight: 700;
+    font:italic clamp(2rem,18cqw,3.2rem)/1.05 ${SERIF};
+    font-weight: 500;
     letter-spacing: -0.035em;
     font-variant-numeric: tabular-nums;
     color: ${(p) => p.theme.colors.text};
@@ -196,6 +200,7 @@ export const CatFill = styled(C.CatFill)`
 `;
 
 export const MemoArea = styled(C.MemoArea)`
+    &&{width:calc(100% - 2 * var(--widget-pad));margin:0 var(--widget-pad) 8px;padding:10px;border-radius:12px;background:${p=>p.theme.mode==="dark"?"rgba(13,51,53,.57)":"rgba(230,247,233,.59)"};box-shadow:inset 0 1px 0 #e4fff480}
     font-size: 0.9rem;
     line-height: 1.7;
     letter-spacing: -0.005em;
@@ -207,11 +212,12 @@ export const MemoArea = styled(C.MemoArea)`
 export const QuickInput = styled(C.QuickInput)`
     ${tideInput}
     height: 34px;
+    border-radius:999px;
     padding: 0 12px;
     font-size: 0.84rem;
     &::placeholder { color: ${(p) => p.theme.colors.textSecondary}; }
 
-    && { background-color: ${(p) => (dark(p) ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.9)")}; }
+    && { background-color: ${(p) => (dark(p) ? "rgba(255, 255, 255, 0.05)" : "rgba(240, 251, 237, 0.57)")}; }
 `;
 
 /** + — 청록으로 찬 정사각 단추 */
@@ -219,7 +225,8 @@ export const AddBtn = styled(C.AddBtn)`
     width: 34px;
     height: 34px;
     border: none;
-    border-radius: 10px;
+    border-radius: 50%;
+    box-shadow:inset 0 1px 1px #e2fff5aa;
     font-size: 1.05rem;
     font-weight: 600;
     color: ${onPrimary};
@@ -234,4 +241,39 @@ export const AddBtn = styled(C.AddBtn)`
 export const DelBtn = styled(C.DelBtn)`
     border-radius: 6px;
     transition: color 0.15s ease;
+`;
+
+export const ShorePanel = styled.section`
+    height:100%;min-height:0;display:flex;flex-direction:column;
+    & > div{min-height:0;flex:1}
+`;
+export const ShoreHeading = styled.h2`
+    display:flex;align-items:center;gap:8px;margin:0;padding:6px var(--widget-pad) 2px;
+    font-size:.82rem;line-height:1.3;font-weight:650;color:${p=>p.theme.colors.text};
+    &::after{content:"";flex:1;height:1px;background:currentColor;opacity:.18}
+    @media(max-height:155px){font-size:.73rem;padding-top:2px}
+`;
+export const Summary = styled.small`
+    flex:none;display:block;padding:4px 0 0;font-size:.67rem;font-variant-numeric:tabular-nums;color:${p=>p.theme.colors.textSecondary};
+`;
+export const Record = styled.div`
+    padding:6px 0;border-bottom:1px solid ${p=>hairline(p.theme)};
+    header{display:flex;align-items:baseline;justify-content:space-between;gap:5px}
+`;
+export const SevenDays=styled.div`display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;`;
+export const Stamp=styled.button<{$on:boolean;$today:boolean}>`
+    display:grid;place-items:center;min-width:0;height:27px;padding:0;border:0;background:none;
+    i{width:11px;height:11px;border-radius:50%;border:1px solid currentColor;color:${p=>p.theme.colors.text};
+      background:${p=>p.$on?p.theme.colors.primary:"transparent"};box-shadow:inset 1px 2px 2px #e5fff574}
+    ${p=>p.$today&&"i{outline:1px solid currentColor;outline-offset:2px}"}
+    small{font-size:.59rem;color:${p=>p.theme.colors.textSecondary};line-height:1}
+    &:disabled{opacity:.47}
+`;
+
+
+export const Pad=styled(C.Pad)`
+    padding-block-start:6px;
+    &[data-arrangement=spread]{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);align-content:center;gap:10px}
+    &[data-arrangement=spread] > :nth-child(2){border:0;border-left:1px solid ${p=>hairline(p.theme)};height:100%;margin:0}
+    @container (max-width:225px){&[data-arrangement=spread]{display:flex;align-items:stretch}}
 `;

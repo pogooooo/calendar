@@ -19,7 +19,7 @@ import TodoContextMenu from "@/components/calendar/parts/contextMenu/TodoContext
 import DayCellDecor from "@/assets/DayCellDecor";
 import { useT } from "@/i18n/useT";
 import useIsMobile from "@/hooks/useIsMobile";
-import { isWidgetWindow } from "@/hooks/useAuthFetch";
+import usePresentation from "@/hooks/usePresentation";
 import useSwipe from "@/hooks/useSwipe";
 import useDragTarget from "@/hooks/useDragTarget";
 import { localDateKey, endDateKey, labelKey } from "@/lib/dateKey";
@@ -53,6 +53,7 @@ const STYLES: ThemeImpls<typeof CelestialS> = { celestial: CelestialS, maple: Ma
 
 
 interface WeekRowProps {
+    widget: boolean;
     activeTodoId?: string;
     dates: Date[];
     /** 몇째 주 (0부터) — 칸의 차례(--cell)를 셈한다 */
@@ -90,7 +91,7 @@ const WeekRow = ({
                      dates, row, todos, challengeTodos, categories, todayStr, currentMonth,
                      handleCreateTodo, handleContextMenu,
                      selectedDate, tabStopKey, onCellClick, setMoreModalDate, handleQuickEdit, handleMoveTodo, handleResizeTodo,
-                     onDragStart, consumeDragClick, draggingId, dropTarget, activeTodoId
+                     onDragStart, consumeDragClick, draggingId, dropTarget, activeTodoId, widget
                  }: WeekRowProps) => {
     const S = usePickTheme(STYLES);
     const t = useT();
@@ -101,8 +102,8 @@ const WeekRow = ({
     const locale = useSettingStore(s => s.locale);
     // 위젯 창은 폭이 좁아도 바를 그대로 두므로(styles 의 NOT_WIDGET) 층 수도 데스크톱 것을 쓴다
     const isMobileWidth = useIsMobile();
-    const widget = isWidgetWindow();
     const isMobile = isMobileWidth && !widget;
+    const stretchTitle = (gem && !widget) || (widget && family === "ocean");
 
     /* 칸에 바가 몇 층 들어가는지 잰다. 예전에는 데스크톱이 늘 두 층이라, 창이나 위젯을 크게 키워
        칸이 넉넉해도 세 번째부터 "더 보기" 로 접혔다. 바 높이는 갈래마다 달라서(20·21px) 그려진 바로 잰다. */
@@ -119,7 +120,7 @@ const WeekRow = ({
             const more = row?.querySelector<HTMLElement>("[data-month-more]");
             if (!list) return;
             const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-            const pitch = bar ? bar.offsetHeight + gap : FALLBACK_BAR_PITCH;
+            const pitch = bar ? bar.offsetHeight + gap : widget ? 18 + gap : FALLBACK_BAR_PITCH;
             const moreStyle = more ? getComputedStyle(more) : null;
             const moreHeight = more && moreStyle
                 ? more.offsetHeight + (parseFloat(moreStyle.marginTop) || 0) + (parseFloat(moreStyle.marginBottom) || 0) + gap
@@ -135,7 +136,7 @@ const WeekRow = ({
         const list = cell.querySelector<HTMLElement>("[data-month-bars]");
         if (list) ro.observe(list);
         return () => ro.disconnect();
-    }, [isMobile, todos]);
+    }, [isMobile, todos, widget]);
 
     /* 칸은 칸 Date 의 날(labelKey), 일정은 고른 시간대의 날(localDateKey·endDateKey)로 견준다 — 홈·위젯과 같은 셈.
        예전엔 칸 Date 를 localDateKey 로 읽고 일정은 이 기기 0시로 견줘서, 기기와 고른 시간대가 다르면 칸 이름(data-calendar-date)과
@@ -165,7 +166,7 @@ const WeekRow = ({
         const mobileOrder = period ? [period, ...dayTodos.filter(todo => todo !== period)] : dayTodos;
 
         const needed = dayTodos.reduce((max, todo) => Math.max(max, (todoLevels[todo.id] ?? 0) + 1), 0);
-        const maxLevels = isMobile ? MAX_VISIBLE_LEVELS_MOBILE : needed <= fit.all ? fit.all : fit.withMore;
+        const maxLevels = isMobile ? MAX_VISIBLE_LEVELS_MOBILE : widget || needed <= fit.all ? fit.all : fit.withMore;
         const hiddenCount = isMobile ? Math.max(0, dayTodos.length - maxLevels)
             : dayTodos.filter(todo => todoLevels[todo.id] >= maxLevels).length;
         const visible = Array.from({ length: Math.min(maxLevel, maxLevels) }, (_, level) =>
@@ -269,6 +270,11 @@ const WeekRow = ({
                                 {date.toLocaleDateString(locale, { month: "short" })}
                             </span>}
 
+                            {widget && hiddenCount > 0 && <S.CompactTaskCount data-month-widget-overflow type="button"
+                                aria-label={`${cellKey} · ${t.calendar.more(hiddenCount)}`}
+                                onClick={e => { e.stopPropagation(); setMoreModalDate(date); }}>
+                                +{hiddenCount}
+                            </S.CompactTaskCount>}
                             <S.AddTodoButton
                                 tabIndex={cellKey===tabStopKey?0:-1}
                                 aria-label={`${t.calendar.addTask}: ${cellKey}`}
@@ -278,7 +284,7 @@ const WeekRow = ({
                                 <Plus size={16} strokeWidth={2.5} />
                             </S.AddTodoButton>
                         </div>
-                        {dayTodos.length > 0 && <S.CompactTaskCount type="button"
+                        {!widget && dayTodos.length > 0 && <S.CompactTaskCount type="button"
                             aria-label={gem && onCellClick
                                 ? `${cellKey} · ${locale === "ko" ? `일정 ${dayTodos.length}건` : `${dayTodos.length} events`}`
                                 : `${cellKey} · ${t.calendar.more(dayTodos.length)}`}
@@ -295,12 +301,12 @@ const WeekRow = ({
 
                                     const isDone = !!todoAtThisLevel.isDone;
                                     const movable = !todoAtThisLevel.isChallenge; // 프로젝트·할 일도 끌어서 옮긴다
-                                    const showTitle = gem && !widget
+                                    const showTitle = stretchTitle
                                         ? columns[idx - 1]?.visible[levelIndex]?.id !== todoAtThisLevel.id
                                         : isStart || idx === 0 || isMobile;
                                     // Use only adjacent segments that actually fit the same visible lane.
                                     let titleSpan = 1;
-                                    if (gem && !widget && showTitle) {
+                                    if (stretchTitle && showTitle) {
                                         while (columns[idx + titleSpan]?.visible[levelIndex]?.id === todoAtThisLevel.id) titleSpan++;
                                     }
 
@@ -312,14 +318,17 @@ const WeekRow = ({
                                     return (
                                         <S.TodoBarItem key={todoAtThisLevel.id}
                                                        data-month-bar=""
+                                                       data-month-period={span && span.start !== span.end ? "" : undefined}
                                                        data-lunar-track={lunar ? "" : undefined}
                                                        data-done={isDone ? '' : undefined}
                                                        data-dragging={draggingId === todoAtThisLevel.id ? '' : undefined}
                                                        data-track-hover={pointedTodoId === todoAtThisLevel.id ? '' : undefined}
-                                                       data-gem-title-span={titleSpan > 1 ? titleSpan : undefined}
-                                                       style={{ '--event-color': color ?? 'currentColor', '--gem-title-span': titleSpan > 1 ? titleSpan : undefined } as React.CSSProperties}
+                                                       data-gem-title-span={gem && titleSpan > 1 ? titleSpan : undefined}
+                                                       data-widget-title-span={widget && titleSpan > 1 ? titleSpan : undefined}
+                                                       style={{ '--event-color': color ?? 'currentColor', '--gem-title-span': titleSpan > 1 ? titleSpan : undefined,
+                                                           '--widget-title-span': widget && titleSpan > 1 ? titleSpan : undefined } as React.CSSProperties}
                                                        role="button"
-                                                       tabIndex={(lunar ? idx === first : gem && !widget ? showTitle : isStart || idx === 0) ? 0 : -1}
+                                                       tabIndex={(lunar ? idx === first : stretchTitle ? showTitle : isStart || idx === 0) ? 0 : -1}
                                                        aria-label={todoAtThisLevel.title}
                                                        title={movable && !isMobile ? `${todoAtThisLevel.title} · ${t.interaction.calendarDragHint}` : todoAtThisLevel.title}
                                                        $dragging={draggingId === todoAtThisLevel.id}
@@ -366,10 +375,10 @@ const WeekRow = ({
                                         </S.TodoBarItem>
                                     );
                                 }
-                                return <S.TodoBarSpacer key={`spacer-${levelIndex}`} />;
+                                return <S.TodoBarSpacer key={`spacer-${levelIndex}`} data-month-bar-spacer aria-hidden="true" />;
                             })}
 
-                            {hiddenCount > 0 && (
+                            {!widget && hiddenCount > 0 && (
                                 <S.MoreButton data-month-more="" aria-label={`${cellKey} · ${t.calendar.more(hiddenCount)}`} onClick={(e) => { e.stopPropagation(); setMoreModalDate(date); }}>
                                     <span className="full">{t.calendar.more(hiddenCount)}</span>
                                     <span className="short">{`+${hiddenCount}`}</span>
@@ -403,6 +412,7 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
         const Component = asChild ? Slot : 'div';
         const t = useT();
         const family = useThemeFamily();
+        const widget = usePresentation() === "desktop-widget";
         const celestialMobile = useMobilePresentation() && family === "celestial";
         const gem = family === "gem";
         const MonthHeader = HEADERS[family];
@@ -474,6 +484,7 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
                                     {weeks.map((weekDates, idx) => (
                                         <WeekRow
                                             key={idx}
+                                            widget={widget}
                                             row={idx}
                                             dates={weekDates}
                                             todos={expandedTodos}

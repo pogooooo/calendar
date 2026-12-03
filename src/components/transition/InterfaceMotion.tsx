@@ -10,18 +10,21 @@ import { press as maple } from '@/styles/maple/interactions';
 import { press as ocean } from '@/styles/ocean/interactions';
 import { gemPress as gem, playGemPress, prepareGemMotion } from '@/features/gem/motion';
 import { isWidgetWindow } from '@/hooks/useAuthFetch';
+import usePresentation from '@/hooks/usePresentation';
 
 /** Event delegation covers navigation, date arrows, tabs, menus and dialog buttons without wrappers. */
 export default function InterfaceMotion() {
     const level = useThemeMotion();
-    useSvgInkMotion(level);
     const profile = usePickTheme({ celestial, maple, ocean, gem });
+    const presentation = usePresentation();
+    const mobileRipple = presentation === 'mobile-app' && profile === ocean;
+    useSvgInkMotion(mobileRipple ? 'off' : level);
     const pathname = usePathname();
     const gemPath = profile === gem ? pathname : null;
     const widget = isWidgetWindow();
 
     useEffect(() => {
-        if (level === 'off' || widget) return;
+        if (level === 'off' || widget || mobileRipple) return;
         if (profile === gem) void prepareGemMotion();
         const running = new Map<Element, () => void>();
         const play = (target: EventTarget | null) => {
@@ -60,6 +63,6 @@ export default function InterfaceMotion() {
             document.removeEventListener('keydown', keyboard, true);
             running.forEach(cancel => cancel());
         };
-    }, [level, profile, widget, gemPath]);
+    }, [level, profile, widget, gemPath, mobileRipple]);
     return null;
 }

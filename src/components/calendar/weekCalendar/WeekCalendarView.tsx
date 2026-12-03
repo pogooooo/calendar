@@ -93,8 +93,9 @@ const WeekCalendarView = React.forwardRef<HTMLDivElement, CelestialWeekProps>(
             <S.CelestialCalendarWrapper as={Component} ref={ref} {...props}>
                 <S.SliderWrapper>
                     <S.DateRangeDisplay>
+                        {family === "ocean" && <span className="shore-week-caption">{t.widget.weekly}</span>}
                         <S.ArrowWrapper $side="left" onClick={handlePrevWeek}
-                            {...(gem ? { as: "button", type: "button", "aria-label": t.calendar.prevWeek } as const : {})}>
+                            {...((gem || family === "ocean") ? { as: "button", type: "button", "aria-label": t.calendar.prevWeek } as const : {})}>
                             {gem ? <ChevronLeft size={17} aria-hidden="true" /> : <Arrow width={80} height={30} isRight={false} stroke={theme.colors.primary}/>}
                         </S.ArrowWrapper>
                         <AnimatedDateText text={dateRangeText} direction={direction} />
@@ -109,7 +110,7 @@ const WeekCalendarView = React.forwardRef<HTMLDivElement, CelestialWeekProps>(
                             onToggleChallenges={onToggleChallenges}
                         />
                         <S.ArrowWrapper $side="right" onClick={handleNextWeek}
-                            {...(gem ? { as: "button", type: "button", "aria-label": t.calendar.nextWeek } as const : {})}>
+                            {...((gem || family === "ocean") ? { as: "button", type: "button", "aria-label": t.calendar.nextWeek } as const : {})}>
                             {gem ? <ChevronRight size={17} aria-hidden="true" /> : <Arrow width={80} height={30} isRight={true} stroke={theme.colors.primary}/>}
                         </S.ArrowWrapper>
                     </S.DateRangeDisplay>
@@ -126,10 +127,10 @@ const WeekCalendarView = React.forwardRef<HTMLDivElement, CelestialWeekProps>(
                                         const picked = gem && !!selectedDate && isSameDay(weekDates[i], selectedDate);
                                         const dayAnniversaries = anniversariesOn(anniversaries, weekDates[i]);
                                         return (
-                                            <S.DayNameBox key={d} $isToday={isToday} $tier={dayTiers[i]} aria-current={gem && isToday ? "date" : undefined}
+                                            <S.DayNameBox key={d} $isToday={isToday} $tier={dayTiers[i]} aria-current={(gem || family === "ocean") && isToday ? "date" : undefined}
                                                 data-gem-frame-anchor={picked ? '' : undefined}>
                                                 {gem && isToday && <i className="gem-today-inlay" aria-hidden="true" />}
-                                                <div className="day-name">{d}{gem && ` ${weekDates[i].getDate()}`}</div>
+                                                <div className="day-name">{d}{gem && ` ${weekDates[i].getDate()}`}{family === "ocean" && <strong className="shore-week-date">{weekDates[i].getDate()}</strong>}</div>
                                                 {dayTiers[i] >= 2 && (
                                                     <span className={dayTiers[i] === 3 ? "day-mark done" : "day-mark"} />
                                                 )}

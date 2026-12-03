@@ -48,12 +48,12 @@ const SecondaryButtonView = React.forwardRef<HTMLButtonElement, ButtonProps>(({ 
     if (asChild) {
         return (
             <S.SecondaryButton as={Slot} ref={ref} $variant={celestial ? variant : undefined}
-                data-text-button={textButton} {...props}>
+                data-text-button={textButton} data-lagoon-action={S === OceanS ? variant : undefined} {...props}>
                 {props.children}
             </S.SecondaryButton>
         );
     }
-    return <S.SecondaryButton ref={ref} $variant={variant} data-text-button={textButton} {...props} />;
+    return <S.SecondaryButton ref={ref} $variant={variant} data-text-button={textButton} data-lagoon-action={S === OceanS ? variant : undefined} {...props} />;
 });
 
 SecondaryButtonView.displayName = 'CelestialSecondaryInput';

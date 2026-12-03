@@ -28,6 +28,9 @@ export const DateRangeDisplay = styled(C.DateRangeDisplay)`
     gap: 8px;
     margin-bottom: 8px;
 
+    .shore-week-caption { display:none; }
+    [data-widget] & .shore-week-caption { display:block; white-space:nowrap; margin-inline-end:auto; }
+    @container (max-width:450px) { [data-widget] & .shore-week-caption { display:none; } }
     & > hr { border-top-color: ${(p) => hairline(p.theme)}; }
 `;
 
@@ -40,6 +43,11 @@ export const DateLine = styled(C.DateLine)`
 
 /** 앞·뒤 — 긴 화살 대신 28px 글씨 단추 (꺾쇠는 바다의 Arrow 가 그린다 — 80px 자리를 받아도 이 칸에 맞게 줄어든다) */
 export const ArrowWrapper = styled(C.ArrowWrapper)`
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
     width: 28px;
     height: 28px;
     justify-content: center;
@@ -72,6 +80,7 @@ export const Header = styled(C.Header)`
     gap: ${GAP}px;
     margin-bottom: 2px;
     &::before, &::after { display: none; }
+    [data-widget] &&{gap:0}
 `;
 
 /** 요일 — 작은 고정폭 대문자. 일요일은 산호, 오늘은 청록 꼬리표 */
@@ -110,12 +119,14 @@ export const DayNameBox = styled(C.DayNameBox)`
         && .day-name { color:${p.theme.colors.primary}; font-weight:750; text-decoration:underline; text-decoration-thickness:1.5px; text-underline-offset:6px; text-decoration-skip-ink:none; }
         &&:first-child .day-name { color:${p.theme.colors.primary}; }
     `}
+    .shore-week-date{display:none} [data-widget] && .day-name{display:flex;align-items:baseline;gap:5px;font-size:.65rem} [data-widget] & .shore-week-date{display:inline;font:italic 1.38rem/1 Georgia,serif} @container(max-width:380px){[data-widget] && .day-name{flex-direction:column;align-items:center;gap:1px}}
 `;
 
 export const BarContainer = styled(C.BarContainer)`
     border: none;
     gap: ${GAP}px;
     &::before, &::after { display: none; }
+    [data-widget] &&{gap:0}
 `;
 
 /** 날 한 칸 — 바탕은 투명하게 이어지고 오늘만 아래에 청록 선을 남긴다. */
@@ -131,6 +142,7 @@ export const DaySlot = styled(C.DaySlot)`
     &:last-child { border-right: none; }
     &:hover { background-color: ${(p) => (dark(p) ? "rgba(255, 255, 255, 0.06)" : "rgba(255, 255, 255, 0.85)")}; }
     &:hover .add-btn { opacity: 1; }
+    [data-widget] &&{border:0;padding-inline:0}
 `;
 
 /** + — 작은 옅은 칸 */
@@ -180,6 +192,23 @@ export const TodoBarItem = styled(C.TodoBarItem)`
     ${(p) => p.$isDone && css`
         .todo-title { text-decoration: line-through; opacity: 1; color:${p.theme.colors.textSecondary}; }
     `}
+    [data-widget] && {
+        border-radius:${p=>`${p.$isStart ? "10px" : "0"} ${p.$isEnd ? "10px" : "0"} ${p.$isEnd ? "10px" : "0"} ${p.$isStart ? "10px" : "0"}`};
+        background: ${p=>p.theme.mode==="dark"?"rgba(36,82,80,.77)":"rgba(238,251,235,.65)"};
+        box-shadow:inset 0 1px 0 #f4ffe980,inset 0 -1px 0 #27656342;
+        color:${p=>p.theme.mode==="dark"?"#f0fff5":"#153c40"};
+        &::before{display:none}
+    }
+    html[data-presentation='mobile-app'] && {
+        background: var(--lagoon-bar);
+        color: var(--lagoon-bar-ink);
+        box-shadow: var(--lagoon-bar-edge);
+        border-radius: ${p => `${p.$isStart ? 10 : 0}px ${p.$isEnd ? 10 : 0}px ${p.$isEnd ? 10 : 0}px ${p.$isStart ? 10 : 0}px`};
+        &::before { display:none; }
+        .todo-title { color:inherit; }
+    }
+
+    [data-widget] &&{margin-left:${p=>p.$isStart?"2px":"0"};margin-right:${p=>p.$isEnd?"2px":"0"}}
 `;
 
 /** 빈 층 — 막대와 같은 키 */

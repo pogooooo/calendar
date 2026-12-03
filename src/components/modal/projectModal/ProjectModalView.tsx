@@ -52,7 +52,7 @@ export default function ProjectModalView({
     return (
         <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="450px" ariaLabel={data.title || f.projectName} ornamented>
             <S.FormWrapper onSubmit={onSave} aria-busy={pending}>
-                <S.Header>
+                <S.Header data-lagoon-heading="editor">
                     <S.TitleInput
                         aria-label={f.projectName}
                         data-autofocus
@@ -63,7 +63,7 @@ export default function ProjectModalView({
                         required
                         autoFocus
                     />
-                    <S.CloseButton type="button" onClick={onClose} disabled={pending} aria-label={t.interaction.dismiss}>
+                    <S.CloseButton type="button" data-lagoon-action="default" onClick={onClose} disabled={pending} aria-label={t.interaction.dismiss}>
                         <X size={22} />
                     </S.CloseButton>
                 </S.Header>

@@ -7,6 +7,7 @@ import useTodoStore from "@/store/useTodoStore";
 import useCategoryStore from "@/store/useCategoryStore";
 import { wallNow } from "@/lib/dateKey";
 import type { WidgetKind } from "@/lib/widgetKinds";
+import { ShorePanel, ShoreHeading } from "./ocean/OceanWidgetPanels.styles";
 import { usePickTheme } from "@/styles/themed";
 import { useWidgetMeta } from "@/hooks/useWidgetMeta";
 import { BookBody, BookHeading, WidgetBook } from "./maple/MapleWidgetPanels.styles";
@@ -32,6 +33,7 @@ export function WidgetCalendar({ kind }: { kind: "monthly" | "weekly" }) {
 
 export default function WidgetContent({ kind }: { kind: WidgetKind }) {
     const book = usePickTheme({ celestial: false, maple: true, ocean: false, gem: false });
+    const shore = usePickTheme({ celestial: false, maple: false, ocean: true, gem: false });
     const meta = useWidgetMeta();
     if (kind === "monthly" || kind === "weekly") return <WidgetCalendar kind={kind} />;
     const Panel = PANELS[kind];
@@ -39,6 +41,7 @@ export default function WidgetContent({ kind }: { kind: WidgetKind }) {
         <BookHeading>{meta[kind].label}</BookHeading>
         <BookBody><Panel /></BookBody>
     </WidgetBook>;
+    if (shore) return <ShorePanel><ShoreHeading>{meta[kind].label}</ShoreHeading><Panel /></ShorePanel>;
     return <PanelWrap><Panel /></PanelWrap>;
 }
 

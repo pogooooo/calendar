@@ -14,6 +14,8 @@
 import { css, keyframes, type DefaultTheme } from "styled-components";
 import { withAlpha } from "@/styles/color";
 import { EASE_IN, gentleSwap, widgetSwap, type Ease, type MotionSet } from "@/styles/motion";
+import { EASE, hairline } from "./filmTokens";
+import { bubbleFilm, bubbleFilmDepth } from "./bubbleFilm";
 import { causticNet } from "./shoreArt";
 
 const dark = (t: DefaultTheme) => t.mode === "dark";
@@ -50,7 +52,7 @@ export const surfaceIn = keyframes`
     from { opacity: 0; transform: translateY(8px); }
     to   { opacity: 1; transform: translateY(0); }
 `;
-export const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+export { EASE, hairline } from "./filmTokens";
 
 /** 움직임을 끈 사람·위젯 창(투명 창이라 끝없는 움직임이 깜빡임이 된다)에서는 멈춘다 */
 export const calm = css`
@@ -113,8 +115,7 @@ export const tideMotion: MotionSet = {
 /** 글자색에 투명도를 입힌 것 — 선·옅은 칠에 */
 export const ink = (t: DefaultTheme, a: number) => withAlpha(t.colors.text, a);
 /** 머리카락 선 색. strong 은 조작부 테두리처럼 조금 더 보여야 할 때 */
-export const hairline = (t: DefaultTheme, strong = false) =>
-    dark(t) ? `rgba(255, 255, 255, ${strong ? 0.12 : 0.07})` : `rgba(24, 51, 47, ${strong ? 0.24 : 0.15})`;
+
 
 /** 키보드로 왔을 때만 보이는 고리 */
 export const focusRing = css`
@@ -187,6 +188,13 @@ export const surface = (kind: "panel" | "card" | "float" = "panel") => css`
         box-shadow: inset 0 1px 0 rgba(247, 253, 250, 0.5), 0 16px 40px -28px rgba(15, 73, 90, 0.4);
         backdrop-filter: ${kind === "card" ? "none" : "blur(28px) saturate(110%)"};
         -webkit-backdrop-filter: ${kind === "card" ? "none" : "blur(28px) saturate(110%)"};
+    `}
+    ${kind === "panel" && css`
+        html[data-presentation="mobile-app"][data-mobile-appearance="rich"] & {
+            background-color: ${p => dark(p.theme) ? "rgba(10,32,39,.63)" : "rgba(237,249,244,.66)"};
+            backdrop-filter: blur(1.5px);
+            -webkit-backdrop-filter: blur(1.5px);
+        }
     `}
 `;
 /** 예전 이름들 */
@@ -328,6 +336,8 @@ export const seaButton = (variant: "default" | "primary" | "danger" | "ghost" = 
     &:active:not(:disabled) { transform: translateY(0.5px) scale(0.985); }
     &:disabled { opacity: 0.45; cursor: default; }
     ${focusRing}
+    ${variant !== "danger" && bubbleFilm(variant === "primary")}
+    ${variant === "primary" && bubbleFilmDepth}
 `;
 
 /** 입력칸 — 초점이 와도 유리 바탕을 유지한다. */
@@ -381,6 +391,8 @@ export const seaChip = (active: boolean, color?: string) => css`
     background-color: ${(p) => (active ? withAlpha(color ?? p.theme.colors.primary, 0.1) : "transparent")};
     color: ${(p) => (active ? p.theme.colors.text : p.theme.colors.textSecondary)};
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    ${bubbleFilm(active)}
+    ${active && bubbleFilmDepth}
 `;
 
 /** 둥근 고리 표식 — 끝없이 번지지 않고 가만히 있다 */

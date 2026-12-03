@@ -83,6 +83,7 @@ function useDayShift() {
         isToday: key === todayKey,
         date: labelDate(key),
         key,
+        select: (dateKey: string) => setSelected(dateKey === todayKey ? null : dateKey),
         shift: (delta: number) => setSelected(previous => {
             const next = addDaysToKey(previous ?? todayKey, delta);
             return next === todayKey ? null : next;
@@ -92,11 +93,12 @@ function useDayShift() {
 }
 
 function useMinuteTick(ms = 30000) {
-    const [, force] = React.useReducer((n: number) => n + 1, 0);
+    const [now, setNow] = React.useState(() => Date.now());
     React.useEffect(() => {
-        const id = window.setInterval(force, ms);
+        const id = window.setInterval(() => setNow(Date.now()), ms);
         return () => window.clearInterval(id);
     }, [ms]);
+    return now;
 }
 
 /**
@@ -191,7 +193,6 @@ export function TodayPanel() {
         if (message) { setError(message); setDraft(cur => cur || v); }
     };
     const todayEnter = useEnterSubmit((value) => void submit(value));
-
     const entry = (
         <S.QuickRow>
             <S.QuickInput
@@ -214,7 +215,7 @@ export function TodayPanel() {
                     <ChevronLeft size={13} strokeWidth={1.6} aria-hidden="true" />
                 </S.NavBtn>
                 <button type="button" className="label" onClick={day.reset} title={day.isToday ? dateLabel : tr.home.today} disabled={day.isToday}>
-                    <span aria-live="polite" aria-atomic="true"><time dateTime={key}>{day.isToday && !book ? tr.home.today : dateLabel}</time></span>
+                    <span aria-live="polite" aria-atomic="true"><time dateTime={key}>{day.isToday && !book && S !== OceanS ? tr.home.today : dateLabel}</time></span>
                 </button>
                 <S.NavBtn type="button" onClick={() => day.shift(1)} aria-label={tr.calendar.nextDay} title={tr.calendar.nextDay}>
                     <ChevronRight size={13} strokeWidth={1.6} aria-hidden="true" />
@@ -222,7 +223,7 @@ export function TodayPanel() {
             </S.DayNav>
             <S.TodayBody ref={bodyRef}>
                 {/* 넣는 동안 잠그지 않는다 — 잠그면 초점이 빠져, 하나 넣을 때마다 입력칸을 다시 눌러야 했다 */}
-                {!book && entry}
+                {!book && S !== OceanS && entry}
                 {error && <S.More role="alert">{error}</S.More>}
                 <S.Fit ref={listRef}>
                     {/* 날짜는 위의 줄이 말한다 — 여기서 또 "오늘" 이라고 하면 같은 말이 두 번이다 */}
@@ -239,7 +240,7 @@ export function TodayPanel() {
                                     </S.Box>
                                     <S.Mark $c={color(t.categoryId)} />
                                     <S.Name $done={done}>{t.title}</S.Name>
-                                    {book && clock && <S.Meta>{String(clock.hour).padStart(2, "0")}:{String(clock.minute).padStart(2, "0")}</S.Meta>}
+                                    {(book || S === OceanS) && clock && <S.Meta>{String(clock.hour).padStart(2, "0")}:{String(clock.minute).padStart(2, "0")}</S.Meta>}
                                 </S.Row>
                             );
                         })}
@@ -264,7 +265,8 @@ export function TodayPanel() {
                         </>
                     )}
                 </S.Fit>
-                {book && entry}
+                {(book || S === OceanS) && entry}
+                {S === OceanS && today.length > 0 && <OceanS.Summary>{tr.home.doneRatio(today.filter(doneOn).length, today.length)}</OceanS.Summary>}
                 {book && today.length > 0 && <MapleS.Summary>{tr.home.doneRatio(today.filter(doneOn).length, today.length)}</MapleS.Summary>}
             </S.TodayBody>
         </S.TodayColumn>
@@ -276,9 +278,7 @@ export function NowNextPanel() {
     const { todos } = useTodoStore();
     const { categories } = useCategoryStore();
     const tr = useT();
-    useMinuteTick();
-
-    const now = Date.now();
+    const now = useMinuteTick();
     const timed = expandTodos(todos, new Date(now), new Date(now + 7 * 86400000))
         .filter(t => t.startAt && t.endAt && !t.isAllDay && !doneOn(t));
 
@@ -316,6 +316,7 @@ export function NowNextPanel() {
                 <S.SectionHead>{tr.widget.now}</S.SectionHead>
                 {current ? (
                     <>
+                        {S === OceanS && <S.NowMeta data-start-time>{hhmm(current.startAt!)}</S.NowMeta>}
                         <S.NowTitle><S.Mark $c={color(current.categoryId)} />{current.title}</S.NowTitle>
                         <S.NowMeta>{`${hhmm(current.startAt!)} – ${hhmm(current.endAt!)} · ${untilText(new Date(current.endAt!).getTime() - now)}`}</S.NowMeta>
                         <S.Bar><S.Fill $pct={pct} /></S.Bar>
@@ -331,6 +332,7 @@ export function NowNextPanel() {
                 <S.SectionHead>{tr.widget.next}</S.SectionHead>
                 {upcoming ? (
                     <>
+                        {S === OceanS && <S.NowMeta data-start-time>{hhmm(upcoming.startAt!)}</S.NowMeta>}
                         <S.NowTitle><S.Mark $c={color(upcoming.categoryId)} />{upcoming.title}</S.NowTitle>
                         <S.NowMeta>{`${hhmm(upcoming.startAt!)} · ${untilText(new Date(upcoming.startAt!).getTime() - now)}`}</S.NowMeta>
                     </>
@@ -349,9 +351,7 @@ export function DuePanel() {
     const { categories } = useCategoryStore();
     const authFetch = useAuthFetch();
     const tr = useT();
-    useMinuteTick(60000);
-
-    const now = Date.now();
+    const now = useMinuteTick(60000);
     const list = expandTodos(todos, new Date(now), new Date(now + 2 * 86400000))
         .filter(t => {
             if (!t.endAt) return false;
@@ -371,7 +371,7 @@ export function DuePanel() {
 
     return (
         <S.Pad data-panel="due">
-            {!book && <S.SectionHead>{tr.widget.dueSoon}</S.SectionHead>}
+            {!book && S !== OceanS && <S.SectionHead>{tr.widget.dueSoon}</S.SectionHead>}
             {list.length === 0
                 ? <S.Thin>{tr.widget.noDue}</S.Thin>
                 : list.map(t => {
@@ -410,12 +410,12 @@ export function AnniversaryPanel() {
 
     return (
         <S.Pad>
-            {!book && <S.SectionHead>{tr.sidebar.anniversary}</S.SectionHead>}
+            {!book && S !== OceanS && <S.SectionHead>{tr.sidebar.anniversary}</S.SectionHead>}
             {list.length === 0
                 ? <S.Thin>{tr.home.noAnniversaries}</S.Thin>
                 : list.map((a, index) => (
-                    <S.Row key={a.id} data-next-anniversary={book && index === 0 ? "" : undefined}>
-                        {(!book || index !== 0) && <S.Star>✦</S.Star>}
+                    <S.Row key={a.id} data-next-anniversary={(book || S === OceanS) && index === 0 ? "" : undefined}>
+                        {((!book && S !== OceanS) || index !== 0) && <S.Star>✦</S.Star>}
                         <S.Name $done={false}>{a.title}</S.Name>
                         <S.Meta data-dday className={a.dday === 0 ? "hot" : ""}>{a.dday === 0 ? "D-DAY" : `D-${a.dday}`}</S.Meta>
                     </S.Row>
@@ -448,7 +448,7 @@ export function ProjectsPanel() {
 
     return (
         <S.Pad>
-            {!book && <S.SectionHead>{tr.home.project}</S.SectionHead>}
+            {!book && S !== OceanS && <S.SectionHead>{tr.home.project}</S.SectionHead>}
             {list.length === 0
                 ? <S.Thin>{tr.home.noProjects}</S.Thin>
                 : list.map(p => {
@@ -462,7 +462,7 @@ export function ProjectsPanel() {
                                 <S.Meta>{`${done}/${tasks.length}`}</S.Meta>
                             </S.ProjTop>
                             <S.Bar><S.Fill $pct={pct} /></S.Bar>
-                            {book && p.endAt && <S.Meta>{localDateKey(p.endAt).slice(5).replace("-", "/")}</S.Meta>}
+                            {(book || S === OceanS) && p.endAt && <S.Meta>{localDateKey(p.endAt).slice(5).replace("-", "/")}</S.Meta>}
                         </S.ProjRow>
                     );
                 })}
@@ -567,23 +567,24 @@ export function ChallengePanel() {
         return <S.Pad ref={ref}><S.SectionHead>{tr.home.challenge}</S.SectionHead><S.Thin>{tr.home.noChallenges}</S.Thin></S.Pad>;
     }
 
-    if (book) {
+    if (book || S === OceanS) {
+        const Frames = book ? MapleS : OceanS;
         const recent = Array.from({ length: 7 }, (_, index) => addDaysToKey(key, index - 6));
         return <S.Pad ref={ref}>
             {active.map(challenge => {
                 const completionKeys = new Set((challenge.completions ?? []).map(item => utcDayKey(item.targetDate)));
-                return <MapleS.Record key={challenge.id}>
+                return <Frames.Record key={challenge.id}>
                     <header><S.Name $done={false}>{challenge.title}</S.Name>
                         <S.Meta>{completionKeys.size}{challenge.targetCount ? "/" + challenge.targetCount : ""}</S.Meta>
                     </header>
-                    <MapleS.SevenDays>{recent.map(dayKey => {
+                    <Frames.SevenDays>{recent.map(dayKey => {
                         const on = completionKeys.has(dayKey);
                         const canRecord = on || slotIndexOn(challenge, dayKey) !== null;
-                        return <MapleS.Stamp type="button" key={dayKey} $on={on} $today={dayKey === key} disabled={!canRecord}
+                        return <Frames.Stamp type="button" key={dayKey} $on={on} $today={dayKey === key} disabled={!canRecord}
                             aria-label={challenge.title + " " + tr.challenge.recordAction(dayKey, on)} aria-pressed={on}
-                            onClick={() => toggle(challenge.id, dayKey)}><i aria-hidden="true" /></MapleS.Stamp>;
-                    })}</MapleS.SevenDays>
-                </MapleS.Record>;
+                            onClick={() => toggle(challenge.id, dayKey)}><i aria-hidden="true" />{!book && <small aria-hidden="true">{tr.calendar.days[new Date(dayKey + "T12:00:00Z").getUTCDay()]}</small>}</Frames.Stamp>;
+                    })}</Frames.SevenDays>
+                </Frames.Record>;
             })}
         </S.Pad>;
     }
@@ -637,39 +638,66 @@ export function MemoPanel() {
     const authFetch = useAuthFetch();
     const tr = useT();
     const [draft, setDraft] = React.useState("");
-    const [loaded, setLoaded] = React.useState(false);
+    const [loadedKey, setLoadedKey] = React.useState<string | null>(null);
     const draftRef = React.useRef(draft);
-    draftRef.current = draft;
     const dirty = React.useRef(false);
-    const key = useCurrentDayKey();
+    const day = useDayShift();
+    // A draft opened just before midnight belongs to the day on which editing started.
+    const [editingKey, setEditingKey] = React.useState<string | null>(null);
+    const key = editingKey ?? day.key;
+    const displayedDate = labelDate(key);
+    const loaded = loadedKey === key;
+    const saving = React.useRef<Promise<boolean> | null>(null);
+    const switching = React.useRef(false);
+    const [previewNotes, setPreviewNotes] = React.useState<Record<string,string>>({});
+    const currentKey = React.useRef(key);
+    React.useLayoutEffect(() => { currentKey.current = key; }, [key]);
 
     React.useEffect(() => {
         if (preview) return;
-        setLoaded(false);
-        dirty.current = false;
         let active = true;
-        fetchDailyData(authFetch, zonedDayStart(key, activeTimeZone())!).then(() => {
-            if (active) setLoaded(useDailyStore.getState().memoDate === key && !useDailyStore.getState().error);
-        });
-        return () => { active = false; };
+        const sync = () => {
+            const state = useDailyStore.getState();
+            // Keep the last good draft on a failed refresh. A later successful read unlocks the editor.
+            if (!active || state.isLoading || state.error || state.memoDate !== key) return;
+            setLoadedKey(key);
+            if (!dirty.current) {
+                draftRef.current = state.memo ?? "";
+                setDraft(draftRef.current);
+            }
+        };
+        const unsubscribe = useDailyStore.subscribe(sync);
+        void fetchDailyData(authFetch, zonedDayStart(key, activeTimeZone())!).then(sync);
+        return () => { active = false; unsubscribe(); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key]);
+    }, [key, preview]);
 
-    // 첫 읽기가 실패해도(부팅 때 망이 늦게 올라오면) 나중의 다시 읽기가 성공하면 그때 연다 — 예전엔 창을 다시 열 때까지 잠겨 있었다
-    React.useEffect(() => {
-        if (memoDate === key && !error) setLoaded(true);
-    }, [memoDate, key, error]);
-
-    // 다시 읽기가 실패하면 스토어의 memo 는 "" 가 된다 — 그걸 받아 쓰면 메모가 빈 칸으로 보이고, 고치면 서버 메모를 덮는다
-    React.useEffect(() => {
-        if (loaded && memoDate === key && !error && !dirty.current) setDraft(memo ?? "");
-    }, [loaded, memo, memoDate, key, error]);
-
-    const save = async () => {
-        if (!loaded || !dirty.current) return;
+    const save = async (): Promise<boolean> => {
+        if (preview) return true;
+        if (saving.current && !await saving.current) return false;
+        if (!dirty.current) return true;
+        if (!loaded || memoDate !== key) return false;
         const savedDraft = draftRef.current;
-        const message = await updateDailyMemo(authFetch, zonedDayStart(key, activeTimeZone())!, savedDraft);
-        if (!message && draftRef.current === savedDraft) dirty.current = false;
+        const pending = updateDailyMemo(authFetch, zonedDayStart(key, activeTimeZone())!, savedDraft)
+            .then(message => {
+                if (!message && currentKey.current === key && draftRef.current === savedDraft) {
+                    dirty.current = false;
+                    setEditingKey(null);
+                }
+                return !message;
+            });
+        saving.current = pending;
+        try { return await pending; }
+        finally { if (saving.current === pending) saving.current = null; }
+    };
+    const changeDay = async (delta: number) => {
+        if (switching.current) return;
+        switching.current = true;
+        try {
+            if (!await save() || dirty.current) return;
+            if (!preview) { setLoadedKey(null); draftRef.current = ""; setDraft(""); }
+            if (delta) day.select(addDaysToKey(key, delta)); else day.reset();
+        } finally { switching.current = false; }
     };
 
     // 치다가 잠깐 멈추면 저장한다. blur 에만 기대면 설정에서 위젯을 끄거나 앱이 꺼질 때(마지막 위젯을 닫으면 곧바로 끝난다)
@@ -683,12 +711,26 @@ export function MemoPanel() {
 
     return (
         <S.MemoColumn>
+        {S === OceanS && <S.DayNav>
+            <S.NavBtn type="button" onClick={() => void changeDay(-1)} aria-label={tr.calendar.prevDay}><ChevronLeft size={13}/></S.NavBtn>
+            <button type="button" className="label" disabled={day.isToday && key === day.key} onClick={() => void changeDay(0)}>
+                <time dateTime={key}>{tr.calendar.dayLabelShort(displayedDate.getMonth()+1, displayedDate.getDate())}</time>
+            </button>
+            <S.NavBtn type="button" onClick={() => void changeDay(1)} aria-label={tr.calendar.nextDay}><ChevronRight size={13}/></S.NavBtn>
+        </S.DayNav>}
         <S.MemoArea
-            value={preview ? (memoDate === key ? memo : "") : draft}
+            value={preview ? (previewNotes[key] ?? (memoDate === key ? memo : "")) : (loaded ? draft : "")}
             aria-label={tr.calendar.memoPlaceholder}
             disabled={!preview && !loaded}
             placeholder={tr.calendar.memoPlaceholder}
-            onChange={(e) => { dirty.current = true; setDraft(e.target.value); }}
+            onChange={(e) => {
+                const text=e.target.value;
+                if (preview) { setPreviewNotes(notes=>({...notes,[key]:text})); return; }
+                setEditingKey(key);
+                dirty.current = true;
+                draftRef.current = text;
+                setDraft(text);
+            }}
             onBlur={() => { void save(); }}
         />
         {/* 화면 언어로 — 예전엔 읽기가 끊기면 'Failed to fetch' 가 날것으로, 영어 화면에도 한국어 저장 실패 문구가 떴다 */}
@@ -717,7 +759,6 @@ export function QuickTaskPanel() {
     }, [key]);
 
     const tasks = preview && memoDate !== key ? [] : savedTasks;
-    const quickEnter = useEnterSubmit((value) => void submit(value));
 
     const submit = async (value: string = text) => {
         const v = value.trim();
@@ -733,6 +774,7 @@ export function QuickTaskPanel() {
         if (message) { setError(message); setText(cur => cur || v); }
     };
 
+    const quickEnter = useEnterSubmit((value) => void submit(value));
     const entry = (
         <S.QuickRow>
             <S.QuickInput
@@ -767,6 +809,7 @@ export function QuickTaskPanel() {
                     ))}
             </S.Fit>
             {book && entry}
+            {S === OceanS && tasks.length > 0 && <OceanS.Summary>{tr.home.doneRatio(tasks.filter(task => task.isDone).length, tasks.length)}</OceanS.Summary>}
             {book && tasks.length > 0 && <MapleS.Summary>{tr.home.doneRatio(tasks.filter(task => task.isDone).length, tasks.length)}</MapleS.Summary>}
         </S.Column>
     );

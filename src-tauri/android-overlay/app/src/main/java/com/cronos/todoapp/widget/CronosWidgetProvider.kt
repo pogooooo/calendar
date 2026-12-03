@@ -85,14 +85,17 @@ abstract class CronosWidgetProvider : AppWidgetProvider() {
         val palette = Palette.resolve(snap?.theme, WidgetPrefs.mode(context, id))
         // 옮겨 볼 수 있는 것은 한 때를 보여 주는 위젯만 — "지금·다음" 처럼 시각이 중요한 것은 늘 지금이다.
         // 한 칸의 크기는 화가가 종류에 맞춰 잡는다 (오늘=하루, 주간=한 주, 월간=한 달)
-        val canShift = snap != null && kind in SHIFT_KINDS
-        val steps = if (canShift) WidgetPrefs.offset(context, id, navigationZone(snap)) else 0
+        val steps = if (snap != null && kind in SHIFT_KINDS) WidgetPrefs.offset(context, id, navigationZone(snap)) else 0
         val now = System.currentTimeMillis()
         val painted = WidgetPainter(context, palette, alpha, snap, now = now, steps = steps,
             presentationStyle = WidgetPrefs.style(context, id)).paint(kind, wDp, hDp)
 
+        val canShift = painted.dateNavigation
         val views = RemoteViews(context.packageName, R.layout.widget_canvas)
         views.setImageViewBitmap(R.id.widget_image, painted.bitmap)
+        val extraTop = (painted.topInsetDp * context.resources.displayMetrics.density + .5f).toInt()
+        views.setViewPadding(R.id.ov_rows, 0, extraTop, 0, 0)
+        views.setViewPadding(R.id.ov_month, 0, extraTop, 0, 0)
         views.setContentDescription(R.id.widget_image, context.getString(labelRes()))
         // 일정 위젯은 앱 홈 대신 런처 위의 목록·편집창을 연다.
         val selected = Calendar.getInstance(snap?.timeZone ?: TimeZone.getDefault()).apply {
@@ -108,16 +111,21 @@ abstract class CronosWidgetProvider : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.widget_root, link(context, id, 0, root))
 
         // 날짜 넘김 — 왼쪽은 뒤로, 오른쪽은 앞으로. 옮긴 채로 두어도 날이 바뀌면 오늘로 돌아온다 (WidgetPrefs.offset)
-        views.setViewVisibility(R.id.ov_prev, if (canShift) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.ov_next, if (canShift) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.ov_today, if (canShift) View.VISIBLE else View.GONE)
+        val paired = palette.family == "ocean" && wDp >= 174
+        views.setViewVisibility(R.id.ov_ocean_nav, if (canShift && paired) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.ov_prev, if (canShift && !paired) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.ov_next, if (canShift && !paired) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.ov_today, if (canShift && !paired) View.VISIBLE else View.GONE)
         if (canShift) {
-            views.setOnClickPendingIntent(R.id.ov_prev, shift(context, id, -1))
-            views.setOnClickPendingIntent(R.id.ov_next, shift(context, id, 1))
-            views.setOnClickPendingIntent(R.id.ov_today, shift(context, id, 0))
-            views.setContentDescription(R.id.ov_prev, context.getString(R.string.widget_previous))
-            views.setContentDescription(R.id.ov_next, context.getString(R.string.widget_next))
-            views.setContentDescription(R.id.ov_today, context.getString(R.string.widget_return_today))
+            val prev = if (paired) R.id.ov_ocean_prev else R.id.ov_prev
+            val next = if (paired) R.id.ov_ocean_next else R.id.ov_next
+            val today = if (paired) R.id.ov_ocean_today else R.id.ov_today
+            views.setOnClickPendingIntent(prev, shift(context, id, -1))
+            views.setOnClickPendingIntent(next, shift(context, id, 1))
+            views.setOnClickPendingIntent(today, shift(context, id, 0))
+            views.setContentDescription(prev, context.getString(R.string.widget_previous))
+            views.setContentDescription(next, context.getString(R.string.widget_next))
+            views.setContentDescription(today, context.getString(R.string.widget_return_today))
         }
 
         views.setViewVisibility(R.id.ov_rows, if (painted.overlay == WidgetPainter.Overlay.ROWS) View.VISIBLE else View.GONE)

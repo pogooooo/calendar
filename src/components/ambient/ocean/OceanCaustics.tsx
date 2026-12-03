@@ -18,6 +18,7 @@
 import { useEffect, useRef } from "react";
 import { useTheme } from "styled-components";
 import useThemeMotion from "@/hooks/useThemeMotion";
+import { lagoonControls } from "@/styles/ocean/interactions";
 import { parallax } from "@/lib/parallax";
 import type { HeroDraw } from "./oceanBubbles";
 import { oceanHero, type OceanHeroSpot } from "./oceanHero";
@@ -145,7 +146,7 @@ void main() { gl_FragColor = vec4(texture2D(uWater, vUv).rgb, 1.0); }
 export default function OceanCaustics({ onFail, objects = true }: { onFail?: () => void; objects?: boolean } = {}) {
     const ref = useRef<HTMLCanvasElement>(null);
     const failRef = useRef(onFail);
-    failRef.current = onFail;
+    useEffect(() => { failRef.current = onFail; }, [onFail]);
     const theme = useTheme();
     const motion = useThemeMotion();
     const dark = theme.mode === "dark";
@@ -295,6 +296,8 @@ export default function OceanCaustics({ onFail, objects = true }: { onFail?: () 
                 lastMove = performance.now();
             };
             const onDown = (e: PointerEvent) => {
+                if (document.documentElement.dataset.presentation === "mobile-app" && e.target instanceof Element &&
+                    e.target.closest(lagoonControls + ",input,textarea,[contenteditable='true']")) return;
                 ripple(e.clientX, e.clientY);
                 bubbles.release(e.clientX, e.clientY);
             };

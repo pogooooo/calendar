@@ -4,9 +4,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
@@ -28,8 +30,7 @@ import kotlin.math.sin
  * 그려서 ImageView 에 얹는 수밖에 없다. 누르는 자리는 그림 위에 투명한 칸(widget_canvas.xml)을
  * 겹쳐 두는데, 그 칸의 위치는 여기의 치수(PAD·HDR_H·ROW_H)와 같아야 한다.
  *
- * 짜임(줄·격자·게이지)은 테마 갈래가 달라도 같다. 갈래마다 다른 것(글꼴·표식·바탕·문장)은
- * 붓(WidgetStyle)이 그린다 — Celestial 은 별·달과 금선 두 겹 테, Maple 은 잎과 먹 카드 테·단풍 가지·종이결, Ocean 은 물빛과 빛 그물.
+ * 터치 영역과 데이터는 공통으로 쓰고, 판의 성격에 따라 각 영역의 읽는 순서와 장식을 정한다.
  * 치수는 전부 dp 로 적고 그릴 때 density 를 곱한다.
  */
 class WidgetPainter(
@@ -56,18 +57,26 @@ class WidgetPainter(
         val overlay: Overlay = Overlay.NONE,
         /** 월간: 이 달이 몇 줄인가 (5 또는 6). 겹칸의 여섯째 줄을 숨길지 정한다 */
         val monthRows: Int = 6,
+        val dateNavigation: Boolean = false,
+        val topInsetDp: Int = 0,
     )
     enum class Overlay { NONE, ROWS, WEEK, MONTH }
 
     // 그림의 해상도. 너무 크면 런처에 넘길 때 무겁다 — 2x 면 충분히 또렷하다
     private val density: Float = min(context.resources.displayMetrics.density, 2.0f)
     private val celestial = pal.family == "celestial"
+    private val maple = pal.family == "maple"
+    private val folio = maple || celestial
+    private var showArrows = false
     private val ornate = presentationStyle == "ornate"
     private val style: WidgetStyle = when {
         celestial -> CelestialStyle(context, density, ornate)
+        maple -> MapleStyle(context, density, ornate)
+        pal.family == "ocean" -> OceanStyle(context, density, ornate)
         ornate -> WidgetStyle.of(context, pal.family, density)
         else -> SimpleStyle(context, density, pal.family)
     }
+    private val ocean = style as? OceanStyle
     private val readingAccent = if (celestial) pal.goldText else pal.gold
     /** 제목·머리글 글꼴 — 갈래의 것 */
     private val orbit: Typeface = style.display
@@ -110,6 +119,7 @@ class WidgetPainter(
             "week" -> now + steps * 7L * Snapshot.DAY_MS
             else -> now + steps * Snapshot.DAY_MS
         }
+        showArrows = (kind == "today" || kind == "week" || kind == "month") && (!folio || (wDp >= 145 && hDp >= 64))
         val w = dp(wDp).toInt().coerceAtLeast(1)
         val h = dp(hDp).toInt().coerceAtLeast(1)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -118,7 +128,16 @@ class WidgetPainter(
         style.busy = kind == "month" || kind == "week"
         style.kind = kind
         frame(c, w.toFloat(), h.toFloat())
-        val s = snap ?: run { emptyState(c, w.toFloat(), h.toFloat(), kind); return Painted(bmp) }
+        val s = snap ?: run { emptyState(c, h.toFloat()); return Painted(bmp) }
+        val minContentHeight = when (kind) {
+            "month" -> 135
+            "week" -> 85
+            "today" -> 96
+            "challenge", "project" -> 76
+            "quickadd" -> 0
+            else -> 70
+        }
+        if ((folio || ocean != null) && hDp < minContentHeight) return compact(c, s, kind, w.toFloat(), h.toFloat(), bmp)
         return when (kind) {
             "today" -> today(c, s, w.toFloat(), h.toFloat(), bmp)
             "nownext" -> nowNext(c, s, w.toFloat(), h.toFloat(), bmp)
@@ -141,7 +160,7 @@ class WidgetPainter(
             textSize = dp(sizeDp); this.color = color; typeface = tf; letterSpacing = spacingEm
             if (tabular) fontFeatureSettings = "tnum"
         }
-    private fun title() = text(if (celestial) 12f else 11.5f, if (ornate && !celestial) pal.goldText else pal.ink, orbit, style.titleSpacing)
+    private fun title() = text(if (folio || ocean != null) 13f else 11.5f, if (ornate && !maple && ocean == null) pal.goldText else pal.ink, orbit, style.titleSpacing)
     private fun sub() = text(10f, pal.muted, if (celestial) sans else orbit, style.titleSpacing * 0.7f, tabular = true)
     private fun kicker() = text(9.5f, pal.goldText, orbit, style.titleSpacing * 1.2f)
     private fun body(color: Int = pal.ink) = text(12.5f, color)
@@ -163,8 +182,27 @@ class WidgetPainter(
     /** 진행 실선: 바탕선 + 금빛 채움 + 끝 표식 */
     private fun rail(c: Canvas, x0: Float, x1: Float, y: Float, frac: Float, mark: Boolean = true,
                      active: Int = readingAccent, widthDp: Float = if (celestial) 1.45f else 1.2f) {
-        c.drawLine(x0, y, x1, y, stroke(pal.line, 1f))
         val f = frac.coerceIn(0f, 1f)
+        if (maple && ornate && x1 > x0) {
+            val half = dp(if (style.kind == "monthgauge") 0.65f else 1.55f)
+            c.drawRoundRect(RectF(x0, y - half, x1, y + half), half, half, fill(pal.line))
+            if (f > 0f) {
+                val end = x0 + (x1 - x0) * f
+                val lead = when {
+                    pal.vintage -> 0xFFBB9150.toInt()
+                    pal.dark -> 0xFFD89157.toInt()
+                    else -> 0xFFCC853C.toInt()
+                }
+                val gradient = fill(active).apply {
+                    shader = LinearGradient(x0, y, x1, y, intArrayOf(Palette.withAlpha(lead, android.graphics.Color.alpha(active) / 255f), active),
+                        null, Shader.TileMode.CLAMP)
+                }
+                c.drawRoundRect(RectF(x0, y - half, end, y + half), half, half, gradient)
+                if (mark) bullet(c, end, y, 3.5f, active, true)
+            }
+            return
+        }
+        c.drawLine(x0, y, x1, y, stroke(pal.line, 1f))
         if (f <= 0f) return
         val xe = x0 + (x1 - x0) * f
         c.drawLine(x0, y, xe, y, stroke(active, widthDp))
@@ -180,10 +218,14 @@ class WidgetPainter(
      * 여기서는 그 자리에 보이는 것만 그린다 — 치수는 widget_canvas.xml 과 같아야 한다.
      */
     private fun dayArrows(c: Canvas, w: Float) {
+        if (!showArrows) return
         val cy = dp(PAD_T) + dp(9f)
-        val color = if (steps == 0) Palette.withAlpha(pal.muted, 0.8f) else readingAccent
-        style.dayArrow(c, dp(PAD_X) - dp(2f), cy, ARROW_W.toFloat(), color, false)
-        style.dayArrow(c, w - dp(PAD_X) + dp(2f), cy, ARROW_W.toFloat(), color, true)
+        val color = if (steps == 0 && !folio) Palette.withAlpha(pal.muted, 0.8f) else readingAccent
+        val paired = ocean != null && w >= dp(174f)
+        val previousX = if (paired) w - dp(66f) else dp(PAD_X) - dp(2f)
+        val nextX = if (paired) w - dp(22f) else w - dp(PAD_X) + dp(2f)
+        style.dayArrow(c, previousX, cy, ARROW_W.toFloat(), color, false)
+        style.dayArrow(c, nextX, cy, ARROW_W.toFloat(), color, true)
     }
 
     /**
@@ -193,26 +235,31 @@ class WidgetPainter(
     private fun header(c: Canvas, w: Float, titleText: String, subText: String? = null, subAccent: String? = null, divider: Boolean = true, inset: Float = 0f): Float {
         val top = dp(PAD_T)
         val cy = top + dp(9f)
-        val x0 = dp(PAD_X) + inset
+
+        val edge = if (!folio || showArrows) inset else 0f
+        val paired = ocean != null && showArrows && w >= dp(174f)
+        val leftInset = if (paired) 0f else edge
+        val rightInset = if (paired) dp(78f) else edge
+        val x0 = dp(PAD_X) + leftInset
         val tp = title()
-        val titleShown = ellipsize(titleText, tp, w - dp(2 * PAD_X) - inset * 2f)
+        val titleShown = ellipsize(titleText, tp, w - dp(2 * PAD_X) - leftInset - rightInset)
         c.drawText(titleShown, x0, baseline(tp, cy), tp)
-        if (subText != null) {
+        if (subText != null || ((folio || ocean != null) && subAccent != null)) {
             // 좁은 위젯에서는 제목과 겹치지 않게 — 날짜를 버리고 숫자만, 그것도 안 들어가면 아무것도
             val sp = sub()
             val ap = sub().apply { color = pal.goldText }
-            val avail = w - dp(2 * PAD_X) - inset * 2f - tp.measureText(titleShown) - dp(8f)
+            val avail = w - dp(2 * PAD_X) - leftInset - rightInset - tp.measureText(titleShown) - dp(8f)
             val accentW = if (subAccent != null) ap.measureText(subAccent) else 0f
-            val showText = sp.measureText(subText) + accentW <= avail
+            val showText = subText != null && sp.measureText(subText) + accentW <= avail
             val showAccent = subAccent != null && accentW <= avail
-            var right = w - dp(PAD_X) - inset
+            var right = w - dp(PAD_X) - rightInset
             if (showAccent) {
                 drawRight(c, subAccent!!, right, baseline(ap, cy), ap)
                 right -= accentW
             }
-            if (showText) drawRight(c, subText, right, baseline(sp, cy), sp)
+            if (showText) drawRight(c, subText.orEmpty(), right, baseline(sp, cy), sp)
         }
-        if (divider) {
+        if (divider && ocean == null) {
             val y = top + dp(HDR_H) - dp(4f)
             c.drawLine(dp(PAD_X), y, w - dp(PAD_X), y, stroke(pal.line, 1f))
             if (celestial) c.drawLine(dp(PAD_X), y, dp(PAD_X + 13), y, stroke(Palette.withAlpha(readingAccent, 0.65f), 1f))
@@ -220,12 +267,84 @@ class WidgetPainter(
         return top + dp(HDR_H)
     }
 
-    private fun emptyState(c: Canvas, w: Float, h: Float, kind: String) {
+    private fun emptyState(c: Canvas, h: Float) {
         val tp = title()
         c.drawText("CRONOS", dp(PAD_X), baseline(tp, dp(PAD_T) + dp(9f)), tp)
         val bp = body(pal.muted)
         c.drawText("—", dp(PAD_X), baseline(bp, h / 2f), bp)
     }
+
+    private fun compact(c: Canvas, s: Snapshot, kind: String, w: Float, h: Float, bmp: Bitmap): Painted {
+        val date = Snapshot.dayKey(periodDate(kind), s.timeZone)
+        val tasks = s.todos.filter { it.spans(date) }
+        val urgent = tasks.firstOrNull { !it.doneOn(date) } ?: tasks.firstOrNull()
+        val label = when (kind) {
+            "today" -> if (steps == 0) s.label("today") else s.formatDate(shifted, zone = s.timeZone)
+            "week" -> s.label("thisWeek")
+            "nownext" -> s.label("now") + " · " + s.label("next")
+            "dayprogress" -> s.label("dayProgress")
+            "month", "monthgauge" -> s.formatDate(periodDate(kind), "monthFmt", "MMM")
+            else -> s.label(kind)
+        }
+        val detail = when (kind) {
+            "today" -> urgent?.title ?: s.label("noDayTodos")
+            "nownext" -> s.todos.filter { !it.allDay && it.end > now && !it.doneOn(s.todayKey(max(now, it.start))) }
+                .minByOrNull { it.start }?.title ?: s.label("nothingNext")
+            "week", "month", "monthgauge" -> s.formatDate(periodDate(kind))
+            "memo" -> s.memo.takeIf { s.date == s.todayKey(now) && it.isNotBlank() }?.lineSequence()?.firstOrNull() ?: s.label("noMemo")
+            "challenge" -> s.challenges.firstOrNull()?.title ?: s.label("noChallenges")
+            "project" -> s.projects.firstOrNull()?.title ?: s.label("noProjects")
+            "anniversary" -> s.anniversaries.minByOrNull { it.daysUntilNext(now) }?.title ?: s.label("noAnniversaries")
+            "dayprogress" -> "${tasks.count { it.doneOn(date) }} / ${tasks.size}"
+            else -> ""
+        }
+        val tp = title()
+        val bp = text(11f, pal.muted)
+        val left = dp(PAD_X)
+        val width = w - 2 * left
+        if (ocean != null && showArrows && w < dp(174f) && h < dp(58f)) {
+            val inset = dp(PAD_X) + dp(ARROW_INSET)
+            val compactText = ellipsize(if (kind == "today") detail else label, tp, w - 2 * inset)
+            drawCenter(c, compactText, w / 2f, baseline(tp, dp(PAD_T + 9)), tp)
+            dayArrows(c, w)
+        } else if (showArrows) {
+            header(c, w, label, inset = dp(ARROW_INSET))
+            dayArrows(c, w)
+            if (h >= dp(58f)) c.drawText(ellipsize(detail, bp, width), left, baseline(bp, dp(50f)), bp)
+        } else {
+            c.drawText(ellipsize(label, tp, width), left, baseline(tp, h / 2f - dp(7f)), tp)
+            c.drawText(ellipsize(detail, bp, width), left, baseline(bp, h / 2f + dp(8f)), bp)
+        }
+        return Painted(bmp, dateNavigation = showArrows)
+    }
+
+    private fun periodDate(kind: String): Long = if (kind == "month") Calendar.getInstance().apply {
+        timeInMillis = now
+        add(Calendar.MONTH, steps)
+    }.timeInMillis else shifted
+
+    // Ocean's date plate grows only when there is space for the title and a full touch row.
+    private fun oceanDate(c: Canvas, s: Snapshot, at: Long, w: Float, y: Float, monthOnly: Boolean): Int {
+        val calendar = Calendar.getInstance(s.timeZone).apply { timeInMillis = at }
+        val month = calendar.getDisplayName(Calendar.MONTH, Calendar.LONG, java.util.Locale.ENGLISH).orEmpty()
+        val caption = if (monthOnly) calendar.get(Calendar.YEAR).toString()
+            else calendar.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.LONG, s.locale).orEmpty()
+        val px = dp(PAD_X)
+        val hero = text(24f, pal.ink, style.numeral)
+        val dayPaint = text(20f, pal.ink, sansMedium, tabular = true)
+        val day = if (monthOnly) "" else calendar.get(Calendar.DAY_OF_MONTH).toString()
+        val stamp = ellipsize(month, hero, w - 2 * px - dayPaint.measureText(day) - dp(6f))
+        val lineY = y + dp(12f)
+        c.drawText(stamp, px, baseline(hero, lineY), hero)
+        val dayX = px + hero.measureText(stamp) + dp(5f)
+        c.drawText(day, dayX, baseline(dayPaint, lineY), dayPaint)
+        val edge = dayX + dayPaint.measureText(day) + dp(4f)
+        val small = sub()
+        c.drawText(ellipsize(caption, small, w - px - edge), edge, baseline(small, lineY + dp(3f)), small)
+        return 28
+    }
+
+    private fun completionLabel(s: Snapshot) = if (s.locale.language == "ko") "완료" else "done"
 
     private fun maxRows(h: Float, footDp: Int): Int =
         floor(((h - dp(PAD_T) - dp(HDR_H) - dp(footDp) - dp(PAD_B)) / dp(ROW_H)).toDouble()).toInt().coerceIn(0, MAX_ROWS)
@@ -251,10 +370,14 @@ class WidgetPainter(
         val titleText = if (steps == 0) s.label("today") else dateText
         // 옮겨 본 날이면 제목이 이미 날짜다 — 오른쪽에 또 적지 않는다
         val dateSub = if (steps == 0) "$dateText  " else null
-        val y0 = header(c, w, titleText, dateSub, if (total > 0) "$done/$total" else null, inset = dp(ARROW_INSET))
+        val largeDate = ocean != null && h >= dp(146f) && w >= dp(174f)
+        var y0 = header(c, w, if (largeDate && steps != 0) s.label("events") else titleText,
+            if (largeDate) null else dateSub, if (!largeDate && total > 0) "$done/$total" else null, inset = dp(ARROW_INSET))
+        val inset = if (largeDate) oceanDate(c, s, shifted, w, y0 - dp(4f), false) else 0
+        y0 += dp(inset)
         dayArrows(c, w)
 
-        val n = min(rows.size, maxRows(h, 20))
+        val n = min(rows.size, maxRows(h, 20 + inset))
         val links = ArrayList<String?>()
         if (rows.isEmpty()) {
             val bp = body(pal.muted)
@@ -265,9 +388,16 @@ class WidgetPainter(
             val t = rows[i]
             val completed = t.doneOn(key)
             val cy = y0 + dp(ROW_H) * i + dp(ROW_H) / 2f
-            bullet(c, dp(PAD_X) + dp(4f), cy, 3.5f, t.color, completed)
+            oceanRow(c, w, cy - dp(ROW_H) / 2f)
+            if (maple) ledgerRule(c, dp(PAD_X), w - dp(PAD_X), cy + dp(12f))
+            if (ocean != null) ocean.taskCheck(c, dp(PAD_X + 4), cy, completed, pal)
+            else bullet(c, dp(PAD_X) + dp(4f), cy, if (maple) 4.6f else 3.5f, if (maple) readingAccent else t.color, completed)
             val sp = side(if (completed) Palette.withAlpha(pal.muted, 0.7f) else pal.muted)
-            val sideText = if (t.allDay) s.label("allDay") else t.timeRange(s.timeZone)
+            val time = if (t.allDay) s.label("allDay") else t.timeRange(s.timeZone)
+            val timeWidth = (w - dp(2 * PAD_X)) * 0.42f
+            val sideText = if (folio && sp.measureText(time) > timeWidth) {
+                ellipsize(time.substringBefore("–"), sp, timeWidth)
+            } else time
             val sideW = sp.measureText(sideText)
             drawRight(c, sideText, w - dp(PAD_X), baseline(sp, cy), sp)
             val bp = body(if (completed) pal.muted else pal.ink)
@@ -280,22 +410,103 @@ class WidgetPainter(
         }
         // 바닥: 진행 실선 + 남은/끝낸
         val ry = h - dp(PAD_B) - dp(12f)
+        if (ocean != null) {
+            val end = min(w * .33f, dp(66f))
+            rail(c, dp(PAD_X), end, ry + dp(4f), if (total > 0) done.toFloat()/total else 0f, mark = false, widthDp = 2f)
+            val caption = sub()
+            c.drawText(ellipsize("$done / $total " + completionLabel(s),caption,w-end-dp(22f)),end+dp(7f),baseline(caption,ry+dp(4f)),caption)
+            return Painted(bmp, rowLinks=links, overlay=Overlay.ROWS, dateNavigation=showArrows, topInsetDp=inset)
+        }
         rail(c, dp(PAD_X), w - dp(PAD_X), ry, if (total > 0) done.toFloat() / total else 0f, mark = total > 0)
-        val fp = text(9f, pal.muted, orbit, 0.1f, tabular = true)
+        val fp = text(if (folio) 10f else 9f, pal.muted, orbit, if (folio) 0f else 0.1f, tabular = true)
         val fy = h - dp(PAD_B) + dp(1f)
         c.drawText("${s.label("left")} ${total - done}", dp(PAD_X), fy, fp)
         val doneText = " ${s.label("done")} $done"
         drawRight(c, doneText, w - dp(PAD_X), fy, fp)
         style.glyph(c, w - dp(PAD_X) - fp.measureText(doneText) - dp(9f), fy - dp(3f), 9f, pal.gold)
-        return Painted(bmp, rowLinks = links, overlay = Overlay.ROWS)
+        return Painted(bmp, rowLinks = links, overlay = Overlay.ROWS, dateNavigation = showArrows)
     }
 
     // ── II. 지금 · 다음 ───────────────────────────────────────────
+    private fun ledgerRule(c: Canvas, left: Float, right: Float, y: Float, alpha: Float = 0.18f) {
+        c.drawLine(left, y, right, y, stroke(Palette.withAlpha(readingAccent, alpha), 0.7f))
+    }
+
+    private fun oceanRow(c: Canvas, w: Float, top: Float) {
+        ocean?.glass(c, RectF(dp(7f), top + dp(1f), w - dp(7f), top + dp(ROW_H - 1)), pal, 7f)
+    }
+
     private fun nowNext(c: Canvas, s: Snapshot, w: Float, h: Float, bmp: Bitmap): Painted {
         val timed = s.todos.filter { !it.allDay && !it.doneOn(s.todayKey(max(now, it.start))) }
         val current = timed.filter { it.start <= now && now < it.end }.minByOrNull { it.end }
         val next = timed.filter { it.start > now }.minByOrNull { it.start }
         val x0 = dp(PAD_X); val x1 = w - dp(PAD_X)
+        if (ocean != null && w >= dp(170f) && h >= dp(87f)) {
+            val clock = { t: Long -> s.formatDate(t, "timeFmt", "HH:mm", s.timeZone) }
+            header(c, w, s.label("now") + " · " + s.label("next"), clock(now))
+            val middle = w / 2f
+            val top = dp(36f)
+            c.drawLine(middle, top, middle, h-dp(12f), stroke(pal.line,.8f))
+            fun entry(left: Float, right: Float, label: String, todo: Snapshot.Todo?, empty: String) {
+                val note = sub()
+                val time = text(24f, pal.ink, style.numeral)
+                val dayLabel = if (todo != null && Snapshot.dayKey(todo.start, s.timeZone) != Snapshot.dayKey(now, s.timeZone))
+                    "$label · " + s.formatDate(todo.start, "shortDate", "M/d", s.timeZone) else label
+                c.drawText(ellipsize(dayLabel,note,right-left), left, baseline(note,top+dp(4f)),note)
+                c.drawText(if (todo == null) "—" else clock(todo.start),left,baseline(time,top+dp(23f)),time)
+                val body = text(12f, pal.ink)
+                val labelY = min(h-dp(10f),top+dp(46f))
+                c.drawText(ellipsize(todo?.title ?: empty,body,right-left),left,baseline(body,labelY),body)
+            }
+            entry(x0, middle-dp(7f), s.label("now"), current, s.label("nothingNow"))
+            entry(middle+dp(9f), x1, s.label("next"), next, s.label("nothingNext"))
+            return Painted(bmp)
+        }
+        if (maple && w >= dp(188f) && h >= dp(105f)) {
+            val divider = w * 0.54f
+            val bottom = h - dp(PAD_B)
+            c.drawLine(divider, dp(PAD_T), divider, bottom, stroke(Palette.withAlpha(readingAccent, 0.3f), 0.7f))
+            fun entry(left: Float, right: Float, label: String, todo: Snapshot.Todo?, empty: String, isNow: Boolean) {
+                if (ornate) {
+                    val panel = RectF(left - dp(3f), dp(11f), right + dp(3f), bottom + dp(3f))
+                    c.drawRect(panel, stroke(Palette.withAlpha(readingAccent, 0.24f), 0.7f))
+                }
+                val kp = kicker()
+                c.drawText(label, left, baseline(kp, dp(20f)), kp)
+                ledgerRule(c, left, right, dp(31f), 0.40f)
+                val tp = text(12.5f, if (todo == null) pal.muted else pal.ink, sansMedium)
+                val name = todo?.title ?: empty
+                val layout = StaticLayout.Builder.obtain(name, 0, name.length, tp, (right - left).toInt())
+                    .setIncludePad(false).setEllipsize(TextUtils.TruncateAt.END).setMaxLines(2).build()
+                c.save()
+                c.translate(left, dp(38f))
+                layout.draw(c)
+                c.restore()
+                if (todo != null) {
+                    val sp = text(9.5f, pal.muted, tabular = true)
+                    val time = if (isNow) todo.timeRange(s.timeZone) else {
+                        val period = untilText(s, todo.start)
+                        "$period · ${s.formatDate(todo.start, "timeFmt", "HH:mm", s.timeZone)}"
+                    }
+                    val timeY = max(dp(39f) + layout.height + dp(6f), bottom - dp(22f))
+                    c.drawText(ellipsize(time, sp, right - left), left, baseline(sp, timeY), sp)
+                    if (isNow) {
+                        val progress = (now - todo.start).toFloat() / (todo.end - todo.start).coerceAtLeast(1L)
+                        if (timeY + dp(16f) <= bottom) {
+                            val elapsed = ((now - todo.start) / 60000L).toInt()
+                            val remaining = ((todo.end - now + 59999L) / 60000L).toInt()
+                            val detail = s.fmt("elapsedMin", "n" to elapsed) + " · " + s.fmt("leftMin", "n" to remaining)
+                            c.drawText(ellipsize(detail, sp, right - left), left, baseline(sp, timeY + dp(13f)), sp)
+                        }
+                        rail(c, left, right, bottom - dp(0.5f), progress, mark = false)
+                    }
+                }
+            }
+            entry(x0, divider - dp(9f), s.label("now"), current, s.label("nothingNow"), true)
+            entry(divider + dp(9f), x1, s.label("next"), next, s.label("nothingNext"), false)
+            return Painted(bmp)
+        }
+        if (folio && h < dp(105f)) return compact(c, s, "nownext", w, h, bmp)
         var y = dp(PAD_T) + dp(6f)
 
         val kp = kicker()
@@ -324,8 +535,11 @@ class WidgetPainter(
             c.drawLine(x0, y, x1, y, stroke(pal.line, 1f))
             y += dp(22f)
         }
-        // 점선 아래 "다음"
-        c.drawLine(x0, y, x1, y, stroke(pal.line, 1f).apply { pathEffect = DashPathEffect(floatArrayOf(dp(3f), dp(3f)), 0f) })
+        // "다음"은 상세 정보와 분리해 한 줄에 표시한다.
+        if (celestial && current == null) y -= dp(9f)
+        if (!celestial || current != null) {
+            c.drawLine(x0, y, x1, y, stroke(pal.line, 1f).apply { pathEffect = DashPathEffect(floatArrayOf(dp(3f), dp(3f)), 0f) })
+        }
         val cy = y + dp(14f)
         if (next != null) {
             bullet(c, x0 + dp(4f), cy, 3.5f, next.color, false)
@@ -372,6 +586,7 @@ class WidgetPainter(
         for (i in 0 until n) {
             val ch = items[i]
             val top = y0 + dp(ROW_H) * i
+            oceanRow(c, w, top)
             val cy = top + dp(10f)
             val cntP = side()
             val accent = text(11f, pal.goldText, sansMedium, tabular = true)
@@ -382,16 +597,33 @@ class WidgetPainter(
             drawRight(c, countText, right, baseline(accent, cy), accent)
             right -= accent.measureText(countText)
             val bp = body()
-            val starW = if (currentDate && ch.doneToday) dp(14f) else 0f
-            val txt = ellipsize(ch.title, bp, right - dp(8f) - dp(PAD_X) - starW)
-            c.drawText(txt, dp(PAD_X), baseline(bp, cy), bp)
-            if (currentDate && ch.doneToday) style.glyph(c, dp(PAD_X) + bp.measureText(txt) + dp(4f), cy, 10f, pal.gold)
+            val complete = currentDate && ch.doneToday
+            val left = dp(PAD_X + if (folio) 19 else 0)
+            val starW = if (!folio && complete) dp(14f) else 0f
+            val txt = ellipsize(ch.title, bp, right - dp(8f) - left - starW)
+            c.drawText(txt, left, baseline(bp, cy), bp)
+            val markX = dp(PAD_X + 6)
+            if (maple) {
+                bullet(c, markX, cy, 5.6f, readingAccent, complete)
+            } else if (celestial) {
+                val r = dp(5.6f)
+                c.drawCircle(markX, cy, r, stroke(Palette.withAlpha(readingAccent, if (complete) 0.85f else 0.6f), 0.8f))
+                if (complete) {
+                    c.drawPath(Sky.star4(markX, cy, r * 0.64f), fill(readingAccent))
+                    if (ornate) c.drawCircle(markX, cy, r + dp(2f), stroke(Palette.withAlpha(readingAccent, 0.45f), 0.7f))
+                }
+            } else if (ocean != null && complete) ocean.taskCheck(c, right-dp(5f), cy, true, pal)
+            else if (complete) style.glyph(c, dp(PAD_X) + bp.measureText(txt) + dp(4f), cy, 10f, pal.gold)
             // 진행선
             val by = top + dp(ROW_H) - dp(4f)
             val frac = if (ch.target != null && ch.target > 0) (ch.count.toFloat() / ch.target).coerceIn(0f, 1f) else 1f
             val active = if (ch.target != null) readingAccent else Palette.withAlpha(readingAccent, 0.35f)
-            rail(c, dp(PAD_X), w - dp(PAD_X), by, frac, mark = false, active = active, widthDp = if (celestial) 1.45f else 2f)
+            rail(c, left, w - dp(PAD_X), by, frac, mark = false, active = active, widthDp = if (folio) 1.45f else 2f)
             links += "cronos://challenge"
+        }
+        if (ocean != null && currentDate && items.isNotEmpty() && y0 + dp(ROW_H * n + 19) < h) {
+            val small = sub()
+            c.drawText(completionLabel(s) + " " + (items.size-leftToday), dp(PAD_X), baseline(small,y0+dp(ROW_H*n+12)),small)
         }
         return Painted(bmp, rowLinks = links, overlay = Overlay.ROWS)
     }
@@ -402,6 +634,34 @@ class WidgetPainter(
         val days = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         val today = cal.get(Calendar.DAY_OF_MONTH)
         val monthIdx = cal.get(Calendar.MONTH)
+        val monthTodos = s.todos.filter { it.start <= monthEnd(cal) && it.last >= monthStart(cal) }
+        val done = monthTodos.count { it.done }
+        val left = monthTodos.count { !it.done && it.last >= Snapshot.startOfDay(now) }
+        val summary = s.fmt("gaugeSummary", "month" to s.formatDate(now, "monthFmt", "MMM"), "left" to left, "done" to done)
+        if (maple || ocean != null) {
+            val x = dp(PAD_X)
+            val right = w - x
+            if (ocean != null) header(c,w,if (s.locale.language == "ko") "월 진행" else "Month progress",s.formatDate(now,zone=s.timeZone))
+            else header(c, w, s.formatDate(now, "monthFmt", "MMM"), subAccent = "$today / $days")
+            val y = dp(40f) + (h - dp(70f)) * 0.5f
+            rail(c, x, right, y, (today - 1f) / (days - 1), mark = false)
+            for (day in 1..days) {
+                if (right - x < dp(140f) && day % 5 != 0 && day != 1 && day != days) continue
+                val tickX = x + (right - x) * (day - 1) / (days - 1)
+                val tickH = if (day == today) 13f else if (day % 5 == 0 || day == 1 || day == days) 9f else 4f
+                c.drawLine(tickX, y, tickX, y - dp(tickH), stroke(Palette.withAlpha(readingAccent, if (day <= today) 0.86f else 0.35f), 0.85f))
+            }
+            if (h >= dp(90f)) {
+                val sp = text(9f, pal.muted, tabular = true)
+                c.drawText("1", x, baseline(sp, y + dp(10f)), sp)
+                drawRight(c, "$days", right, baseline(sp, y + dp(10f)), sp)
+            }
+            val bp = text(11f, pal.ink, tabular = true)
+            val status = "${s.label("left")} $left · ${s.label("done")} $done"
+            c.drawText(ellipsize(status, bp, right - x), x, baseline(bp, h - dp(14f)), bp)
+            return Painted(bmp)
+        }
+        if (celestial && h < dp(100f)) return compact(c, s, "monthgauge", w, h, bmp)
         val footH = dp(14f)
         val cx = w / 2f
         val cy = h - dp(PAD_B) - footH - dp(4f)
@@ -428,20 +688,18 @@ class WidgetPainter(
         c.drawText("1", cx - R - dp(2f), cy + dp(3f), ep)
         drawRight(c, "$days", cx + R + dp(3f), cy + dp(3f), ep)
         // 바닥 글: 로마 숫자 달 · 요약 · 오늘
-        val monthTodos = s.todos.filter { it.start <= monthEnd(cal) && it.last >= monthStart(cal) }
-        val done = monthTodos.count { it.done }
-        val left = monthTodos.count { !it.done && it.last >= Snapshot.startOfDay(now) }
         val fp = text(9.5f, pal.muted, orbit, 0.18f, tabular = true)
         val fy = h - dp(PAD_B) + dp(1f)
         c.drawText(ROMAN[monthIdx], dp(PAD_X), fy, fp)
         drawRight(c, "$today", w - dp(PAD_X), fy, fp)
-        val mid = text(9.5f, pal.goldText, orbit, 0.18f, tabular = true)
-        val summary = s.fmt("gaugeSummary", "month" to s.formatDate(now, "monthFmt", "MMM"), "left" to left, "done" to done)
+        val mid = text(9.5f, pal.goldText, orbit, if (celestial) 0f else 0.18f, tabular = true)
         val shown = ellipsize(summary, mid, w - dp(2 * PAD_X) - dp(60f))
         drawCenter(c, shown, cx, fy, mid)
         val half = mid.measureText(shown) / 2f
-        style.glyph(c, cx - half - dp(13f), fy - dp(3f), 8f, pal.gold)
-        style.glyph(c, cx + half + dp(5f), fy - dp(3f), 8f, pal.gold)
+        if (shown.isNotEmpty() && (!celestial || ornate)) {
+            style.glyph(c, cx - half - dp(13f), fy - dp(3f), 8f, pal.gold)
+            style.glyph(c, cx + half + dp(5f), fy - dp(3f), 8f, pal.gold)
+        }
         return Painted(bmp)
     }
     private fun monthStart(cal: Calendar): Long = (cal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
@@ -454,40 +712,88 @@ class WidgetPainter(
             add(Calendar.DAY_OF_YEAR, -(get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY))
         }
         val dayKeys = (0 until 7).map { i -> Snapshot.dayKey(start.timeInMillis + i * Snapshot.DAY_MS) }
-        dayArrows(c, w)
         val perDay = dayKeys.map { k -> s.todos.filter { it.spans(k) } }
         val total = s.todos.count { t -> dayKeys.any { t.spans(it) } }
-        val y0 = header(c, w, s.label("thisWeek"), s.formatDate(shifted, "monthFmt", "MMM") + " · " + s.label("events") + " ", "$total", inset = dp(ARROW_INSET))
+        val monthOrRange = if (folio && ornate && w >= dp(210f)) {
+            val first = s.formatDate(start.timeInMillis, "weekRangeFmt", "M/d")
+            val last = s.formatDate(start.timeInMillis + 6 * Snapshot.DAY_MS, "weekRangeFmt", "M/d")
+            "$first–$last"
+        } else s.formatDate(shifted, "monthFmt", "MMM")
+        val y0 = header(c, w, s.label("thisWeek"), "$monthOrRange · ${s.label("events")} ", "$total", inset = dp(ARROW_INSET))
+        dayArrows(c, w)
         val cellW = (w - dp(2 * PAD_X)) / 7f
         val top = y0; val bottom = h - dp(PAD_B)
         val todayKey = s.todayKey(now)
-        val names = text(8.5f, pal.muted, orbit, 0.1f)
+        val names = text(8.5f, pal.muted, orbit, if (folio) 0f else 0.1f)
         val dayNames = SHORT_DAYS(s)
         val links = ArrayList<String?>()
         for (i in 0 until 7) {
             val x = dp(PAD_X) + cellW * i; val cx = x + cellW / 2f
+            if ((maple || (celestial && ornate)) && i > 0) c.drawLine(x, top + dp(3f), x, bottom,
+                stroke(Palette.withAlpha(readingAccent, 0.22f), 0.65f))
             val isToday = dayKeys[i] == todayKey
+            if (isToday && ocean != null) {
+                val cell = RectF(cx-cellW*.46f,top,cx+cellW*.46f,bottom)
+                val r = min(cell.width()*.5f,dp(14f))
+                ocean.glass(c,cell,pal,r/density)
+                c.drawRoundRect(cell,r,r,stroke(Palette.withAlpha(pal.goldText,.70f),.85f))
+            }
+            if (isToday && ornate && celestial) {
+                val cell = RectF(x + dp(1f), top + dp(3f), x + cellW - dp(1f), bottom)
+                c.drawRect(cell, fill(Palette.withAlpha(readingAccent, 0.05f)))
+                c.drawRect(cell, stroke(Palette.withAlpha(readingAccent, 0.42f), 0.65f))
+                c.drawCircle(cell.left, cell.top, dp(1f), fill(readingAccent))
+                c.drawCircle(cell.right, cell.bottom, dp(1f), fill(readingAccent))
+            }
             val weekend = i == 0 || i == 6
             drawCenter(c, dayNames[i], cx, baseline(names, top + dp(8f)), names)
-            val np = text(13f, if (isToday) pal.goldText else if (weekend) pal.weekend else pal.ink,
-                if (celestial && isToday) style.numeral else sans, tabular = true)
+            val numberSize = when {
+                cellW >= dp(16f) -> 13f
+                ocean != null -> 9f
+                folio -> 10f
+                else -> 13f
+            }
+            val np = text(numberSize, if (isToday) pal.goldText else if (weekend && ocean == null) pal.weekend else pal.ink,
+                if (folio && isToday) style.numeral else sans, tabular = true)
             val ny = top + dp(8f) + (bottom - dp(12f) - top - dp(8f)) / 2f
             val cal = Calendar.getInstance().apply { timeInMillis = start.timeInMillis + i * Snapshot.DAY_MS }
-            if (isToday) style.todayMark(c, cx, ny, 11f, pal)
+            if (isToday && !maple && ocean == null) style.todayMark(c, cx, ny, if (folio || ocean != null) min(11f, cellW / (2f * density) - 0.5f) else 11f, pal)
             drawCenter(c, "${cal.get(Calendar.DAY_OF_MONTH)}", cx, baseline(np, ny), np)
             // 점: 일정 하나에 하나, 셋 넘으면 +N
             val items = perDay[i]
-            val dots = min(items.size, 3)
+            val dots = min(items.size, if (maple || (celestial && cellW < dp(26f))) 0 else 3)
             val extra = items.size - dots
             val ep = text(8f, pal.muted, tabular = true)
             val dotW = dp(7f) * dots + (if (extra > 0) ep.measureText("+$extra") + dp(2f) else 0f)
             var dx = cx - dotW / 2f + dp(3f)
             val dy = bottom - dp(6f)
-            for (j in 0 until dots) { bullet(c, dx, dy, 2.2f, items[j].color, true); dx += dp(7f) }
-            if (extra > 0) c.drawText("+$extra", dx - dp(1f), baseline(ep, dy), ep)
+            if (maple && isToday) {
+                val count = if (items.isEmpty()) "" else items.size.toString()
+                val leafWidth = dp(7f)
+                val countWidth = ep.measureText(count)
+                val groupWidth = leafWidth + if (count.isEmpty()) 0f else dp(3f) + countWidth
+                if (groupWidth + dp(2f) <= cellW) {
+                    val left = cx - groupWidth / 2f
+                    style.glyph(c, left, dy, 7f, readingAccent)
+                    if (count.isNotEmpty()) c.drawText(count, left + leafWidth + dp(3f), baseline(ep, dy), ep)
+                } else {
+                    val markY = ny + dp(7.5f)
+                    val mark = stroke(readingAccent, 0.8f)
+                    c.drawLine(cx - dp(2.5f), markY, cx + dp(2.5f), markY, mark)
+                    drawCenter(c, count, cx, baseline(ep, dy), ep)
+                }
+                links += "cronos://day/${dayKeys[i]}"
+                continue
+            }
+            for (j in 0 until dots) { bullet(c, dx, dy, if (ocean == null) 2.2f else 1.7f, if (ocean == null) items[j].color else pal.goldText, true); dx += dp(7f) }
+            if (extra > 0) {
+                val count = if (dots == 0) items.size.toString() else "+$extra"
+                if (dots == 0) drawCenter(c, count, cx, baseline(ep, dy), ep)
+                else if (!celestial || dx + ep.measureText(count) < x + cellW) c.drawText(count, dx - dp(1f), baseline(ep, dy), ep)
+            }
             links += "cronos://day/${dayKeys[i]}"
         }
-        return Painted(bmp, cellLinks = links, overlay = Overlay.WEEK)
+        return Painted(bmp, cellLinks = links, overlay = Overlay.WEEK, dateNavigation = showArrows)
     }
     private fun SHORT_DAYS(s: Snapshot): List<String> {
         val cal = Calendar.getInstance().apply { set(Calendar.DAY_OF_WEEK, Calendar.SUNDAY) }
@@ -499,26 +805,43 @@ class WidgetPainter(
     private fun month(c: Canvas, s: Snapshot, w: Float, h: Float, bmp: Bitmap): Painted {
         // 월간은 한 칸이 한 달이다 (30일을 더하면 달이 건너뛴다)
         val cal = Calendar.getInstance().apply { timeInMillis = now; add(Calendar.MONTH, steps) }
-        dayArrows(c, w)
         val days = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         val first = (cal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
         val firstDow = first.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY // 0..6
         val year = cal.get(Calendar.YEAR)
         val ms = monthStart(cal); val me = monthEnd(cal)
         val monthTodos = s.todos.filter { it.start <= me && it.last >= ms }
-        val y0 = header(c, w, s.formatDate(cal.timeInMillis, "monthFmt", "MMM"), "$year · " + s.label("events") + " ", "${monthTodos.size}", inset = dp(ARROW_INSET))
+        val largeDate = ocean != null && h >= dp(205f) && w >= dp(174f)
+        var y0 = header(c, w, if (largeDate) (if (s.locale.language == "ko") "월간 달력" else "Monthly calendar") else s.formatDate(cal.timeInMillis, "monthFmt", "MMM"),
+            if (largeDate) null else "$year · " + s.label("events") + " ", if (largeDate) null else monthTodos.size.toString(), inset=dp(ARROW_INSET))
+        val inset = if (largeDate) oceanDate(c,s,cal.timeInMillis,w,y0-dp(4f),true) else 0
+        y0 += dp(inset)
+        ocean?.glass(c,RectF(dp(7f),y0-dp(2f),w-dp(7f),h-dp(7f)),pal,10f)
+        dayArrows(c, w)
         val cellW = (w - dp(2 * PAD_X)) / 7f
-        val names = text(8f, pal.muted, orbit, 0.08f)
+        val names = text(if (folio) 8.5f else 8f, pal.muted, orbit, if (folio) 0f else 0.08f)
         val dayNames = SHORT_DAYS(s)
         for (i in 0 until 7) drawCenter(c, dayNames[i], dp(PAD_X) + cellW * i + cellW / 2f, baseline(names, y0 + dp(NAMES_H) / 2f), names)
         val gridTop = y0 + dp(NAMES_H)
         // 5주짜리 달은 다섯 줄로 나눠 빈 줄이 남지 않게 (겹칸도 여섯째 줄을 숨긴다)
         val rowsNeeded = if (firstDow + days > 35) 6 else 5
         val cellH = (h - dp(PAD_B) - gridTop) / rowsNeeded
+        if (maple || ocean != null || (celestial && ornate)) {
+            val left = dp(PAD_X)
+            val right = w - left
+            for (row in 0..rowsNeeded) ledgerRule(c, left, right, gridTop + cellH * row)
+            if (ocean == null && ornate && cellW >= dp(24f)) {
+                val line = stroke(Palette.withAlpha(readingAccent, 0.13f), 0.65f)
+                for (col in 1..6) {
+                    val x = left + cellW * col
+                    c.drawLine(x, gridTop, x, h - dp(PAD_B), line)
+                }
+            }
+        }
         val todayKey = s.todayKey(now)
-        val np = text(11.5f, pal.ink, tabular = true)
+        val np = text(if ((folio || ocean != null) && cellW < dp(16f)) 9f else 11.5f, pal.ink, tabular = true)
         val todayNumber = TextPaint(np).apply {
-            if (pal.family != "gem") color = pal.goldText
+            if (ocean != null) color = pal.bg else if (pal.family != "gem") color = pal.goldText
             if (celestial) typeface = this@WidgetPainter.style.numeral
         }
         val weekendNumber = TextPaint(np).apply { color = pal.weekend }
@@ -537,16 +860,29 @@ class WidgetPainter(
             val col = cell % 7; val row = cell / 7
             val cx = dp(PAD_X) + cellW * col + cellW / 2f
             val cellTop = gridTop + cellH * row
-            val cy = if (titled) cellTop + numberH / 2f + dp(1f) else cellTop + cellH / 2f - dp(2f)
+            val tight = folio && cellH < dp(23f)
+            val cy = if (titled) cellTop + numberH / 2f + dp(1f) else cellTop + cellH / 2f - dp(if (tight) 0f else 2f)
             val key = String.format(java.util.Locale.US, "%04d-%02d-%02d", year, cal.get(Calendar.MONTH) + 1, d)
             val isToday = key == todayKey
             val weekend = col == 0 || col == 6
             val p = when {
                 isToday -> todayNumber
-                weekend -> weekendNumber
+                weekend && ocean == null -> weekendNumber
                 else -> np
             }
-            if (isToday) style.todayMark(c, cx, cy, 9.5f, pal)
+            if (isToday) {
+                val radius = if (folio || ocean != null) min(9.5f, min(cellH, cellW) / (2f * density)) else 9.5f
+                if (celestial && ornate && cellW >= dp(24f) && !tight) {
+                    val left = cx - cellW / 2f + dp(1f)
+                    val cell = RectF(left, cellTop + dp(1f), left + cellW - dp(2f), cellTop + cellH - dp(1f))
+                    c.drawRect(cell, fill(Palette.withAlpha(readingAccent, 0.06f)))
+                    c.drawRect(cell, stroke(Palette.withAlpha(readingAccent, 0.59f), 0.75f))
+                    c.drawCircle(cell.left, cell.top, dp(1f), fill(readingAccent))
+                    c.drawCircle(cell.right, cell.bottom, dp(1f), fill(readingAccent))
+                } else {
+                    style.todayMark(c, cx, cy, radius, pal)
+                }
+            }
             drawCenter(c, "$d", cx, baseline(p, cy), p)
             val items = monthTodos.filter { it.spans(key) }
             if (titled) {
@@ -560,27 +896,31 @@ class WidgetPainter(
                 for (j in 0 until shown) {
                     val td = ordered[j]
                     bullet(c, left + dp(1.5f), ly, 1.4f, td.color, true)
-                    val p = if (td.doneOn(key)) tpDone else tp
-                    c.drawText(ellipsize(td.title, p, textW), left + dp(5f), baseline(p, ly), p)
+                    val itemPaint = if (td.doneOn(key)) tpDone else tp
+                    c.drawText(ellipsize(td.title, itemPaint, textW), left + dp(5f), baseline(itemPaint, ly), itemPaint)
                     ly += lineH
                 }
                 if (ordered.size > shown) c.drawText("+${ordered.size - shown}", left + dp(5f), baseline(moreP, ly), moreP)
-            } else if (pal.family == "gem" && items.isNotEmpty()) {
-                drawCenter(c, items.size.toString(), cx, baseline(moreP, cy + dp(10f)), moreP)
+            } else if (tight) {
+                if (items.isNotEmpty() && cellW >= dp(21f)) c.drawCircle(cx + dp(8f), cy - dp(3f), dp(1.3f), fill(readingAccent))
+            } else if ((pal.family == "gem" || (maple && cellW < dp(31f)) || (celestial && ornate)) && items.isNotEmpty()) {
+                val count = if (celestial && cellW >= dp(22f)) "+${items.size}" else items.size.toString()
+                drawCenter(c, count, cx, baseline(moreP, cy + dp(10f)), moreP)
             } else {
-                val dots = min(items.size, 3)
+                val dots = min(items.size, if (ocean != null && cellW < dp(16f)) 1 else 3)
                 var dx = cx - dp(5f) * (dots - 1) / 2f
-                for (j in 0 until dots) { bullet(c, dx, cy + dp(10f), 1.8f, items[j].color, true); dx += dp(5f) }
+                val dotY = cy + dp(if (folio) 9f else 10f)
+                for (j in 0 until dots) { bullet(c, dx, dotY, 1.8f, if (ocean == null) items[j].color else pal.goldText, true); dx += dp(5f) }
             }
             links += "cronos://day/$key"
         }
-        return Painted(bmp, cellLinks = links, overlay = Overlay.MONTH, monthRows = rowsNeeded)
+        return Painted(bmp, cellLinks = links, overlay = Overlay.MONTH, monthRows = rowsNeeded, dateNavigation = showArrows, topInsetDp = inset)
     }
 
     // ── VII. 기념일 ───────────────────────────────────────────────
     /**
      * 기념일 — 다가오는 기념일 하나를 고리로: 지난 기념일에서 지금까지 온 만큼 고리가 차오른다(꼴은 갈래의 붓 —
-     * Maple 단풍잎 화환·Celestial 궤도와 달·Ocean 물 고리). 고리 안에는 기념일 아이콘과 D-day, 고리 아래에 이름과 날짜.
+     * Celestial 궤도와 달·Ocean 물 고리). Maple은 종이 위 기록표에 날짜와 D-day를 적는다.
      * 넓은 위젯은 고리 오른쪽에 이름·날짜, 그 아래 다음 기념일 둘(모자라면 최근 지난 것).
      * 2026-10-16 다시 짰다 — 예전엔 큰 "D-12" 양옆에 표식, 이름 앞에 작은 아이콘을 늘어놓아 어수선했다(사용자: "모바일 기념일 위젯을 좀 예쁘게").
      */
@@ -595,6 +935,37 @@ class WidgetPainter(
         }
         val first = upcoming[0]
         val dLeft = first.daysUntilNext(now)
+        if (maple || ocean != null) {
+            val x = dp(PAD_X)
+            val right = w - x
+            val title = title()
+            val leaf = if (ornate && w >= dp(120f) && h >= dp(92f)) dp(19f) else 0f
+            c.drawText(ellipsize(s.label("anniversary"), title, right - x - leaf), x, baseline(title, dp(20f)), title)
+            if (ocean == null) ledgerRule(c, x, right, dp(32f), 0.46f)
+            val remaining = if (dLeft == 0) s.label("dToday") else s.fmt("dday", "n" to dLeft)
+            val number = text(if (ocean != null && h >= dp(103f)) 33f else if (h >= dp(88f) || wide) 25f else 18f, readingAccent, style.numeral, tabular = true)
+            val bp = text(12.5f, pal.ink, sansMedium)
+            val date = s.formatDate(first.nextDate(now))
+            val sp = text(9.5f, pal.muted, tabular = true)
+            val col = if (wide) x + number.measureText(remaining) + dp(18f) else x
+            val numberY = if (!wide && h < dp(88f)) dp(46f) else dp(51f)
+            c.drawText(ellipsize(remaining, number, right - x), x, baseline(number, numberY), number)
+            val nameY = when { wide -> dp(45f); h >= dp(88f) -> dp(75f); else -> dp(61f) }
+            c.drawText(ellipsize(first.title, bp, right - col), col, baseline(bp, nameY), bp)
+            if (wide || h >= dp(105f)) c.drawText(ellipsize(date, sp, right - col), col, baseline(sp, nameY + dp(15f)), sp)
+            val extraTop = if (wide) dp(78f) else dp(110f)
+            for ((index, item) in upcoming.drop(1).take(2).withIndex()) {
+                val y = extraTop + dp(21f) * index
+                if (y + dp(16f) > h - dp(PAD_B)) break
+                ledgerRule(c, x, right, y)
+                val n = item.daysUntilNext(now)
+                val tag = if (n == 0) s.label("dToday") else s.fmt("dday", "n" to n)
+                drawRight(c, tag, right, baseline(sp, y + dp(10f)), sp)
+                c.drawText(ellipsize(item.title, bp, right - x - sp.measureText(tag) - dp(7f)), x, baseline(bp, y + dp(10f)), bp)
+            }
+            return Painted(bmp)
+        }
+        if (celestial && h < dp(if (wide) 80 else 93)) return compact(c, s, "anniversary", w, h, bmp)
         val since = first.daysSinceLast(now)
         val frac = if (dLeft == 0) 1f else since.toFloat() / (since + dLeft).coerceAtLeast(1)
         val padX = dp(PAD_X)
@@ -724,6 +1095,38 @@ class WidgetPainter(
         val done = rows.count { it.doneOn(key) }; val total = rows.size
         val dayFrac = ((now - Snapshot.startOfDay(now)).toFloat() / Snapshot.DAY_MS).coerceIn(0f, 1f)
         val doneFrac = if (total > 0) done.toFloat() / total else 0f
+        if (ocean != null && w >= dp(96f) && h >= dp(90f)) {
+            val x = dp(12f)
+            val cy = dp(46f)
+            header(c,w,if (s.locale.language == "ko") "하루 진행" else "Day progress")
+            val ring = RectF(x,cy-dp(9f),x+dp(18f),cy+dp(9f))
+            c.drawOval(ring,stroke(pal.line,2.5f))
+            c.drawArc(ring,-90f,360f*dayFrac,false,stroke(readingAccent,2.5f).apply { strokeCap=Paint.Cap.ROUND })
+            val hero = text(26f,pal.ink,style.numeral)
+            c.drawText("${(dayFrac*100).toInt()}%",x+dp(24f),baseline(hero,cy),hero)
+            val small = sub()
+            c.drawText(s.formatDate(now,"timeFmt","HH:mm",s.timeZone),x,baseline(small,dp(70f)),small)
+            val summary = "$done / $total " + completionLabel(s)
+            c.drawText(ellipsize(summary,small,w-2*x),x,baseline(small,dp(83f)),small)
+            return Painted(bmp)
+        }
+        if (maple) {
+            val x = dp(PAD_X)
+            val right = w - x
+            header(c, w, s.label("dayProgress"))
+            val bp = text(10f, pal.ink)
+            val mp = text(10f, pal.muted, tabular = true)
+            val readingY = dp(46f)
+            c.drawText(Snapshot.hhmm(now), x, baseline(bp, readingY), bp)
+            drawRight(c, "${(dayFrac * 100).toInt()}%", right, baseline(mp, readingY), mp)
+            rail(c, x, right, readingY + dp(10f), dayFrac, mark = false)
+            val doneY = if (h < dp(90f)) dp(65f) else dp(76f)
+            c.drawText(s.label("done"), x, baseline(bp, doneY), bp)
+            drawRight(c, "$done/$total", right, baseline(mp, doneY), mp)
+            if (h >= dp(90f)) rail(c, x, right, doneY + dp(10f), doneFrac, mark = false)
+            return Painted(bmp)
+        }
+        if (celestial && h < dp(104f) && w < dp(150f)) return compact(c, s, "dayprogress", w, h, bmp)
         val wide = w >= dp(150f)
         val rOut = if (wide) dp(27f) else dp(22f)
         val cx = if (wide) dp(PAD_X) + rOut + dp(2f) else w / 2f
@@ -736,7 +1139,7 @@ class WidgetPainter(
         ring(rOut * 0.74f, 3f, doneFrac, 0.2f)
         if (celestial) style.glyph(c, cx - dp(3.5f), cy, 7f, readingAccent)
         else bullet(c, cx, cy, 4f, readingAccent, true)
-        val kp = text(9f, pal.goldText, orbit, 0.2f)
+        val kp = text(if (celestial) 10f else 9f, pal.goldText, orbit, if (celestial) 0f else 0.2f)
         val vp = text(16f, pal.ink, sansMedium, tabular = true)
         val mp = text(10f, pal.muted, tabular = true)
         val time = Snapshot.hhmm(now)
@@ -758,6 +1161,53 @@ class WidgetPainter(
         val key = s.todayKey(now)
         val left = s.todos.count { it.spans(key) && !it.doneOn(key) }
         val cy = h / 2f
+        if (ocean != null) {
+            val radius = min(dp(15f),h*.38f)
+            val cx = radius + dp(5f)
+            val rim = RectF(cx-radius,cy-radius,cx+radius,cy+radius)
+            ocean.glass(c,rim,pal,radius/density)
+            c.drawCircle(cx,cy,radius,stroke(pal.line,.8f))
+            val pen = stroke(pal.goldText,1.5f).apply { strokeCap=Paint.Cap.ROUND }
+            c.drawLine(cx-radius*.4f,cy,cx+radius*.4f,cy,pen)
+            c.drawLine(cx,cy-radius*.4f,cx,cy+radius*.4f,pen)
+            val x = cx+radius+dp(8f)
+            val tp = title()
+            val label = s.label("quickAdd").trimEnd('.', '…')
+            val hint = s.label("todayLeft")+" "+left
+            val hp = sub()
+            val right = w-dp(12f)
+            val fits = x+tp.measureText(label)+hp.measureText(hint)+dp(9f)<=right
+            c.drawText(ellipsize(label,tp,right-x),x,baseline(tp,cy),tp)
+            if (fits) drawRight(c,hint,right,baseline(hp,cy),hp)
+            return Painted(bmp)
+        }
+        if (maple || (celestial && ornate)) {
+            val leftX = dp(PAD_X)
+            val right = w - leftX
+            val r = dp(if (maple) 3f else 0.5f)
+            val halfH = dp(if (celestial) 11f else 13f)
+            val lip = RectF(right - dp(28f), cy - halfH, right, cy + halfH)
+            if (maple) c.drawRoundRect(lip, r, r, fill(Palette.withAlpha(readingAccent, if (ornate) 1f else 0.16f)))
+            c.drawRoundRect(lip, r, r, stroke(Palette.withAlpha(readingAccent, 0.67f), 0.8f))
+            val sign = text(17f, if (maple && ornate) (if (pal.dark) 0xFF2B1C16.toInt() else 0xFFFFF1DA.toInt()) else readingAccent, sansMedium)
+            drawCenter(c, "+", lip.centerX(), baseline(sign, cy), sign)
+            val tp = title()
+            val hint = "${s.label("todayLeft")} $left"
+            val hp = sub()
+            val label = s.label("quickAdd")
+            val hintW = hp.measureText(hint)
+            val fieldRight = lip.left - dp(6f)
+            val inset = dp(if (ornate) 6f else 0f)
+            if (ornate) {
+                val field = RectF(leftX, cy - halfH, fieldRight, cy + halfH)
+                c.drawRoundRect(field, r, r, stroke(Palette.withAlpha(readingAccent, 0.45f), 0.75f))
+            }
+            val showHint = fieldRight - leftX - inset * 2f >= hintW + dp(9f) + tp.measureText(label)
+            val labelRight = fieldRight - inset - if (showHint) hintW + dp(9f) else 0f
+            c.drawText(ellipsize(label, tp, labelRight - leftX - inset), leftX + inset, baseline(tp, cy), tp)
+            if (showHint) drawRight(c, hint, fieldRight - inset, baseline(hp, cy), hp)
+            return Painted(bmp)
+        }
         if (celestial) {
             val cx = dp(PAD_X + 9)
             val line = stroke(readingAccent, 1f).apply { strokeCap = Paint.Cap.ROUND }
@@ -778,7 +1228,8 @@ class WidgetPainter(
         }
         val plus = dp(30f)
         val px = w - dp(PAD_X) - plus
-        c.drawRoundRect(RectF(px, cy - plus / 2f, px + plus, cy + plus / 2f), dp(8f), dp(8f), stroke(pal.gold, 1f))
+        val action = RectF(px, cy - plus / 2f, px + plus, cy + plus / 2f)
+        c.drawRoundRect(action, dp(8f), dp(8f), stroke(pal.gold, 1f))
         val pp = text(18f, pal.goldText, orbit)
         drawCenter(c, "+", px + plus / 2f, baseline(pp, cy), pp)
         var fieldRight = px - dp(10f)
@@ -804,16 +1255,38 @@ class WidgetPainter(
         val y0 = header(c, w, s.label("memo"), s.formatDate(now))
         val memoText = if (s.date == s.todayKey(now)) s.memo.trim() else ""
         val empty = memoText.isEmpty()
-        c.drawLine(dp(PAD_X) + dp(0.5f), y0 + dp(4f), dp(PAD_X) + dp(0.5f), h - dp(PAD_B) - dp(2f), stroke(if (empty) Palette.withAlpha(pal.gold, 0.4f) else pal.gold, 1f))
+        if (!maple && ocean == null) {
+            val ruleColor = when {
+                celestial -> Palette.withAlpha(pal.gold, 0.52f)
+                empty -> Palette.withAlpha(pal.gold, 0.4f)
+                else -> pal.gold
+            }
+            val railX = dp(PAD_X) + dp(0.5f)
+            c.drawLine(railX, y0 + dp(4f), railX, h - dp(PAD_B) - dp(2f), stroke(ruleColor, 1f))
+        }
         val tp = text(12f, if (empty) pal.muted else pal.ink)
-        val x = dp(PAD_X) + dp(11f)
-        val width = (w - dp(PAD_X) - x).toInt().coerceAtLeast(10)
+        val mapleFrame = (style as? MapleStyle)?.takeIf { ornate && w >= dp(145f) && h >= dp(89f) }
+        val x = dp(PAD_X) + dp(if (mapleFrame != null) 6f else if (maple || ocean != null) 2f else 11f)
+        val right = w - dp(PAD_X) - dp(if (mapleFrame != null) 19f else 0f)
+        val width = (right - x).toInt().coerceAtLeast(10)
         val avail = h - dp(PAD_B) - y0 - dp(2f)
         val lineH = tp.fontMetrics.let { it.descent - it.ascent } * 1.35f
         val maxLines = floor((avail / lineH).toDouble()).toInt().coerceAtLeast(1)
         val shown = if (empty) s.label("noMemo") else memoText
         val layout = StaticLayout.Builder.obtain(shown, 0, shown.length, tp, width)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0f, 1.35f).setMaxLines(maxLines).setEllipsize(TextUtils.TruncateAt.END).build()
+        if (maple || ocean != null) {
+            if (mapleFrame != null) {
+                val memoArea = RectF(x - dp(4f), y0, w - dp(PAD_X), h - dp(PAD_B))
+                c.drawRect(memoArea, stroke(Palette.withAlpha(readingAccent, 0.26f), 0.75f))
+                mapleFrame.memoBookmark(c, memoArea.right - dp(4.5f), y0, pal)
+            }
+            var y = y0 + dp(2f) + layout.getLineBaseline(0) + dp(3f)
+            while (y < h - dp(PAD_B)) {
+                ledgerRule(c, x, right, y, 0.20f)
+                y += lineH
+            }
+        }
         c.save(); c.translate(x, y0 + dp(2f)); layout.draw(c); c.restore()
         return Painted(bmp)
     }
@@ -832,12 +1305,24 @@ class WidgetPainter(
             val p = items[i]
             val top = y0 + dp(ROW_H) * i
             val cy = top + dp(10f)
+            if (maple && ornate) {
+                val box = RectF(dp(PAD_X) - dp(3f), top - dp(1f), w - dp(PAD_X) + dp(3f), top + dp(ROW_H) - dp(3f))
+                c.drawRect(box, stroke(Palette.withAlpha(readingAccent, 0.25f), 0.7f))
+            }
             val dl = p.daysLeft(now)
             val ddText = when { dl == null -> "—"; dl < 0 -> s.fmt("dPast", "n" to -dl); dl == 0 -> s.label("dToday"); else -> s.fmt("dday", "n" to dl) }
-            val ddP = text(10f, if (dl == null || dl < 0) pal.muted else pal.goldText, orbit, 0.12f, tabular = true)
+            val ddP = text(10f, if (dl == null || dl < 0) pal.muted else pal.goldText, orbit, if (folio) 0f else 0.12f, tabular = true)
             var right = w - dp(PAD_X)
-            drawRight(c, ddText, right, baseline(ddP, cy), ddP)
-            right -= ddP.measureText(ddText) + dp(8f)
+            if (maple && dl != null && w >= dp(150f)) {
+                val x0 = right - ddP.measureText(ddText) - dp(10f)
+                c.drawRoundRect(RectF(x0, cy - dp(8f), right, cy + dp(8f)), dp(2f), dp(2f),
+                    stroke(Palette.withAlpha(readingAccent, if (dl < 0) 0.27f else 0.53f), 0.65f))
+                drawRight(c, ddText, right - dp(5f), baseline(ddP, cy), ddP)
+                right = x0 - dp(6f)
+            } else {
+                drawRight(c, ddText, right, baseline(ddP, cy), ddP)
+                right -= ddP.measureText(ddText) + dp(8f)
+            }
             val cp = text(9.5f, pal.muted, tabular = true)
             val cnt = "${p.done}/${p.total}"
             drawRight(c, cnt, right, baseline(cp, cy), cp)
@@ -862,6 +1347,7 @@ object Fonts {
     private fun load(context: Context, file: String, fallback: Typeface): Typeface = synchronized(cache) {
         cache.getOrPut(file) { try { Typeface.createFromAsset(context.assets, "fonts/$file") } catch (e: Throwable) { fallback } }
     }
+    fun oceanNumeral(context: Context): Typeface = load(context, "InstrumentSerif-Italic.ttf", Typeface.create(Typeface.SERIF, Typeface.ITALIC))
     fun orbit(context: Context): Typeface = load(context, "Orbit-Regular.ttf", Typeface.SANS_SERIF)
     fun gowun(context: Context): Typeface = load(context, "GowunBatang-Regular.ttf", Typeface.SERIF)
 }

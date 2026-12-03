@@ -16,7 +16,7 @@ export const Header = styled.header`
     }
     @media(max-width:1000px) { grid-template-columns:minmax(0,1fr) auto; gap:10px 8px; }
     @media(max-width:768px) { padding:3px 4px 12px; min-height:0; }
-    [data-widget] & { display:flex; align-items:center; min-height:0; gap:8px; padding:0 4px 4px; &::before { display:none; } }
+    [data-widget] && { order:3; flex-shrink:0; margin:3px 0 0; border-bottom:0; border-top:1px solid ${p => p.theme.colors.text}29; align-self:stretch; display:flex; align-items:center; min-height:0; gap:8px; padding:0 4px 4px; &::before { display:none; } }
 `;
 export const Title = styled.div`
     display:flex; flex-direction:column; gap:9px; grid-column:1; min-width:0;
@@ -38,4 +38,12 @@ export const Nav = styled.div`
 export const Filters = styled.div`
     grid-column:3; grid-row:1; display:flex; align-items:center; justify-content:flex-end; align-self:center;
     @media(max-width:1000px) { grid-column:2; grid-row:1 / 3; }
+`;
+
+export const WidgetAlmanac=styled.div`
+    display:none;
+    [data-widget] &{display:flex;flex-direction:column;align-items:center;flex:none;padding:2px 0 4px;color:${p=>p.theme.colors.text};}
+    span{font-size:.65rem;letter-spacing:.11em}
+    em{font:italic clamp(24px,8cqw,46px)/1.02 ${SERIF};letter-spacing:-.045em}
+    @media(max-height:320px){[data-widget] &{flex-direction:row;justify-content:center;gap:6px;padding:0}em{font-size:20px}}
 `;

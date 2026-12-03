@@ -68,22 +68,27 @@ export const CelestialCalendarWrapper = styled.div`
         [data-anniversary-crown] { gap: 0; }
         [data-anniversary-crown] .reel:not(:empty) { padding-inline-start: 3px; }
     }
-    [data-widget] & { --month-date-size: 22px; }
-    @media (max-height: 420px) {
-        [data-widget] & { --month-date-size: 18px; }
-        [data-widget] && [data-month-grid] {
-            grid-template-rows: repeat(6, minmax(40px, 1fr));
-            overflow-y: auto;
-        }
-        @container month-pane (max-width: 21rem) {
-            [data-widget] && [data-month-cell] { position: relative; }
-            [data-widget] && [data-month-cell] .day-header { position: static; }
-            [data-widget] && [data-month-cell] .add-btn {
-                position: absolute; inset: auto 1px 1px auto;
-            }
-            [data-widget] && [data-month-cell] > button { align-self: flex-start; margin-inline: 2px 0; }
-        }
+    [data-widget] & { --month-date-size: 18px; }
+    [data-widget] && [data-month-grid] {
+        grid-template-rows: repeat(6, minmax(48px, 1fr));
+        overflow-y: auto;
     }
+    [data-widget] && [data-month-cell] .day-header {
+        display: flex;
+        height: 24px;
+        min-height: 0;
+        flex: 0 0 24px;
+        gap: 1px;
+        padding: 1px 2px 0;
+    }
+    [data-widget] && [data-month-cell] .add-btn {
+        width: 14px;
+        height: 14px;
+    }
+    [data-widget] && :is([data-month-bar], [data-month-bar-spacer]) {
+        height: 18px;
+    }
+    [data-widget] && [data-month-bar-spacer] { display: block; }
     @container month-pane (max-width: 30rem) {
         && [data-month-weekdays] { grid-template-columns: repeat(7, minmax(0, 1fr)); }
         && [data-month-weekdays] > div { padding-inline: 0; justify-content: center; min-width: 0; }
@@ -523,16 +528,13 @@ export const TodoBarList = styled.div`
         margin-bottom: 2px;
     }
 
-    @media (max-height: 420px) {
-        [data-widget] & { display: none; }
-    }
 
     /* 폰에서는 바 대신 마름모를 가로로 늘어놓는다.
        위젯 창은 폭이 좁아도 마우스로 쓰는 데스크톱이라 바를 그대로 둔다.
        마름모는 네모를 45° 돌린 것이라 제 상자 밖으로 귀퉁이가 1~2px 나간다 —
        overflow: hidden 이면 그 귀퉁이가 잘려 납작해 보였다. 상자에 여유를 주고 잘라내지 않는다. */
     ${MOBILE} {
-        ${NOT_WIDGET} & {
+        ${NOT_WIDGET} &:not([data-widget] *) {
             flex-direction: row;
             flex-wrap: wrap;
             align-content: flex-start;
@@ -545,30 +547,25 @@ export const TodoBarList = styled.div`
     }
 `;
 
-/** Short widget windows expose the full day list through a compact count. */
+/** Keep room for the visible bars by putting the overflow count alongside the date. */
 export const CompactTaskCount = styled.button`
     display: none;
-    @media (max-height: 420px) {
-        [data-widget] & {
-            display: flex;
-            position: static;
-            align-self: flex-end;
-            flex: 0 0 14px;
-            margin: 1px 3px 0;
-            align-items: center;
-            justify-content: center;
-            min-width: 14px;
-            height: 14px;
-            padding: 0 2px;
-            border-radius: 4px;
-            border: 1px solid ${(p) => p.theme.colors.primary}99;
-            color: ${(p) => p.theme.colors.text};
-            background: transparent;
-            font-size: 0.58rem;
-            line-height: 1;
-            cursor: pointer;
-            z-index: 12;
-        }
+    &&[data-month-widget-overflow] {
+        display: inline-grid;
+        place-items: center;
+        flex: 0 0 auto;
+        min-width: 13px;
+        height: 14px;
+        padding: 0 1px;
+        border-radius: 4px;
+        border: 1px solid ${(p) => p.theme.colors.primary}66;
+        color: ${(p) => p.theme.colors.text};
+        background: transparent;
+        font-size: 0.56rem;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        z-index: 3;
     }
 `;
 
@@ -636,7 +633,7 @@ export const TodoBarItem = styled.div<{ $isStart: boolean; $isEnd: boolean; $col
     `}
 
     ${MOBILE} {
-        ${NOT_WIDGET} & {
+        ${NOT_WIDGET} &:not([data-widget] *) {
             width: 7px;
             height: 7px;
             min-width: 0;
@@ -671,7 +668,7 @@ export const TodoBarItem = styled.div<{ $isStart: boolean; $isEnd: boolean; $col
             }
             .todo-title { padding-left: 16px; }
         `}
-        ${MOBILE} { ${NOT_WIDGET} & { width: 7px; height: 7px; border-radius: 50%; transform: none; &::before { display: none; } } }
+        ${MOBILE} { ${NOT_WIDGET} &:not([data-widget] *) { width: 7px; height: 7px; border-radius: 50%; transform: none; &::before { display: none; } } }
     `)}
     ${lunarTrack}
     &&&[data-lunar-track] { height: 21px; }

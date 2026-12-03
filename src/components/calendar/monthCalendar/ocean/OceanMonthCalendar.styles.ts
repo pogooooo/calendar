@@ -149,6 +149,12 @@ export const DayCell = styled(C.DayCell)`
     :where(html:not([data-theme-motion="off"])) [data-entering][data-dir="next"] & { animation-delay: calc((6 - var(--col, 0)) * 55ms + 160ms); }
     :where(html:not([data-theme-motion="off"])) [data-entering][data-dir="prev"] & { animation-delay: calc(var(--col, 0) * 55ms + 160ms); }
     [data-widget] & { animation: none; }
+    [data-widget] && {
+        border-inline-end: 0;
+        opacity: 1;
+        overflow: visible;
+    }
+    [data-widget] &&[data-outside-month] .day-header { opacity: .68; }
 
     &::before {
         content: "";
@@ -205,6 +211,7 @@ export const TodoBarList = styled(C.TodoBarList)`
     gap: 2px;
     /* 표시 개수는 기존 높이 측정을 따른다. */
     ${NOT_WIDGET} & { @media (min-width: 769px) { overflow: visible; } }
+    [data-widget] && { overflow: visible; z-index: auto; margin: 2px 0; }
 `;
 
 /**
@@ -261,7 +268,7 @@ export const TodoBarItem = styled(C.TodoBarItem)`
     :where(html:not([data-theme-motion="off"])) &:hover::after { opacity: 1; animation: ${shimmer} 0.9s ease-out both; }
 
     ${MOBILE} {
-        ${NOT_WIDGET} & {
+        ${NOT_WIDGET} &:not([data-widget] *) {
             width: 6px;
             height: 6px;
             margin: 0;
@@ -276,6 +283,34 @@ export const TodoBarItem = styled(C.TodoBarItem)`
             &::before, &::after { display: none; }
         }
     }
+    [data-widget] &&[data-widget-title-span] {
+        overflow: visible;
+        z-index: 2;
+        > .todo-title {
+            position: absolute;
+            display: block;
+            inset-inline-start: 0;
+            width: calc(var(--widget-title-span) * 100cqw / 7 - 12px);
+            box-sizing: border-box;
+            pointer-events: none;
+        }
+    }
+    [data-widget] && {
+        border-radius:${p=>`${p.$isStart ? "10px" : "0"} ${p.$isEnd ? "10px" : "0"} ${p.$isEnd ? "10px" : "0"} ${p.$isStart ? "10px" : "0"}`};
+        background: ${p=>p.theme.mode==="dark"?"rgba(36,82,80,.77)":"rgba(238,251,235,.65)"};
+        box-shadow:inset 0 1px 0 #f4ffe980,inset 0 -1px 0 #27656342;
+        color:${p=>p.theme.mode==="dark"?"#f0fff5":"#153c40"};
+        &::before{display:none}
+    }
+    html[data-presentation='mobile-app'] && {
+        background: var(--lagoon-bar);
+        color: var(--lagoon-bar-ink);
+        box-shadow: var(--lagoon-bar-edge);
+        border-radius: ${p => `${p.$isStart ? 10 : 0}px ${p.$isEnd ? 10 : 0}px ${p.$isEnd ? 10 : 0}px ${p.$isStart ? 10 : 0}px`};
+        &::before { display:none; }
+        .todo-title { color:inherit; }
+    }
+
 `;
 
 /**

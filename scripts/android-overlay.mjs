@@ -22,6 +22,10 @@ const gemMaterials = join(root, "src", "features", "gem", "materials");
 const widgetDrawables = join(gen, "app", "src", "main", "res", "drawable-nodpi");
 cpSync(join(gemMaterials, "quartz-neutral.webp"), join(widgetDrawables, "gem_widget_quartz.webp"));
 cpSync(join(gemMaterials, "cut-neutral.webp"), join(widgetDrawables, "gem_widget_lustre.webp"));
+cpSync(join(root, "public", "themes", "maple", "widget-paper.webp"), join(widgetDrawables, "maple_notebook_paper.webp"));
+for (const [source, drawable] of [["shore-light", "ocean_lagoon_light"], ["shore-dark", "ocean_lagoon_dark"]]) {
+    cpSync(join(root, "public", "themes", "ocean", source + ".webp"), join(widgetDrawables, drawable + ".webp"));
+}
 
 // 오버레이에서 지운 파일은 gen 에 남아 옛 자원을 가리키다 빌드를 깨뜨린다. 여기서 같이 지운다.
 const STALE = [

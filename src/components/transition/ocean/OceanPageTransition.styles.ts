@@ -50,6 +50,18 @@ export const Body = styled.div`
     height: 100%;
 `;
 
+/** A shallow crest across the new page. Content and navigation stay at their resting position. */
+export const MobileTide = styled.span`
+    position:absolute; inset:0 0 auto; height:min(28%, 135px); z-index:2;
+    pointer-events:none; opacity:0;
+    color:${p => p.theme.mode === "dark" ? "#8ad9d3" : "#357e8c"};
+    background:
+        radial-gradient(115% 85% at 38% -48%, transparent 94%, currentColor 97%, transparent 100%),
+        radial-gradient(105% 80% at 63% -52%, transparent 92%, currentColor 97%, transparent 100%),
+        linear-gradient(to bottom, color-mix(in srgb,currentColor 22%,transparent), transparent 72%);
+    mask-image:linear-gradient(90deg,transparent,currentColor 10%,currentColor 90%,transparent);
+`;
+
 const feather = "linear-gradient(to right, transparent, #000 110px, #000 calc(100% - 110px), transparent), linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent)";
 
 export const Veil = styled.span<{ $dir: 1 | -1; $gentle: boolean }>`

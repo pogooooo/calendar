@@ -28,7 +28,7 @@ export default function ChallengeModalView({
 
     return (
         <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="450px" ariaLabel={isEditing ? t.challenge.editTitle : t.challenge.createTitle} ornamented>
-            <S.ModalHeader>
+            <S.ModalHeader data-lagoon-heading="editor">
                 {isEditing ? t.challenge.editTitle : t.challenge.createTitle}
             </S.ModalHeader>
             <S.ModalBody>

@@ -5,7 +5,7 @@ import type { HomeLayoutProps } from './HomeLayout.types';
 /** App reading order is stable across themes. No extra steps for adding or finishing a task. */
 export default function MobileHomeLayout(p: HomeLayoutProps) {
     return <ReadingList data-theme-layout="mobile-home">
-        <header>{p.navigation}</header>
+        <header data-lagoon-heading="date">{p.navigation}</header>
         <div className="primary" {...p.listProps}>{p.today}</div>
         <section className="upcoming">{p.upcoming}</section>
         <aside><section>{p.projects}</section><section>{p.challenges}</section><section>{p.anniversaries}</section></aside>

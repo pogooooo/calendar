@@ -59,7 +59,7 @@ export default function QuickNavigation() {
     }, [open, selected, query]);
 
     return <BaseModal isOpen={open} onClose={() => setOpen(false)} ariaLabel={t.interaction.quickFind} maxWidth="480px">
-        <S.SearchRow>
+        <S.SearchRow data-lagoon-heading="editor">
             <Search size={18} aria-hidden />
             <S.Input data-celestial-quick-search={celestial || undefined} ref={input} value={query} onChange={e => { setQuery(e.target.value); setSelected(0); }} placeholder={t.interaction.quickFindPlaceholder} aria-label={t.interaction.quickFind} role="combobox" aria-autocomplete="list" aria-expanded aria-controls="quick-navigation-results" aria-activedescendant={items[selected] ? `quick-navigation-${selected}` : undefined}
                 onKeyDown={e => {

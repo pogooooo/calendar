@@ -171,11 +171,11 @@ export default function CategoryView(props: CategoryThemeProps) {
                 </S.SectionCap>
 
                 <S.MedalRow>
-                    {(selectedCategory.participants ?? []).map((participant: { id: string; name: string; email: string }) => {
+                    {(selectedCategory.participants ?? []).map((participant) => {
                         const isOwner = participant.id === selectedCategory.creatorId;
                         const isMe = participant.id === me;
                         return (
-                            <S.Medal key={participant.id} title={participant.email}>
+                            <S.Medal key={participant.id} title={participant.name}>
                                 <span className="av">
                                     {participant.name.charAt(0)}
                                     {!isOwner && (isCreator || isMe) && (

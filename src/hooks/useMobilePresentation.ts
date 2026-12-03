@@ -10,5 +10,5 @@ export default function useMobilePresentation() {
 export function useSimpleMobileAppearance() {
     const mobile = useMobilePresentation();
     const appearance = useSettingStore(s => s.mobileAppearance);
-    return mobile && appearance !== "rich";
+    return mobile && appearance === "simple";
 }

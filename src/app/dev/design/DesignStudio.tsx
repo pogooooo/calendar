@@ -107,7 +107,30 @@ export default function DesignStudio() {
         if(q.get('mode')) useSettingStore.getState().setThemeOption(family??old.theme,q.get('mode')!);
         const isEmpty=q.get('empty')==='1';
         const widgetPreview=q.get('screen')==='widget';
-        useTodoStore.setState({todos:isEmpty?[]:fixture});
+        const dateInMonth = (dayOfMonth: number) => `${day.slice(0, 7)}-${String(dayOfMonth).padStart(2, "0")}`;
+        const monthlyRanges: TodoType[] = [
+            { title: "서비스 배포 준비", from: 2, to: 8 },
+            { title: "자료 검토", from: 3, to: 3 },
+            { title: "겨울 여행", from: 11, to: 14 },
+            { title: "프로젝트 리뷰", from: 17, to: 19 },
+            { title: "연말 정리", from: 21, to: 24 },
+            { title: "다음 달 계획", from: 27, to: 29 },
+        ].map(({ title, from, to }, index) => ({
+            id: `studio-range-${index}`, title, categoryId: categories[index % 2].id,
+            startAt: `${dateInMonth(from)}T09:00:00+09:00`,
+            endAt: `${dateInMonth(to)}T18:00:00+09:00`,
+            isAllDay: from !== to, repeat: 0, completions: [],
+        }));
+        let previewTodos = widgetPreview && q.get("ranges") === "1" ? monthlyRanges : fixture;
+        if (q.get("planner") === "1") {
+            const times = [["09:10","09:40"],["09:35","10:10"],["10:20","10:30"],["11:00","12:00"]];
+            previewTodos = previewTodos.map((todo, index) => {
+                const range = times[index];
+                if (!range) return todo;
+                return {...todo, startAt:`${day}T${range[0]}:00+09:00`, endAt:`${day}T${range[1]}:00+09:00`};
+            });
+        }
+        useTodoStore.setState({todos:isEmpty ? [] : previewTodos});
         useCategoryStore.setState({categories});
         const timelineFixture: ProjectTaskType[] = Array.from({length:13},(_,index)=>{
             const [start,end]=index===0?[3,4]:index===1?[3,5]:index===2?[4,6]:index===12?[6,8]:[9+(index-3)*2,10+(index-3)*2];

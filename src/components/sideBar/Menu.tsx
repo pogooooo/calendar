@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
 import SidebarMenuButton from "@/components/button/sidebarMenu/SidebarMenuButton";
 import { usePathname } from "next/navigation";
 import { useScreenNavigation } from "@/components/navigation/useScreenNavigation";
-import { Layers, Calendar, Kanban, Trophy, Cake, MonitorDown, Search } from "lucide-react";
+import { Layers, Calendar, Kanban, Trophy, Cake, MonitorDown, Search, LayoutGrid } from "lucide-react";
 import { openQuickNavigation } from "@/components/navigation/QuickNavigation";
 import NavIcon from "@/assets/NavIcon";
 import { useT } from "@/i18n/useT";
-import { isDesktopApp } from "@/lib/apiBase";
+import usePresentation from "@/hooks/usePresentation";
 import { usePickTheme, useThemeFamily, type ThemeImpls } from "@/styles/themed";
 import * as CelestialS from "./celestial/CelestialSideBar.styles";
 import * as MapleS from "./maple/MapleSideBar.styles";
@@ -26,9 +25,7 @@ const Menu = ({ activePath }: { activePath?: string }) => {
     const pathname = activePath ?? path;
     const t = useT();
 
-    // 데스크톱 앱에서는 이미 설치된 상태라 안내가 필요 없다.
-    const [showDownload, setShowDownload] = useState(false);
-    useEffect(() => setShowDownload(!isDesktopApp()), []);
+    const presentation = usePresentation();
 
     // 아이콘은 갈래마다 다르다 — Celestial 은 lucide 선 아이콘, Maple 은 먹 아이콘 시트(D1)
     const items = [
@@ -37,7 +34,7 @@ const Menu = ({ activePath }: { activePath?: string }) => {
         { path: "/project", label: t.sidebar.project, icon: <NavIcon name="project" size={26} fallback={<Kanban size={26} />} /> },
         { path: "/challenge", label: t.sidebar.challenge, icon: <NavIcon name="challenge" size={26} fallback={<Trophy size={26} />} /> },
         { path: "/anniversary", label: t.sidebar.anniversary, icon: <NavIcon name="anniversary" size={26} fallback={<Cake size={26} />} /> },
-        ...(showDownload ? [{ path: "/download", label: t.sidebar.download, icon: <NavIcon name="download" size={26} fallback={<MonitorDown size={26} />} /> }] : []),
+        ...(presentation === "web" ? [{ path: "/download", label: t.sidebar.download, icon: <NavIcon name="download" size={26} fallback={<MonitorDown size={26} />} /> }] : []),
     ];
 
     return(
@@ -46,6 +43,17 @@ const Menu = ({ activePath }: { activePath?: string }) => {
             <SidebarMenuButton label={gem ? t.interaction.quickFind : `${t.interaction.quickFind} · Ctrl K`}
                 title={gem ? `${t.interaction.quickFind} · Ctrl K` : undefined} aria-keyshortcuts="Control+K Meta+K"
                 onClick={openQuickNavigation}><Search size={24} /></SidebarMenuButton>
+
+            {presentation === "desktop-app" && (
+                <SidebarMenuButton
+                    type="button"
+                    data-widget-settings-shortcut
+                    label={t.sidebar.widgetSettings}
+                    onClick={() => navigate("/settings?tab=widget")}
+                >
+                    <LayoutGrid size={21} aria-hidden="true" />
+                </SidebarMenuButton>
+            )}
 
             {items.map((item, i) => (
                 <SidebarMenuButton

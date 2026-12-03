@@ -131,7 +131,7 @@ export default function Dialog({
     const actions = (
         <S.Actions>
             {cancelLabel && (
-                <S.ActionButton ref={cancelRef} type="button" $tone="plain" onClick={() => onResolve(false)}>
+                <S.ActionButton ref={cancelRef} type="button" $tone="plain" data-lagoon-action="default" onClick={() => onResolve(false)}>
                     {cancelLabel}
                 </S.ActionButton>
             )}
@@ -139,6 +139,7 @@ export default function Dialog({
                 ref={confirmRef}
                 type="button"
                 $tone={kind === "danger" ? "danger" : "go"}
+                data-lagoon-action={kind === "danger" ? "danger" : "primary"}
                 onClick={() => onResolve(true)}
             >
                 {confirmLabel}

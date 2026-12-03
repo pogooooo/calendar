@@ -8,6 +8,7 @@
 import styled, { css } from "styled-components";
 import * as C from "../celestial/SidebarMenuButton.styles";
 import { EASE, focusRing, ink } from "@/styles/ocean/water";
+import { bubbleFilm, bubbleFilmDepth } from "@/styles/ocean/bubbleFilm";
 import { withAlpha } from "@/styles/color";
 
 export * from "../celestial/SidebarMenuButton.styles";
@@ -109,6 +110,11 @@ export const SidebarButton = styled(C.SidebarButton)`
 
     ${(p) => p.$active && chosen}
     &[aria-current="page"] { ${chosen} }
+    ${(p) => p.$active && css`${bubbleFilm(true, "14px")} ${bubbleFilmDepth}`}
+    &[aria-current="page"] {
+        ${bubbleFilm(true, "14px")}
+        ${bubbleFilmDepth}
+    }
 
     /* 손가락 화면 — 꼬리표 대신 아이콘 밑에 늘 이름 (고른 표시는 면 색으로) */
     @media (hover: none) {
@@ -129,5 +135,23 @@ export const SidebarButton = styled(C.SidebarButton)`
         }
         &::after { display: none; }
         &:hover svg { transform: none; }
+    }
+
+    &&[data-widget-settings-shortcut] {
+        width: auto;
+        padding-inline: 9px;
+        gap: 5px;
+        flex-direction: row;
+        color: ${(p) => p.theme.colors.text};
+
+        > span {
+            position: static;
+            padding: 0;
+            color: inherit;
+            background: none;
+            box-shadow: none;
+            opacity: 1;
+            transform: none;
+        }
     }
 `;

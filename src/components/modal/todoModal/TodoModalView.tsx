@@ -47,7 +47,7 @@ export default function TodoModalView({
         <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="420px" ariaLabel={todo ? t.todo.update : t.todo.newTodo} ornamented>
             <S.FormWrapper onSubmit={handleSubmit} aria-busy={isSaving} data-todo-form data-mobile-todo={mobile || undefined}>
                 <MobileFormDetails />
-                <S.Header>
+                <S.Header data-lagoon-heading="editor">
                     <input
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}

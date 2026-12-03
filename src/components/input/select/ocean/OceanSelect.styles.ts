@@ -5,6 +5,7 @@
  */
 import styled from "styled-components";
 import * as C from "../celestial/CelestialSelect.styles";
+import { bubbleFilm } from "@/styles/ocean/bubbleFilm";
 import { EASE, ink, surface, tideInput } from "@/styles/ocean/water";
 import { MOBILE } from "@/styles/breakpoints";
 import { checkMark, chevronMark, menuIn, menuRow } from "@/components/modal/baseModal/ocean/oceanLayer";
@@ -13,6 +14,7 @@ export * from "../celestial/CelestialSelect.styles";
 
 export const Trigger = styled(C.Trigger)`
     ${tideInput}
+    ${bubbleFilm(false,"12px")}
     gap: 8px;
     padding: ${(p) => (p.$size === "sm" ? "5px 8px" : "7px 10px")};
     font-family: ${(p) => p.theme.fonts.body};

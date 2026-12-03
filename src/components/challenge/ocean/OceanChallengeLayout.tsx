@@ -165,11 +165,11 @@ export default function OceanChallengeLayout({
 
     /* 머리줄 — 갤러리: 제목·개수 | 거르개·새 챌린지 / 무대: ‹ 챌린지 / 이름 | 앞뒤·고치기·지우기 */
     const bar = (sel: ChallengeType | null) => (
-        <O.Bar ref={barRef}>
+        <O.Bar ref={barRef} data-lagoon-heading="page">
             {sel ? (
                 <>
                     <O.Crumbs>
-                        <O.Back type="button" onClick={() => select(null)}>
+                        <O.Back data-lagoon-action="default" type="button" onClick={() => select(null)}>
                             <ChevronLeft />{tr.title}
                         </O.Back>
                         <O.Slash aria-hidden="true">/</O.Slash>
@@ -178,17 +178,17 @@ export default function OceanChallengeLayout({
                     <O.Tools>
                         {at >= 0 && order.length > 1 && (
                             <O.Stepper>
-                                <O.IconButton type="button" onClick={() => step(-1)} disabled={at <= 0} aria-label={tr.prev} title={tr.prev}>
+                                <O.IconButton data-lagoon-action="default" type="button" onClick={() => step(-1)} disabled={at <= 0} aria-label={tr.prev} title={tr.prev}>
                                     <ChevronLeft />
                                 </O.IconButton>
                                 <span className="pos">{at + 1} / {order.length}</span>
-                                <O.IconButton type="button" onClick={() => step(1)} disabled={at >= order.length - 1} aria-label={tr.next} title={tr.next}>
+                                <O.IconButton data-lagoon-action="default" type="button" onClick={() => step(1)} disabled={at >= order.length - 1} aria-label={tr.next} title={tr.next}>
                                     <ChevronRight />
                                 </O.IconButton>
                             </O.Stepper>
                         )}
-                        <O.IconButton type="button" onClick={() => onEdit(sel)} aria-label={tr.edit} title={tr.edit}><Pencil /></O.IconButton>
-                        <O.IconButton type="button" $danger onClick={onDelete} aria-label={tr.delete} title={tr.delete}><Trash2 /></O.IconButton>
+                        <O.IconButton data-lagoon-action="default" type="button" onClick={() => onEdit(sel)} aria-label={tr.edit} title={tr.edit}><Pencil /></O.IconButton>
+                        <O.IconButton data-lagoon-action="danger" type="button" $danger onClick={onDelete} aria-label={tr.delete} title={tr.delete}><Trash2 /></O.IconButton>
                     </O.Tools>
                 </>
             ) : (
@@ -199,7 +199,7 @@ export default function OceanChallengeLayout({
                     </O.Heading>
                     <O.Tools>
                         {filter}
-                        <O.NewButton type="button" onClick={onCreate}><Plus />{tr.new}</O.NewButton>
+                        <O.NewButton data-lagoon-action="primary" type="button" onClick={onCreate}><Plus />{tr.new}</O.NewButton>
                     </O.Tools>
                 </>
             )}
@@ -211,7 +211,7 @@ export default function OceanChallengeLayout({
         <O.Nothing>
             <EmptyArt kind="challenges" />
             <p>{tr.none}</p>
-            <O.NewButton type="button" onClick={onCreate}><Plus />{tr.new}</O.NewButton>
+            <O.NewButton data-lagoon-action="primary" type="button" onClick={onCreate}><Plus />{tr.new}</O.NewButton>
         </O.Nothing>
     ) : (
         <>
@@ -261,7 +261,7 @@ export default function OceanChallengeLayout({
                     </O.Meter>
 
                     {today === "mark" || today === "undo" ? (
-                        <O.TodayButton type="button" $undo={today === "undo"} onClick={onToggleToday} disabled={isCompletionSaving}>
+                        <O.TodayButton data-lagoon-action={today === 'undo' ? 'default' : 'primary'} type="button" $undo={today === "undo"} onClick={onToggleToday} disabled={isCompletionSaving}>
                             {today === "undo" ? <Undo2 /> : <Check />}
                             {today === "undo" ? tr.cancelToday : tr.doneToday}
                         </O.TodayButton>

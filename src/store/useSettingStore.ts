@@ -74,7 +74,7 @@ const useSettingStore = create<SettingState>()(
             font: 'default',
             fontSize: 'md',
             fontWeight: 'normal',
-            mobileAppearance: 'simple',
+            mobileAppearance: 'rich',
             setMobileAppearance: (mobileAppearance) => set({ mobileAppearance }),
             motion: 'full',
             setMotion: (motion) => set({ motion }),

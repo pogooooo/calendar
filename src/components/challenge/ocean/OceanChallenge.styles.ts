@@ -49,12 +49,24 @@ export const StickerGrid = styled(C.StickerGrid)`
     align-content: start;
     gap: 14px 4px;
     ${MOBILE} { grid-template-columns: repeat(7, 38px); gap: 10px 4px; }
+    html[data-presentation='mobile-app'] && {
+        grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:8px 4px;
+    }
 `;
 
 export const StickerSlot = styled(C.StickerSlot)`
     width: 42px;
     height: 42px;
     ${MOBILE} { width: 38px; height: 38px; }
+    html[data-presentation='mobile-app'] &&.record-slot {
+        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+        width:100%; min-width:0; height:auto; min-height:58px; margin:0; padding:3px 0;
+        background:transparent; box-shadow:none;
+        > span:first-child {display:block; width:32px; height:32px;}
+        .record-date {position:static; width:auto; line-height:1.2;}
+        &:disabled {opacity:.65;}
+        &[data-done]:disabled {opacity:1;}
+    }
 `;
 
 /* ── 틀 ──────────────────────────────────────────────────────────── */

@@ -26,6 +26,10 @@ export const Wrap = styled(C.Wrap)`
     margin: 10px 8px 0;
     padding: 4px 12px 8px;
     border-radius:0;
+    html[data-presentation='mobile-app'] && {
+        align-self:stretch; margin:12px 0 0; padding:0; min-width:0;
+        border:0;
+    }
 `;
 
 /** 머리 — [점] 10. 7 · WED ─── 4  일간 › (통째로 눌러 일간으로) */

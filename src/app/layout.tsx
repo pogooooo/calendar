@@ -48,7 +48,7 @@ if(${process.env.NODE_ENV === "development"}&&location.pathname.indexOf("/dev/de
 d.setAttribute("data-presentation",p);
 if(p==="desktop-widget")return;
 var s=JSON.parse(localStorage.getItem("setting-store")||"null");s=s&&s.state;
-if(p==="mobile-app")d.dataset.mobileAppearance=s&&s.mobileAppearance==="rich"?"rich":"simple";
+if(p==="mobile-app")d.dataset.mobileAppearance=s&&s.mobileAppearance==="simple"?"simple":"rich";
 var r=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 var m=r&&s&&s.motionOverOs===false?"off":((s&&s.motion)||"full");if(p==="mobile-app"&&d.dataset.mobileAppearance!=="rich"&&m==="full")m="gentle";d.setAttribute("data-theme-motion",m);
 if(!s||!s.theme)return;

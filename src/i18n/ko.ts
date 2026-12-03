@@ -262,6 +262,7 @@ const ko: Translations = {
     sidebar: {
         home: '홈',
         settings: '설정',
+        widgetSettings: '위젯 설정',
         categories: '카테고리',
         calendar: '캘린더',
         project: '프로젝트',

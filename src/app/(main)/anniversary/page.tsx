@@ -186,7 +186,7 @@ export default function AnniversaryPage() {
             <BaseModal isOpen={editing !== null} onClose={closeEdit} maxWidth="520px" ariaLabel={t.anniversaryPage.editTitle} ornamented>
                 {editing && (
                     <S.EditForm onSubmit={saveEdit} aria-busy={editSaving}>
-                        <h2>{t.anniversaryPage.editTitle}</h2>
+                        <h2 data-lagoon-heading="editor">{t.anniversaryPage.editTitle}</h2>
                         {renderFields(editing.draft, patch => setEditing(current =>
                             current && { ...current, draft: { ...current.draft, ...patch } }), true)}
                         {editError && <p role="alert">{t.alert.saveFailed}. {t.alert.retryLater}</p>}

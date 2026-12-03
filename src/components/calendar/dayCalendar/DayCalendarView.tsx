@@ -4,6 +4,7 @@ import * as React from "react";
 import {createPortal} from 'react-dom';
 import PanelHeightHandle, { type DayPanel } from "./PanelHeightHandle";
 import EngravedDayBar from "./celestial/EngravedDayBar";
+import OceanMobileHours from "./ocean/OceanMobileHours";
 import useIsMobile from "@/hooks/useIsMobile";
 import { DateActions, FocusPicker } from "./DayFocus.styles";
 import Select from "@/components/input/select/Select";
@@ -149,7 +150,7 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
         });
         React.useEffect(() => {
             const defaults = mobileApp
-                ? { ...DEFAULT_FOLD, timeline: family !== 'celestial', task: true, memo: true }
+                ? { ...DEFAULT_FOLD, timeline: family !== 'celestial' && family !== 'ocean', task: true, memo: true }
                 : DEFAULT_FOLD;
             try {
                 const saved = localStorage.getItem(foldKey);
@@ -167,7 +168,8 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
         const foldStart = React.useRef<{ panel: HTMLElement; height: number } | null>(null);
         const foldAnimation = React.useRef<Animation | null>(null);
         const timelinePosition = React.useRef<{ day: string; top: number } | null>(null);
-        const positionTimeline = gem || family === "celestial";
+        const mobileOcean = mobileApp && family === "ocean";
+        const positionTimeline = gem || family === "celestial" || mobileOcean;
         const toggleFold = React.useCallback((key: SectionKey) => {
             if (positionTimeline) {
                 const panel = contentRef.current?.querySelector<HTMLElement>(`[data-calendar-panel="${key}"]`);
@@ -219,7 +221,8 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
                 : marked[0] ?? rows[8];
             const scroll = row?.parentElement;
             if (!row || !scroll) return;
-            scroll.scrollTop += row.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+            const scaleHeight = scroll.querySelector('[data-planner-scale]')?.getBoundingClientRect().height ?? 0;
+            scroll.scrollTop += row.getBoundingClientRect().top - scroll.getBoundingClientRect().top - scaleHeight;
             positionedDay.current = dayKey;
         }, [dayKey, fold.timeline, positionTimeline, todayKey]);
         const titleRef = React.useRef<HTMLSpanElement>(null);
@@ -354,7 +357,12 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
                         <>
                         <S.TimeDragHint title={timeDragHint}>{mobileApp ? t.interaction.timeDragHandleHint : t.interaction.timeDragLabel}</S.TimeDragHint>
                         <RulerScroll flagFor={(r) => `${Math.round(r * 23).toString().padStart(2, "0")}:00`}>
-                            {hours.map((hour) => {
+                            {mobileOcean ? <OceanMobileHours todos={dayTodos} day={dayKey} hours={hours}
+                                addLabel={t.calendar.addTask} handleHint={timeDragHint} target={timeDrag.drag?.target}
+                                create={createAt} menu={showMenu} move={moveTime} consumeClick={timeDrag.consumeClick}
+                                begin={(event, todo, slot, handle) => {
+                                    if (!timeMoveSaving) timeDrag.begin(event,{todo,slot,y:event.clientY},{immediateTouch:handle});
+                                }} /> : hours.map((hour) => {
                                 const hourSlots = Array.from({ length: 6 }, (_, slotIdx) => getSlotTodos(hour, slotIdx));
                                 const { spans, lanes } = layoutHour(hourSlots);
                                 return (

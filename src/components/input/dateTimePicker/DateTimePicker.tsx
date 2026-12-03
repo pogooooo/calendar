@@ -255,7 +255,7 @@ export default function DateTimePicker({ value, onChange, mode = "datetime", ran
 
     return (
         <>
-            <S.Trigger ref={triggerRef} type="button" disabled={disabled} $open={open} aria-label={ariaLabel} aria-expanded={open} onClick={() => (open ? setOpen(false) : openPopover())}>
+            <S.Trigger ref={triggerRef} data-lagoon-action={S === OceanS ? 'field' : undefined} type="button" disabled={disabled} $open={open} aria-label={ariaLabel} aria-expanded={open} onClick={() => (open ? setOpen(false) : openPopover())}>
                 {showIcon && S !== CelestialS && <CalendarDays size={14} aria-hidden="true" />}
                 <span>{displayLabel ?? label}</span>
             </S.Trigger>
@@ -269,11 +269,11 @@ export default function DateTimePicker({ value, onChange, mode = "datetime", ran
                     transition={{ duration: motionLevel === 'off' ? 0 : motionLevel === 'gentle' ? .12 : .2, ease: [.22, 1, .36, 1] }}
                     style={{ top: pos.top, left: pos.left, ...(gem ? { animation: 'none' } : {}) }} onKeyDown={onGridKey} tabIndex={-1}>
                     <S.MonthNav>
-                        <button type="button" aria-label={t.calendar.prevMonth} onClick={() => setView(v => new Date(v.getFullYear(), v.getMonth() - 1, 1))}>
+                        <button type="button" data-lagoon-action="default" aria-label={t.calendar.prevMonth} onClick={() => setView(v => new Date(v.getFullYear(), v.getMonth() - 1, 1))}>
                             <ChevronLeft size={15} />
                         </button>
                         <strong ref={monthLabelRef}>{view.getFullYear()}. {view.getMonth() + 1}</strong>
-                        <button type="button" aria-label={t.calendar.nextMonth} onClick={() => setView(v => new Date(v.getFullYear(), v.getMonth() + 1, 1))}>
+                        <button type="button" data-lagoon-action="default" aria-label={t.calendar.nextMonth} onClick={() => setView(v => new Date(v.getFullYear(), v.getMonth() + 1, 1))}>
                             <ChevronRight size={15} />
                         </button>
                     </S.MonthNav>
@@ -338,7 +338,7 @@ export default function DateTimePicker({ value, onChange, mode = "datetime", ran
                     )}
 
                     <S.Foot>
-                        <button type="button" onClick={pickNow}>{mode === "datetime" ? f.now : f.today}</button>
+                        <button type="button" data-lagoon-action="default" onClick={pickNow}>{mode === "datetime" ? f.now : f.today}</button>
                         <button type="button" className="ok" onClick={closeToTrigger}>{f.done}</button>
                     </S.Foot>
                 </S.Popover>}

@@ -250,6 +250,7 @@ export interface Translations {
     sidebar: {
         home: string;
         settings: string;
+        widgetSettings: string;
         categories: string;
         calendar: string;
         project: string;

@@ -3,12 +3,13 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { useScreenNavigation } from "@/components/navigation/useScreenNavigation";
-import { Home, Calendar, Kanban, Trophy, MoreHorizontal, Layers, Cake, Settings, MonitorDown, X, Search, LogOut } from "lucide-react";
+import { Home, Calendar, Kanban, Trophy, MoreHorizontal, Layers, Cake, Settings, MonitorDown, X, Search, LogOut, LayoutGrid } from "lucide-react";
 import { openQuickNavigation } from "@/components/navigation/QuickNavigation";
 import useAuthStore from "@/store/useAuthStore";
 import NavIcon from "@/assets/NavIcon";
 import { useT } from "@/i18n/useT";
 import { isDesktopApp } from "@/lib/apiBase";
+import usePresentation from "@/hooks/usePresentation";
 import { MOBILE_BREAKPOINT, TAB_BAR_HEIGHT } from "@/styles/breakpoints";
 import { usePickTheme, type ThemeImpls } from "@/styles/themed";
 import * as CelestialS from "./celestial/CelestialMobileTabBar.styles";
@@ -28,6 +29,8 @@ export default function MobileTabBar({activePath}:{activePath?:string} = {}) {
     const routePathname = usePathname();
     const pathname = activePath ?? routePathname;
     const t = useT();
+    const presentation = usePresentation();
+    const desktopApp = presentation === "desktop-app";
     const [more, setMore] = React.useState(false);
     const [showDownload, setShowDownload] = React.useState(false);
     const sheetRef = React.useRef<HTMLDivElement>(null);
@@ -53,7 +56,7 @@ export default function MobileTabBar({activePath}:{activePath?:string} = {}) {
         return ()=>{window.removeEventListener('keydown',onKey);if(previous?.isConnected) previous.focus({preventScroll:true});};
     },[more]);
 
-    React.useEffect(() => setShowDownload(!isDesktopApp()), []);
+    React.useEffect(() => setShowDownload(presentation === "web" && !isDesktopApp()), [presentation]);
     React.useEffect(() => setMore(false), [pathname]);
 
     // 아이콘은 갈래마다 다르다 — Celestial 은 lucide 선 아이콘, Maple 은 먹 아이콘 시트(D1)
@@ -92,13 +95,19 @@ export default function MobileTabBar({activePath}:{activePath?:string} = {}) {
             {more && (
                 <S.Sheet onClick={() => setMore(false)}>
                     <S.SheetBody ref={sheetRef} data-mobile-more role="dialog" aria-modal="true" aria-label={t.sidebar.more} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
-                        <S.SheetHead>
+                        <S.SheetHead data-lagoon-heading="editor">
                             <i />
                             {t.sidebar.more}
                             <S.CloseBtn data-more-close onClick={() => setMore(false)} aria-label={t.widgetShell.close}>
                                 <X size={16} />
                             </S.CloseBtn>
                         </S.SheetHead>
+                        {desktopApp && (
+                            <S.SheetRow $on={false} data-widget-settings-shortcut onClick={() => go("/settings?tab=widget")}>
+                                {!celestial && <LayoutGrid size={18} aria-hidden="true" />}
+                                <span>{t.sidebar.widgetSettings}</span>
+                            </S.SheetRow>
+                        )}
                         {extra.map(e => (
                             <S.SheetRow key={e.path} $on={!!isActive(e.path)} onClick={() => go(e.path)}>
                                 {!celestial && e.icon}

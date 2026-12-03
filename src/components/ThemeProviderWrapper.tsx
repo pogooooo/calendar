@@ -15,6 +15,7 @@ import MapleGround from "@/styles/maple/MapleGround";
 import CelestialGround from "@/styles/celestial/CelestialGround";
 import type { ThemeFamily } from "@/styles/themed";
 import OceanGround from '@/styles/ocean/OceanGround';
+import OceanMobileLagoon from '@/styles/ocean/OceanMobileLagoon';
 import ThemeAtmosphere from './ambient/ThemeAtmosphere';
 import FxStage from './fx/FxStage';
 import { MotionConfig } from 'framer-motion';
@@ -27,6 +28,7 @@ import { resolveThemeMotion } from '@/lib/presentationMotion';
 
 /** 갈래가 화면 전체에 얹는 한 겹 (종이결 같은 것). 없는 갈래는 아무것도 안 얹는다. */
 const GROUNDS: Partial<Record<ThemeFamily, React.ComponentType>> = { maple: MapleGround, celestial: CelestialGround, ocean: OceanGround };
+const MOBILE_GROUNDS: Partial<Record<ThemeFamily, React.ComponentType>> = { ocean: OceanMobileLagoon };
 
 export default function ThemeProviderWrapper({ children }: { children: React.ReactNode }) {
     const path = usePathname();
@@ -129,6 +131,7 @@ export default function ThemeProviderWrapper({ children }: { children: React.Rea
     }, [theme.family]);
 
     const Ground = GROUNDS[theme.family];
+    const MobileGround = MOBILE_GROUNDS[theme.family];
 
     // 첫 그림 전에 layout 의 PRE_PAINT 가 칠해 둔 바탕 — 이제 갈래의 Ground 가 칠하므로 걷는다
     // (남겨 두면 html 의 바탕을 덮어 테마를 바꿔도 처음 색이 비쳤다). 위젯 창의 투명은 제 것이라 손대지 않는다
@@ -159,6 +162,7 @@ export default function ThemeProviderWrapper({ children }: { children: React.Rea
             <GlobalScrollbar />
             <PresentationDetails />
             {!gemGallery && Ground && <Ground />}
+            {presentation === "mobile-app" && MobileGround && <MobileGround />}
             <GlobalTypography
                 $sizePx={getFontSize(fontSizeKey).px}
                 $weight={getFontWeight(fontWeightKey).weight}

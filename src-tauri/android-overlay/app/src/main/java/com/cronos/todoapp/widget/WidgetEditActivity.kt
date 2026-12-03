@@ -1,7 +1,6 @@
 package com.cronos.todoapp.widget
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -37,6 +36,7 @@ class WidgetEditActivity : Activity() {
     private lateinit var sheet: LinearLayout
     private lateinit var footer: LinearLayout
     private var saveButton: TextView? = null
+    private var confirmation: LinearLayout? = null
     private var fieldParent: LinearLayout? = null
     private lateinit var status: TextView
     private var day = ""
@@ -154,6 +154,7 @@ class WidgetEditActivity : Activity() {
     private fun header(title: String, back: Boolean = false) {
         sheet.removeAllViews()
         fieldParent = null; footer.removeAllViews(); footer.visibility = View.GONE; saveButton = null
+        confirmation = null
         add(row(text(title, 20f), button(if (back) "목록" else "닫기") { leaveForm { if (back) showDay() else finish() } }))
         status = text("", 13f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; setTextColor(palette.muted) }
         add(status)
@@ -329,8 +330,10 @@ class WidgetEditActivity : Activity() {
     private fun draft() = listOf(titleInput?.text, memoInput?.text, categories.optJSONObject(categoryInput?.selectedItemPosition ?: -1)?.optString("id"), allDayInput?.isChecked, start.timeInMillis, end.timeInMillis).joinToString("\u0000")
     private fun leaveForm(leave: () -> Unit) {
         if (initialDraft != null && initialDraft != draft()) {
-            AlertDialog.Builder(this).setTitle("변경 사항을 저장하지 않고 닫을까요?")
-                .setNegativeButton("계속 작성", null).setPositiveButton("닫기") { _, _ -> initialDraft = null; leave() }.show()
+            confirmInline("변경 사항을 저장하지 않고 닫을까요?", "계속 작성", "닫기") {
+                initialDraft = null
+                leave()
+            }
         } else leave()
     }
     @Deprecated("The native sheet handles back navigation with draft protection")
@@ -379,11 +382,29 @@ class WidgetEditActivity : Activity() {
     private fun confirmDelete(todo: JSONObject, selected: JSONObject?) {
         val repeating = todo.optInt("repeat") > 0
         val key = selected?.optString("completionDate")?.takeIf { it.isNotBlank() } ?: day
-        AlertDialog.Builder(this).setTitle(if (repeating) "$key 회차를 삭제할까요?" else "이 할 일을 삭제할까요?")
-            .setMessage(if (repeating) "다른 날짜의 반복 일정은 유지됩니다." else todo.optString("title"))
-            .setNegativeButton("취소", null).setPositiveButton("삭제") { _, _ ->
-                mutate { client.request("DELETE", "/api/widget/todo?id=${client.query(todo.getString("id"))}" + if (repeating) "&targetDate=${client.query(key)}" else "") }
-            }.show()
+        val prompt = if (repeating) "$key 회차만 삭제할까요? 다른 회차는 유지됩니다." else "이 할 일을 삭제할까요?"
+        confirmInline(prompt, "취소", "삭제") {
+            val id = client.query(todo.getString("id"))
+            val target = if (repeating) "&targetDate=${client.query(key)}" else ""
+            mutate { client.request("DELETE", "/api/widget/todo?id=$id$target") }
+        }
+    }
+    private fun confirmInline(prompt: String, cancelLabel: String, actionLabel: String, confirm: () -> Unit) {
+        clearConfirmation()
+        val banner = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(prompt, 14f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE })
+            addView(row(button(cancelLabel) { clearConfirmation() }, button(actionLabel) {
+                clearConfirmation()
+                confirm()
+            }))
+        }
+        footer.addView(banner, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        confirmation = banner
+    }
+    private fun clearConfirmation() {
+        confirmation?.let { footer.removeView(it) }
+        confirmation = null
     }
     private fun mutate(write: () -> JSONObject) {
         if (busy) return
@@ -400,12 +421,13 @@ class WidgetEditActivity : Activity() {
                 add(button("목록 새로 불러오기") { loadDay() })
             } else {
                 items = data.optJSONArray("items") ?: JSONArray(); categories = data.optJSONArray("categories") ?: categories
-                showDay(); status.text = "저장했습니다."
+                showDay()
             }
         })
     }
     private fun request(work: () -> JSONObject, success: (JSONObject) -> Unit, failed: (Throwable) -> Unit = { status.text = message(it) }) {
         if (busy) return
+        clearConfirmation()
         busy = true; status.text = "처리 중…"
         saveButton?.isEnabled = false; saveButton?.text = "저장 중…"
         fun enableFields(view: View, enabled: Boolean) {

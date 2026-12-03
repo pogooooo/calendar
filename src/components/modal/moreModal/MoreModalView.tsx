@@ -40,7 +40,7 @@ export default function MoreModalView({
     return (
         <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="360px" ariaLabel={t.popup.dayTodosTitle(date)}>
             <S.ContentWrapper>
-                <S.Header>
+                <S.Header data-lagoon-heading="editor">
                     <span className="title-text">{t.popup.dayTodosTitle(date)}</span>
                     <button type="button" className="close-btn" onClick={onClose} aria-label={t.interaction.dismiss}>
                         <X size={20} />

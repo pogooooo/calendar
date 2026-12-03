@@ -13,7 +13,7 @@ export default function OceanHomeLayout(p: HomeLayoutProps) {
     return <S.Bento data-theme-layout="ocean-home">
         <S.Day {...p.listProps}>
             {p.arch}
-            <S.Controls>{p.navigation}</S.Controls>
+            <S.Controls data-lagoon-heading="date">{p.navigation}</S.Controls>
             <S.List>{p.today}</S.List>
         </S.Day>
         <S.Cards>

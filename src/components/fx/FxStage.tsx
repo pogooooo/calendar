@@ -290,7 +290,7 @@ export default function FxStage() {
             if (motionRef.current === "off" || document.hidden) return;
             // 테마를 바꾸면 새 갈래의 모듈이 들어온 뒤에 인사한다
             if (raw.kind === "theme") { welcome.current = performance.now(); return; }
-            if (motionRef.current === "gentle" && raw.kind === "page") return;
+            if (raw.kind === "page" && (motionRef.current === "gentle" || (family === "ocean" && presentation === "mobile-app"))) return;
             buzz(raw);
             if (outlineStickers && raw.kind === "sticker") return;
             const e = place(raw);
@@ -305,7 +305,7 @@ export default function FxStage() {
             void play(e);
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [suppressFx, outlineStickers]);
+    }, [suppressFx, outlineStickers, family, presentation]);
 
     // 화면을 옮김 (처음 뜰 때는 빼고). 로그인 직후의 옮김은 효과 대신 인사를 한다
     const firstPath = useRef(true);

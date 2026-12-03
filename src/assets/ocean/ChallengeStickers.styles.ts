@@ -30,6 +30,12 @@ export const Sticker = styled.span<{ $on: boolean; $animate: boolean }>`
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     user-select: none;
+    html[data-presentation='mobile-app'] & {
+        border:1px solid var(--lagoon-edge); font-size:.74rem;
+        color:${p => p.$on ? '#f3fff9' : 'var(--lagoon-ink)'};
+        background:${p => p.$on ? 'var(--lagoon-primary-glass)' : 'var(--lagoon-glass)'}, var(--lagoon-still) 68% 55% / cover;
+        box-shadow:inset 0 1px 0 var(--lagoon-rim),inset 0 -1px 0 var(--lagoon-edge);
+    }
     transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
     ${(p) => p.$animate && css`
         animation: ${p.$on ? fill : clear} 0.28s ${EASE};

@@ -9,6 +9,7 @@
 import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialHome.styles";
 import { bubbleCheck, focusRing, hairline, ink, label, seaButton, tideInput } from "@/styles/ocean/water";
+import { bubbleFilm, bubbleFilmDepth } from "@/styles/ocean/bubbleFilm";
 import { withAlpha } from "@/styles/color";
 import { MOBILE } from "@/styles/breakpoints";
 
@@ -92,6 +93,7 @@ export const NavButton = styled(C.NavButton)`
     & > span { width: 20px !important; height: 20px !important; }
     &:hover { filter: none; opacity: 1; }
     ${focusRing}
+    ${bubbleFilm()}
     ${MOBILE} { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
 `;
 
@@ -113,6 +115,7 @@ export const DayPick = styled(C.DayPick)`
         color: ${(p) => p.theme.colors.text};
         svg { color: ${(p) => p.theme.colors.textSecondary}; }
     }
+    button[aria-expanded] { ${bubbleFilm()} }
 
     ${MOBILE} {
         min-width: 0;
@@ -128,6 +131,7 @@ export const TodayButton = styled(C.TodayButton)`
     font-size: 0.78rem;
     letter-spacing: 0;
     &:hover:not(:disabled) { box-shadow: none; }
+    ${bubbleFilm()}
 
     ${MOBILE} {
         flex-basis: auto;
@@ -196,6 +200,11 @@ export const QuickForm = styled(C.QuickForm)`
         color: ${(p) => p.theme.colors.textSecondary};
         background-color: ${(p) => ink(p.theme, 0.06)};
     }
+    button.detail { ${bubbleFilm()} }
+    button[type="submit"] {
+        ${bubbleFilm(true)}
+        &:not(:disabled) { ${bubbleFilmDepth} }
+    }
 
     ${MOBILE} {
         height: 44px;
@@ -215,6 +224,7 @@ export const Scroll = styled(C.Scroll)`
     display: flex;
     flex-direction: column;
     ${MOBILE} { display: block; }
+    html[data-presentation='mobile-app'] & > [data-home-row] + [data-home-row] { margin-top:7px; }
 `;
 
 export const Empty = styled(C.Empty)`
@@ -296,6 +306,7 @@ export const PillarAdd = styled(C.PillarAdd)`
     padding: 0;
     border-radius: 8px;
     &:hover { box-shadow: none; }
+    ${bubbleFilm()}
     ${MOBILE} { width: 36px; height: 36px; }
 `;
 

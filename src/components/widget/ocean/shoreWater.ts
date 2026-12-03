@@ -1,0 +1,281 @@
+import { shoreFragment } from "./shoreShader";
+
+type Motion = "full" | "gentle" | "off";
+export interface ShoreSettings {
+    dark: boolean;
+    body: number;
+    ornaments: number;
+    motion: Motion;
+}
+
+const vertex =
+    "attribute vec2 position; varying vec2 vUv; void main(){vUv=.5+.5*position;gl_Position=vec4(position,0.,1.);}";
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
+
+/** One small surface per window. The static optical layers remain available on context loss. */
+function waterProgram(canvas: HTMLCanvasElement) {
+    const gl = canvas.getContext("webgl", {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "low-power",
+    });
+    if (!gl) return null;
+    const program = gl.createProgram();
+    const buffer = gl.createBuffer();
+    if (!program || !buffer) {
+        gl.deleteProgram(program);
+        gl.deleteBuffer(buffer);
+        return null;
+    }
+    function attach(type: number, source: string) {
+        const shader = gl!.createShader(type);
+        if (!shader) return false;
+        gl!.shaderSource(shader, source);
+        gl!.compileShader(shader);
+        const ok = gl!.getShaderParameter(shader, gl!.COMPILE_STATUS);
+        if (ok) gl!.attachShader(program!, shader);
+        gl!.deleteShader(shader);
+        return ok;
+    }
+    function dispose() {
+        gl!.deleteBuffer(buffer);
+        gl!.deleteProgram(program);
+    }
+    if (!attach(gl.VERTEX_SHADER, vertex) || !attach(gl.FRAGMENT_SHADER, shoreFragment)) {
+        dispose();
+        return null;
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        dispose();
+        return null;
+    }
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const position = gl.getAttribLocation(program, "position");
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    const uniform = (key: string) => gl.getUniformLocation(program, key);
+    const time = uniform("uTime"),
+        size = uniform("uRes"),
+        mode = uniform("uDark"),
+        body = uniform("uBody"),
+        ornaments = uniform("uOrnaments"),
+        mouse = uniform("uMouse"),
+        hover = uniform("uMouseOn"),
+        bubbles = uniform("uBubbles[0]"),
+        clicks = uniform("uClicks[0]");
+    gl.uniform1f(uniform("uHQ"), 1);
+    return {
+        dispose,
+        draw(
+            t: number,
+            s: ShoreSettings,
+            x: number,
+            y: number,
+            active: number,
+            optics: Float32Array,
+            impacts: Float32Array,
+        ) {
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.uniform2f(size, canvas.width, canvas.height);
+            gl.uniform1f(time, t);
+            gl.uniform1f(mode, Number(s.dark));
+            gl.uniform1f(body, s.body);
+            gl.uniform1f(ornaments, s.ornaments);
+            gl.uniform2f(mouse, x, 1 - y);
+            gl.uniform1f(hover, active * s.ornaments);
+            gl.uniform3fv(bubbles, optics);
+            gl.uniform3fv(clicks, impacts);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        },
+    };
+}
+
+export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSettings) {
+    const host = layer.closest<HTMLElement>("[data-widget]");
+    const canvas = layer.querySelector("canvas");
+    if (!host || !canvas) return;
+    const drops = Array.from(layer.querySelectorAll<HTMLElement>("[data-drop]"));
+    const optics = new Float32Array(12),
+        impacts = new Float32Array(12).fill(-100);
+    let water: ReturnType<typeof waterProgram> = null;
+    let visible = false,
+        lost = false,
+        tried = false,
+        width = 1,
+        height = 1,
+        t = 18,
+        last = 0,
+        raf = 0;
+    let x = 0.5,
+        y = 0.5,
+        tx = 0.5,
+        ty = 0.5,
+        inside = false,
+        hover = 0,
+        index = 0;
+    let geometry: { x: number; y: number; radius: number }[] = [];
+    const cancel = () => {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+    };
+    const start = () => {
+        if (
+            !raf &&
+            visible &&
+            !document.hidden &&
+            !lost &&
+            settings().motion !== "off" &&
+            settings().ornaments > 0
+        )
+            raf = requestAnimationFrame(frame);
+    };
+    function measure() {
+        width = layer.clientWidth;
+        height = layer.clientHeight;
+        if (!width || !height) return;
+        const scale = Math.min(0.75, 480 / Math.max(width, height));
+        canvas!.width = Math.max(1, Math.round(width * scale));
+        canvas!.height = Math.max(1, Math.round(height * scale));
+        geometry = drops.map((el) => ({
+            x: el.offsetLeft + el.offsetWidth / 2,
+            y: el.offsetTop + el.offsetHeight / 2,
+            radius: el.offsetWidth / 2,
+        }));
+        start();
+    }
+    function frame(now: number) {
+        raf = 0;
+        const s = settings();
+        if (!visible || document.hidden || lost || s.motion === "off" || !s.ornaments) return;
+        if (last && now - last < (s.motion === "gentle" ? 100 : 42)) {
+            start();
+            return;
+        }
+        const dt = last ? Math.min((now - last) / 1000, 0.15) : 0.04;
+        last = now;
+        if (!tried) {
+            tried = true;
+            water = waterProgram(canvas!);
+        }
+        t += dt * (s.motion === "gentle" ? 0.34 : 1.14);
+        const ease = 1 - Math.exp(-dt * 9);
+        x += (tx - x) * ease;
+        y += (ty - y) * ease;
+        hover += ((inside && s.motion === "full" ? 1 : 0) - hover) * ease;
+        geometry.forEach((g, i) => {
+            const dx = g.x - x * width,
+                dy = g.y - y * height,
+                dist = Math.hypot(dx, dy),
+                reach = g.radius + 62;
+            const pressure = hover * Math.max(0, 1 - dist / reach) * 11;
+            const ox = Math.sin(t * 0.47 + i * 1.8) * 2 + (dx / (dist + 1)) * pressure,
+                oy = Math.sin(t * 0.33 + i * 1.65) * 5 + (dy / (dist + 1)) * pressure;
+            drops[i].style.transform = `translate(${ox.toFixed(2)}px,${oy.toFixed(2)}px)`;
+            optics.set(
+                [(g.x + ox) / height, 1 - (g.y + oy) / height, (g.radius / height) * s.ornaments],
+                3 * i,
+            );
+        });
+        if (water) {
+            water.draw(t, s, x, y, hover, optics, impacts);
+            layer.dataset.live = "";
+        } else layer.style.setProperty("--shore-shift", Math.sin(t * 0.24) * 3 + "%");
+        start();
+    }
+    function position(e: PointerEvent | MouseEvent) {
+        const r = layer.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        tx = clamp((e.clientX - r.left) / r.width);
+        ty = clamp((e.clientY - r.top) / r.height);
+    }
+    const move = (e: PointerEvent) => {
+        position(e);
+        inside = true;
+    };
+    const leave = () => {
+        inside = false;
+    };
+    const touchEnd = (e: PointerEvent) => {
+        if (e.pointerType === "touch") leave();
+    };
+    function click(e: MouseEvent) {
+        if (settings().motion !== "full") return;
+        if (e.detail) position(e);
+        else if (e.target instanceof Element) {
+            const rect = e.target.getBoundingClientRect(),
+                r = layer.getBoundingClientRect();
+            tx = clamp((rect.left + rect.width / 2 - r.left) / r.width);
+            ty = clamp((rect.top + rect.height / 2 - r.top) / r.height);
+        }
+        impacts.set([tx, 1 - ty, t], 3 * (index++ % 4));
+        if (!water) {
+            const ring = document.createElement("i");
+            ring.className = "shore-impact";
+            ring.style.left = tx * 100 + "%";
+            ring.style.top = ty * 100 + "%";
+            if (layer.querySelectorAll(".shore-impact").length >= 4)
+                layer.querySelector(".shore-impact")?.remove();
+            layer.append(ring);
+            ring.addEventListener("animationend", () => ring.remove(), { once: true });
+        }
+    }
+    const onLoss = (e: Event) => {
+        e.preventDefault();
+        lost = true;
+        cancel();
+        delete layer.dataset.live;
+        water = null;
+    };
+    const onRestore = () => {
+        lost = false;
+        tried = false;
+        start();
+    };
+    const visibility = () => {
+        if (document.hidden) cancel();
+        else start();
+    };
+    const io = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) start();
+        else cancel();
+    });
+    io.observe(layer);
+    const ro = new ResizeObserver(measure);
+    ro.observe(layer);
+    measure();
+    host.addEventListener("pointermove", move);
+    host.addEventListener("pointerdown", move);
+    host.addEventListener("pointerleave", leave);
+    host.addEventListener("pointerup", touchEnd);
+    host.addEventListener("pointercancel", leave);
+    host.addEventListener("click", click, true);
+    canvas.addEventListener("webglcontextlost", onLoss);
+    canvas.addEventListener("webglcontextrestored", onRestore);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+        cancel();
+        io.disconnect();
+        ro.disconnect();
+        host.removeEventListener("pointermove", move);
+        host.removeEventListener("pointerdown", move);
+        host.removeEventListener("pointerleave", leave);
+        host.removeEventListener("pointerup", touchEnd);
+        host.removeEventListener("pointercancel", leave);
+        host.removeEventListener("click", click, true);
+        canvas.removeEventListener("webglcontextlost", onLoss);
+        canvas.removeEventListener("webglcontextrestored", onRestore);
+        document.removeEventListener("visibilitychange", visibility);
+        water?.dispose();
+        delete layer.dataset.live;
+        drops.forEach((el) => el.style.removeProperty("transform"));
+        layer.querySelectorAll(".shore-impact").forEach((el) => el.remove());
+    };
+}

@@ -4,7 +4,7 @@
  *
  * 금빛 테두리·마름모 손잡이·검은 그라데이션 머리(Celestial), 잎·먹선(Maple) 대신:
  * 손잡이는 짧은 막대, 머리 줄은 바탕 없이 단추 셋(올리면 옅게 칠해지고 닫기만 산호빛), 설정은 칩·머리카락 선.
- * 위젯은 투명한 창이라 끝없는 움직임·빛무리는 두지 않는다 (가만히 둔 위젯은 다시 칠하지 않는다).
+ * 수면의 움직임과 커서에 반응하는 기포는 OceanWidgetDecor에서 한 겹으로 그린다.
  */
 import styled from "styled-components";
 import * as C from "../celestial/CelestialWidgetShell.styles";
@@ -17,19 +17,16 @@ const dark = (p: { theme: { mode: string } }) => p.theme.mode === "dark";
 
 export const Shell = styled(C.Shell)`
     --widget-pad: 12px;
+    container-type:inline-size;
     border: 1px solid ${(p) => hairline(p.theme, true)};
     border-radius: ${R.lg};
 `;
 export const BackgroundSurface = styled(Shell)`
     ${C.backdropLayer}
+    &[data-widget-background-mode="theme"][data-ornate="true"] { visibility: hidden; }
     &[data-widget-background-mode="theme"]::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(110deg,
-            ${(p) => withAlpha(p.theme.baseColors?.surface ?? p.theme.colors.surface, dark(p) ? .68 : .48)},
-            transparent), url("/themes/ocean/widget-lagoon.webp") center / cover;
-        opacity: ${(p) => dark(p) ? .22 : .72};
+        content: ""; position: absolute; inset: 0;
+        background: url("/themes/ocean/shore-${p=>p.theme.mode}.webp") center / cover;
     }
 `;
 

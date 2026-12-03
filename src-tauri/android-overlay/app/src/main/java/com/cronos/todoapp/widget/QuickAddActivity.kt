@@ -24,7 +24,6 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -300,7 +299,6 @@ class QuickAddActivity : Activity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (result.ok) {
-                    Toast.makeText(this, label("qaSaved", "추가했어요"), Toast.LENGTH_SHORT).show()
                     finish()
                 } else {
                     setBusy(false)

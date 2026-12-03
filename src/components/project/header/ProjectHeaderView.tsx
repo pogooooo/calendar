@@ -28,7 +28,7 @@ const ProjectHeaderView = React.forwardRef<HTMLDivElement, ProjectHeaderProps>((
     const mobile = useMobilePresentation();
     return (
         <S.HeaderWrapper ref={ref}>
-            <S.Header>
+            <S.Header data-lagoon-heading="page">
                 <S.HeaderTitle>
                     <S.TitleText>{t.home.project}</S.TitleText>
                     {selectedCategory && (
