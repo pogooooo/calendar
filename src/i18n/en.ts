@@ -210,6 +210,7 @@ const en: Translations = {
         timezoneAutoHint: "Match this device's time zone",
     },
     widgetShell: {
+        moveHint: 'Drag to move. On Windows, snap to nearby widgets or hold Alt to move freely.',
         appearance: 'Widget appearance',
         background: 'Background',
         theme: 'Theme',

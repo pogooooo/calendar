@@ -211,6 +211,7 @@ const ko: Translations = {
         timezoneAutoHint: '이 기기의 시간대로 맞춥니다',
     },
     widgetShell: {
+        moveHint: '드래그해 이동 · Windows에서 가까운 위젯에 맞춰집니다. Alt를 누르면 자유롭게 이동합니다.',
         appearance: '위젯 꾸미기',
         background: '배경',
         theme: '테마',

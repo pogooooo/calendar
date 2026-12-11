@@ -10,6 +10,10 @@ const subscribe = (changed: () => void) => {
     window.addEventListener('cronos-presentation', changed);
     return () => window.removeEventListener('cronos-presentation', changed);
 };
+export function useDesktopShell() {
+    return useSyncExternalStore(subscribe, isDesktopShell, () => false);
+}
+
 const snapshot = (): Presentation => {
     // The development studio exercises the real presentation policy without impersonating Tauri.
     if (process.env.NODE_ENV === 'development' && location.pathname.startsWith('/dev/design')) {

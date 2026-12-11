@@ -198,6 +198,7 @@ export interface Translations {
         timezoneAutoHint: string;
     };
     widgetShell: {
+        moveHint: string;
         appearance: string;
         background: string;
         theme: string;

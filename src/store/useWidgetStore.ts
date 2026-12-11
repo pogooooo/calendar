@@ -16,10 +16,11 @@ const defaultBg: WidgetBgSettings = { mode: "theme", opacity: 0.92, glassBlur: D
 
 // 목록은 lib/widgetKinds.ts 한 곳에서만 정한다.
 export type { WidgetKind } from "@/lib/widgetKinds";
-import type { WidgetKind } from "@/lib/widgetKinds";
+import { WIDGET_KINDS, type WidgetKind } from "@/lib/widgetKinds";
 
 type WidgetStore = Record<WidgetKind, WidgetSettings> & {
     update: (kind: WidgetKind, patch: Partial<WidgetSettings>) => void;
+    applyBackgroundToAll: (kind: WidgetKind) => void;
     updateBg: (kind: WidgetKind, patch: Partial<WidgetBgSettings>) => void;
     updatePriority: (kind: WidgetKind, priority: WidgetPriority) => void;
     updateAppearance: (kind: WidgetKind, patch: Partial<WidgetAppearance>) => void;
@@ -27,7 +28,7 @@ type WidgetStore = Record<WidgetKind, WidgetSettings> & {
 
 const useWidgetStore = create<WidgetStore>()(
     persist(
-        (set) => ({
+        (set, get) => ({
             weekly:       { bg: { ...defaultBg }, priority: "top" },
             monthly:      { bg: { ...defaultBg }, priority: "top" },
             today:        { bg: { ...defaultBg }, priority: "top" },
@@ -50,6 +51,24 @@ const useWidgetStore = create<WidgetStore>()(
                         bg: normalizeWidgetBackground({ ...normalizeWidgetBackground(s[kind].bg), ...patch }),
                     },
                 })),
+
+            applyBackgroundToAll: (kind) => {
+                const { mode, opacity, customColor, glassBlur, gloss } = normalizeWidgetBackground(get()[kind].bg);
+                // Another window's storage event may still be queued. Read its latest
+                // settings synchronously from localStorage before writing all kinds once.
+                void useWidgetStore.persist.rehydrate();
+                set(state => {
+                    const updates: Partial<Record<WidgetKind, WidgetSettings>> = {};
+                    for (const target of WIDGET_KINDS) {
+                        const current = state[target];
+                        updates[target] = {
+                            ...current,
+                            bg: normalizeWidgetBackground({ ...current.bg, mode, opacity, customColor, glassBlur, gloss }),
+                        };
+                    }
+                    return updates;
+                });
+            },
 
             updatePriority: (kind, priority) =>
                 set((s) => ({ [kind]: { ...s[kind], priority } })),

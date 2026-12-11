@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.3.18",
+    "date": "2026-12-12",
+    "notes": {
+      "ko": [
+        "Windows에서 바탕화면 위젯을 끌면 가까운 위젯의 가장자리나 중심에 맞춰집니다. Alt를 누른 채 끌면 자유롭게 배치할 수 있습니다.",
+        "데스크톱 위젯 꾸미기의 배경 탭에서 모든 위젯에 같은 배경을 적용할 수 있습니다. 글자색, 장식, 움직임 등은 각 위젯의 설정을 유지합니다.",
+        "Ocean 데스크톱 위젯의 ‘풍성하게’에 기존 물결을 복원하고, ‘잔잔하게’에서는 같은 물결이 25% 느리게 흐르도록 조정했습니다."
+      ],
+      "en": [
+        "Windows desktop widgets now snap to nearby edges and centers as you drag. Hold Alt to move freely.",
+        "Apply one background to all desktop widgets from the Background tab. Each widget keeps its text color, decorations and motion settings.",
+        "Restored the original waves in Full mode for Ocean desktop widgets. Gentle uses the same waves at 75% speed."
+      ]
+    }
+  },
+  {
     "version": "1.3.17",
     "date": "2026-12-12",
     "notes": {

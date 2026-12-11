@@ -2,6 +2,7 @@
 export const shoreFragment = /* glsl */ `
 precision highp float;
 uniform float uTime;
+uniform float uRippleTime;
 uniform vec2 uRes;
 uniform float uDark;
 uniform vec2 uMouse;
@@ -43,7 +44,7 @@ void main() {
     float ringGlow = 0.0;
     for (int k = 0; k < 4; k++) {
         vec3 c = uClicks[k];
-        float age = t - c.z;
+        float age = uRippleTime - c.z;
         if (age > 0.0 && age < 2.4) {
             vec2 dc = P - vec2(c.x * aspect, c.y);
             float d = length(dc);
@@ -108,6 +109,7 @@ void main() {
     col += ringGlow * mix(0.06, 0.16, uDark) * lightCol;
 
     // The lagoon colour and the highlights have independent coverage.
+    if (uOrnaments < 1.0) col = mix(water, col, uOrnaments);
     if(uBody >= .9999){gl_FragColor=vec4(col,1.);return;}
     float crest=smoothstep(.08,.98,cg*.83+c2*.28)*(.54+.28*swell);
     float offsetWave=caustic(uv+vec2(.033,-.023),ts);

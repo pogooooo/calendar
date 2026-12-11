@@ -384,7 +384,10 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
                     monitorRef={monitorRef} locked={locked} sampleWallpaper={sampleWallpaper} />
 
                 {!locked && (
-                    <S.TopBar onMouseDown={startDrag}>
+                    <S.TopBar
+                        title={browser ? undefined : t.widgetShell.moveHint}
+                        onMouseDown={(event) => { if (event.button === 0) void startDrag(); }}
+                    >
                         <S.Gem $grip title={title} />
                         <S.Rule />
                         <S.BtnGroup

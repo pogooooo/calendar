@@ -5,6 +5,7 @@ import ts from 'typescript';
 const require=createRequire(import.meta.url);
 function load(file,overrides={}){const loaded={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;new Function('require','module','exports','window',code)(id=>overrides[id]??require(id),loaded,loaded.exports,{addEventListener(){}});return loaded.exports;}
 const appearance=load('src/lib/widgetAppearance.ts');
+const kinds=load('src/lib/widgetKinds.ts');
 const background=load('src/lib/widgetBackground.ts');
 const {normalizeWidgetBackground:normalizeBg,widgetBackgroundStyle:backgroundStyle,widgetTextColors}=background;
 const {normalizeWidgetAppearance:normalize,resolveWidgetEffect:effect}=appearance;
@@ -18,7 +19,7 @@ for(const app of ['full','gentle','off'])for(const local of ['inherit','full','g
 const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
 const records=new Map();
 Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>records.get(k)??null,setItem:(k,v)=>records.set(k,v),removeItem:k=>records.delete(k)}});
-const open=()=>load('src/store/useWidgetStore.ts',{'@/lib/widgetAppearance':appearance,'@/lib/widgetBackground':background}).default;
+const open=()=>load('src/store/useWidgetStore.ts',{'@/lib/widgetAppearance':appearance,'@/lib/widgetBackground':background,'@/lib/widgetKinds':kinds}).default;
 try{
  const original=open();
  original.getState().updateBg('monthly',{mode:'custom',opacity:.37,customColor:'#123456',gloss:true});
@@ -70,6 +71,34 @@ try{
  assert.deepEqual(widgetTextColors({...customText,textColorMode:'auto',autoTextColor:true},.92),{text:'#1a1a1a',textSecondary:'#555555'});
  assert.deepEqual(widgetTextColors({...customText,textColorMode:'theme'},.92),{});
  assert.equal(open().getState().today.bg.textColor,undefined,'A custom color belongs to one widget kind');
+ // Bulk changes include closed widgets and preserve updates made in other windows.
+ reopened.getState().updateBg('monthly',{gloss:false});
+ const otherWindow=open();
+ otherWindow.getState().updatePriority('memo','bottom');
+ otherWindow.getState().updateBg('today',{textColorMode:'custom',textColor:'#13579B',autoTextColor:false});
+ reopened.getState().applyBackgroundToAll('monthly');
+ const all=open().getState();
+ for(const kind of kinds.WIDGET_KINDS){
+   assert.equal(all[kind].bg.mode,'glass');
+   assert.equal(all[kind].bg.opacity,0);
+   assert.equal(all[kind].bg.glassBlur,.37*40);
+   assert.equal(all[kind].bg.gloss,false);
+   assert.equal(Object.hasOwn(all[kind].bg,'liquid'),false);
+ }
+ assert.equal(all.today.bg.textColorMode,'custom');
+ assert.equal(all.today.bg.textColor,'#13579B');
+ assert.equal(all.today.bg.autoTextColor,false);
+ assert.equal(all.today.appearance.effect,'gentle');
+ assert.equal(all.monthly.appearance.effect,'off');
+ assert.equal(all.monthly.appearance.design,'simple');
+ assert.equal(all.memo.priority,'bottom');
+ reopened.getState().updateBg('memo',{mode:'custom',customColor:'#007788',opacity:.65});
+ assert.equal(open().getState().today.bg.opacity,0);
+ reopened.getState().applyBackgroundToAll('memo');
+ const recolored=open().getState();
+ assert.equal(recolored.monthly.bg.customColor,'#007788');
+ assert.equal(recolored.monthly.bg.opacity,.65);
+ assert.equal(recolored.monthly.bg.textColor,'#AB12CD');
  assert.equal(records.size,1,'Desktop appearance must not write app or Android preferences');
  console.log('Desktop widget appearance: independent backdrop/ornament opacity, glass blur migration, per-widget persistence and motion caps passed.');
 }finally{if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;}

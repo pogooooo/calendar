@@ -12,6 +12,9 @@ import * as Ocean from "./ocean/OceanWidgetShell.styles";
 import * as Gem from "./gem/GemWidgetShell.styles";
 import WidgetCharm from "./WidgetCharm";
 import WidgetDecor from "./WidgetDecor";
+import OceanShoreSurface from "./ocean/OceanShoreSurface";
+import useThemeMotion from "@/hooks/useThemeMotion";
+import { useDesktopShell } from "@/hooks/usePresentation";
 
 export const WIDGET_SHELLS: ThemeImpls<typeof Celestial> = {
     celestial: Celestial, maple: Maple, ocean: Ocean, gem: Gem,
@@ -33,6 +36,11 @@ export default function WidgetLayers({
 }) {
     const S = usePickTheme(WIDGET_SHELLS);
     const theme = useTheme();
+    const desktop = useDesktopShell();
+    const motion = useThemeMotion();
+    const hasShore = usePickTheme({ celestial: false, maple: false, ocean: true, gem: false });
+    const shore = desktop && hasShore && motion !== "off" &&
+        appearance.design === "ornate" && appearance.intensity > 0;
     const surface = theme.baseColors?.surface ?? theme.colors.surface;
     const glass = bg.mode === "glass" && bg.opacity > 0;
     const autoTint = glass && bg.autoTextColor && bg.textColorMode !== "custom"
@@ -43,6 +51,7 @@ export default function WidgetLayers({
     const blur = bg.glassBlur ?? DEFAULT_WIDGET_GLASS_BLUR;
     return <>
         <S.BackgroundSurface data-widget-background aria-hidden
+            data-shore-backdrop={(shore && bg.mode === "theme") || undefined}
             data-widget-background-mode={bg.mode}
             data-widget-glass={glass || undefined}
             data-widget-glass-tint={autoTint}
@@ -61,7 +70,9 @@ export default function WidgetLayers({
             <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: appearance.intensity }}>
                 <WidgetCharm locked={locked} />
             </div>
-            <WidgetDecor kind={kind} locked={locked} intensity={appearance.intensity} />
+            {shore
+                ? <OceanShoreSurface motion={motion} body={bg.mode === "theme" ? bg.opacity : 0} ornaments={appearance.intensity} />
+                : <WidgetDecor kind={kind} locked={locked} intensity={appearance.intensity} />}
         </>}
     </>;
 }

@@ -23,6 +23,8 @@ export const Shell = styled(C.Shell)`
 `;
 export const BackgroundSurface = styled(Shell)`
     ${C.backdropLayer}
+    /* The animated desktop surface draws both the backdrop and the highlights. */
+    &[data-shore-backdrop] { visibility: hidden; }
 
     &[data-widget-background-mode="theme"]::after {
         content: ""; position: absolute; inset: 0;

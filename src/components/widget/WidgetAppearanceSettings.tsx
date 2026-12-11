@@ -1,5 +1,5 @@
 "use client";
-import {useId,useRef,useState,type CSSProperties} from 'react';
+import {useId,useRef,useState,type CSSProperties,type Ref} from 'react';
 import {Check,Info,RotateCcw,X} from 'lucide-react';
 import {useTheme} from 'styled-components';
 import useWidgetStore,{type WidgetKind,type WidgetSettings,type BgMode} from '@/store/useWidgetStore';
@@ -8,6 +8,7 @@ import {normalizeWidgetAppearance,resolveWidgetEffect,type WidgetAppearance} fro
 import {DEFAULT_WIDGET_GLASS_BLUR,normalizeWidgetBackground,normalizeWidgetColor,type WidgetBgSettings} from '@/lib/widgetBackground';
 import {useWidgetMeta} from '@/hooks/useWidgetMeta';
 import {useMotionHeldByOs} from '@/hooks/useThemeMotion';
+import {useDesktopShell} from '@/hooks/usePresentation';
 import {useSwapMotion} from '@/hooks/useMotion';
 import {usePickTheme} from '@/styles/themed';
 import * as Celestial from './celestial/CelestialWidgetAppearance.styles';
@@ -43,11 +44,12 @@ function RangeControl({label,value,onChange,max=100,unit='%',disabled=false,low,
     </div>;
 }
 
-function ColorControl({ label, pickerLabel, value, errorMessage, onChange }: {
+function ColorControl({ label, pickerLabel, value, errorMessage, onChange, inputRef }: {
     label: string;
     pickerLabel: string;
     value: string;
     errorMessage: string;
+    inputRef?: Ref<HTMLInputElement>;
     onChange: (value: string) => void;
 }) {
     const id = useId();
@@ -63,7 +65,7 @@ function ColorControl({ label, pickerLabel, value, errorMessage, onChange }: {
         <label htmlFor={id}>{label}</label>
         <div className="color-inputs">
             <input type="color" aria-label={pickerLabel} value={value} onChange={event => commit(event.target.value, true)} />
-            <input id={id} type="text" spellCheck={false} maxLength={7} value={text}
+            <input ref={inputRef} id={id} type="text" spellCheck={false} maxLength={7} value={text}
                 aria-invalid={invalid} aria-describedby={invalid ? id + '-error' : undefined}
                 onChange={event => commit(event.target.value)} onBlur={() => commit(text, true)}
                 onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
@@ -78,6 +80,9 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
     const waterPreview=usePickTheme({celestial:false,maple:false,ocean:true,gem:false});
     const S=usePickTheme(STYLES),{label}=useWidgetMeta()[kind];
     const theme=useTheme();
+    const desktop = useDesktopShell();
+    const backgroundInput = useRef<HTMLInputElement>(null);
+    const [appliedToAll, setAppliedToAll] = useState(false);
     const settings=useWidgetStore(state=>state[kind]);
     const a=normalizeWidgetAppearance(settings.appearance),bg=normalizeWidgetBackground(settings.bg);
     const [initial]=useState(()=>({appearance:normalizeWidgetAppearance(settings.appearance),bg:normalizeWidgetBackground(settings.bg)}));
@@ -93,10 +98,24 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
     const textColorMode = bg.textColorMode ?? (bg.autoTextColor ? 'auto' : 'theme');
     const glassGloss = bg.gloss ?? true;
 
-    const save=(patch:Partial<WidgetSettings>)=>{
-        const action=()=>useWidgetStore.getState().update(kind,patch);
+    const runSave=(action:()=>void)=>{
         retry.current=action;
         try{action();setSaveError(false);retry.current=null;}catch{setSaveError(true);}
+    };
+    const save = (patch: Partial<WidgetSettings>) => runSave(() => {
+        useWidgetStore.getState().update(kind, patch);
+        setAppliedToAll(false);
+    });
+    const applyBackground = () => {
+        const input = backgroundInput.current;
+        if (input && !normalizeWidgetColor(input.value)) {
+            input.focus();
+            return;
+        }
+        runSave(() => {
+            useWidgetStore.getState().applyBackgroundToAll(kind);
+            setAppliedToAll(true);
+        });
     };
     const change=(appearance?:Partial<WidgetAppearance>,background?:Partial<WidgetBgSettings>)=>{
         const current=useWidgetStore.getState()[kind];
@@ -125,7 +144,7 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
 
     return <S.Surface data-widget-appearance={kind}>
         <header className="settings-head"><div><span className="eyebrow">{text('위젯 꾸미기','Widget appearance')}</span><h3>{label}</h3></div>
-            <span className="scope" title={text(`이 기기의 ${label} 위젯에 적용됩니다.`,`Applies to ${label} on this device.`)}>{text('이 위젯만','This widget only')}</span>
+            <span className="scope" title={text(`이 기기의 ${label} 위젯에 적용됩니다.`,`Applies to ${label} on this device.`)}>{desktop ? text('개별 설정','Individual settings') : text('이 위젯만','This widget only')}</span>
             <button type="button" className="icon-button" aria-label={text('위젯 설정 닫기','Close widget settings')} onClick={onDone}><X size={18}/></button>
         </header>
         <div className="settings-workspace">
@@ -159,9 +178,16 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
                             <RangeControl label={text('유리 흐림','Glass blur')} value={Math.round(bg.glassBlur??DEFAULT_WIDGET_GLASS_BLUR)} max={40} unit="px" onChange={value=>change(undefined,{glassBlur:value})} low={text('또렷하게','Clear')} high={text('부드럽게','Soft')}/>
                             <div className="switch-row"><label htmlFor={id+'-gloss'}>{text('표면 반사광','Surface gloss')}</label><button id={id+'-gloss'} type="button" role="switch" aria-label={text('표면 반사광','Surface gloss')} aria-checked={glassGloss} onClick={()=>change(undefined,{gloss:!glassGloss})}><span/>{glassGloss?text('켜짐','On'):text('꺼짐','Off')}</button></div>
                         </>}
-                        {bg.mode==='custom'&&<ColorControl key={'background-'+colorReset} label={text('배경 색상','Background color')}
+                        {bg.mode==='custom'&&<ColorControl inputRef={backgroundInput} key={'background-'+colorReset} label={text('배경 색상','Background color')}
                             pickerLabel={text('배경 색상 선택','Choose background color')} value={bg.customColor}
                             errorMessage={colorHelp} onChange={customColor=>change(undefined,{customColor})}/>}
+                        {desktop && <fieldset>
+                            <legend>{text('모든 위젯 배경', 'All widget backgrounds')}</legend>
+                            <p className="field-help">{text('닫힌 위젯에도 적용됩니다. 글자색, 장식, 움직임은 각 위젯의 설정을 따릅니다.', 'Includes closed widgets. Each keeps its own text color, ornaments and motion.')}</p>
+                            <div className="choices">
+                                <button type="button" onClick={applyBackground}>{text('이 배경을 모든 위젯에 적용', 'Apply this background to all widgets')}</button>
+                            </div>
+                        </fieldset>}
                         <fieldset><legend>{text('글자색','Text color')}</legend><div className="choices three">
                             {(['auto','theme','custom'] as const).map(mode=><button key={mode} type="button" aria-pressed={textColorMode===mode}
                                 onClick={()=>change(undefined,{textColorMode:mode,autoTextColor:mode==='auto',
@@ -193,8 +219,16 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
                 </div>
             </div>
         </div>
-        <footer className="settings-foot"><div className="save-status" role={saveError?'alert':'status'}>{saveError?<><Info size={15}/><span>{text('기기에 저장하지 못했습니다.','Could not save on this device.')}</span><button type="button" onClick={()=>{try{retry.current?.();setSaveError(false);retry.current=null;}catch{setSaveError(true);}}}>{text('재시도','Retry')}</button></>:<><Check size={15}/><span>{text('이 기기에 자동 저장','Saved on this device')}</span></>}</div>
-            <button type="button" className="undo" disabled={!changed&&!saveError} title={text('위젯 설정을 설정창을 열기 전 상태로 되돌립니다.','Restore widget settings from when this panel opened.')} aria-label={text('이번 설정창을 열기 전 상태로 되돌리기','Restore settings from when this panel opened')} onClick={()=>{save(initial);setColorReset(value=>value+1);}}>{S!==Celestial && <RotateCcw size={15}/>}<span>{text('열기 전으로','Undo changes')}</span></button>
+        <footer className="settings-foot">
+            <div className="save-status" role={saveError?'alert':'status'}>
+                {saveError ? <>
+                    <Info size={15}/><span>{text('기기에 저장하지 못했습니다.','Could not save on this device.')}</span>
+                    <button type="button" onClick={() => { if (retry.current) runSave(retry.current); }}>{text('재시도','Retry')}</button>
+                </> : <>
+                    <Check size={15}/><span>{appliedToAll ? text('모든 위젯에 배경을 적용했습니다.', 'Background applied to all widgets.') : text('이 기기에 자동 저장','Saved on this device')}</span>
+                </>}
+            </div>
+            <button type="button" className="undo" disabled={!changed&&!saveError} title={text('이 위젯의 설정을 설정창을 열기 전 상태로 되돌립니다.','Restore this widget’s settings from when this panel opened.')} aria-label={text('이 위젯을 설정창을 열기 전 상태로 되돌리기','Restore this widget’s settings from when this panel opened')} onClick={()=>{save(initial);setColorReset(value=>value+1);}}>{S!==Celestial && <RotateCcw size={15}/>}<span>{text('열기 전으로','Undo changes')}</span></button>
             <button type="button" className="done" onClick={onDone}>{text('닫기','Close')}</button>
         </footer>
     </S.Surface>;

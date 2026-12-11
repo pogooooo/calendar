@@ -6,6 +6,8 @@ use std::collections::HashSet;
 
 #[cfg(target_os = "windows")]
 mod updates;
+#[cfg(any(target_os = "windows", test))]
+mod widget_snap;
 
 #[cfg(debug_assertions)]
 const BASE_URL: &str = "http://localhost:3000";
@@ -722,6 +724,7 @@ async fn open_widget(
                 #[cfg(target_os = "windows")]
                 if let Some(hwnd) = get_hwnd(&win) {
                     unsafe {
+                        widget_snap::attach(hwnd);
                         win32::remove_shadow_and_border(hwnd);
                         win32::bypass_win_d(hwnd, true); // 생성 시 바탕화면 고정 켜기
                         win32::set_noactivate(hwnd, true);
