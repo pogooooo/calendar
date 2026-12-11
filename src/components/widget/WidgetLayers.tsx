@@ -61,7 +61,7 @@ export default function WidgetLayers({
             <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: appearance.intensity }}>
                 <WidgetCharm locked={locked} />
             </div>
-            <WidgetDecor bodyOpacity={bg.mode === "theme" ? bg.opacity : 0} kind={kind} locked={locked} intensity={appearance.intensity} />
+            <WidgetDecor kind={kind} locked={locked} intensity={appearance.intensity} />
         </>}
     </>;
 }

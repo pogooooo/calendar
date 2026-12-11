@@ -1,43 +1,25 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
-import { useTheme } from "styled-components";
+
+import { useEffect, useRef } from "react";
+import Image from "next/image";
 import useThemeMotion from "@/hooks/useThemeMotion";
 import { Decor } from "./OceanWidgetDecor.styles";
-import { mountShoreWater } from "./shoreWater";
+import { mountLagoonSurface } from "./lagoonSurface";
 
-export default function OceanWidgetDecor({
-    bodyOpacity = 1,
-    intensity = 1,
-}: {
-    bodyOpacity?: number;
-    intensity?: number;
-}) {
-    const theme = useTheme();
+export default function OceanWidgetDecor() {
+    const ref = useRef<HTMLDivElement>(null);
     const motion = useThemeMotion();
-    const layer = useRef<HTMLDivElement>(null);
-    const settings = useRef({ dark: theme.mode === "dark", body: bodyOpacity, ornaments: intensity });
-    useLayoutEffect(() => {
-        settings.current = { dark: theme.mode === "dark", body: bodyOpacity, ornaments: intensity };
-    }, [theme.mode, bodyOpacity, intensity]);
-    const animate = motion === "full" && intensity > 0;
     useEffect(() => {
-        if (animate && layer.current) return mountShoreWater(layer.current, () => settings.current);
-    }, [animate]);
-    return (
-        <Decor
-            ref={layer}
-            data-widget-decoration
-            data-shore-motion={intensity > 0 ? motion : "off"}
-            data-ambient="widget-decor"
-            aria-hidden
-            style={{ "--shore-body": bodyOpacity, "--shore-ornaments": intensity } as CSSProperties}
-        >
+        if (motion !== "off" && ref.current) return mountLagoonSurface(ref.current, motion);
+    }, [motion]);
+
+    return <Decor ref={ref} aria-hidden="true" data-ocean-water={motion}>
+        <div className="surface">
+            <Image className="caustics" src="/themes/ocean/widget-caustics.webp" alt="" unoptimized
+                width={880} height={586} draggable={false} />
             <canvas />
-            <span className="bubbles">
-                {[0, 1, 2, 3].map((i) => (
-                    <i key={i} data-drop="" />
-                ))}
-            </span>
-        </Decor>
-    );
+        </div>
+        <span className="air-pocket" /><span className="air-pocket small" />
+        <span className="meniscus" />
+    </Decor>;
 }

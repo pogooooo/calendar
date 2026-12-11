@@ -75,6 +75,7 @@ function ColorControl({ label, pickerLabel, value, errorMessage, onChange }: {
 export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:WidgetKind;size?:WidgetPreviewSize;onDone:()=>void}){
     const id=useId(),ko=useSettingStore(state=>state.locale)==='ko';
     const text=(korean:string,english:string)=>ko?korean:english;
+    const waterPreview=usePickTheme({celestial:false,maple:false,ocean:true,gem:false});
     const S=usePickTheme(STYLES),{label}=useWidgetMeta()[kind];
     const theme=useTheme();
     const settings=useWidgetStore(state=>state[kind]);
@@ -110,6 +111,16 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
         :bg.mode==='theme'&&bg.opacity===.92&&a.design==='ornate'&&a.intensity===1?'theme':null;
     const sectionLabels={background:text('배경','Background'),ornaments:text('장식','Ornaments'),motion:text('움직임','Motion')};
     const motionLabels={inherit:text('앱 설정 따르기','Follow app'),full:text('풍성하게','Full'),gentle:text('잔잔하게','Gentle'),off:text('끄기','Off')};
+    const gentleDescription=waterPreview ? text('느린 물결과 가벼운 굴절','Slow tide and soft refraction') : text('짧고 가벼운 반응','Brief, subtle feedback');
+    let motionHint=text('위젯에 포인터가 들어올 때의 반응에 적용됩니다. 장식과 투명도는 바뀌지 않습니다.','Applies to widget interaction feedback without changing ornaments or opacity.');
+    if(waterPreview){
+        if(a.design==='simple'||a.intensity===0) motionHint=text('수면 효과를 보려면 장식 탭에서 테마 장식을 켜고 불투명도를 올려 주세요.','Enable theme ornaments and raise their opacity to see the water.');
+        else if(effectiveMotion==='off') motionHint=text('물빛 무늬를 한 장면으로 고정합니다.','The water holds still, including under the pointer.');
+        else motionHint=text('포인터를 움직이면 물빛이 휘고, 누르면 그 자리에서 파문이 퍼집니다.','Move to bend the light, or press to send a ripple across the water.');
+    }
+    if(heldByOs) motionHint=text('기기의 움직임 줄이기 설정으로 멈춰 있습니다.','Device reduced-motion settings currently stop animation.');
+    else if(appMotion==='off') motionHint=text('앱에서 움직임을 꺼 두어 이 위젯도 멈춰 있습니다.','App motion is off, so this widget is also still.');
+    else if(appMotion==='gentle'&&a.effect==='full') motionHint=text('앱 설정이 잔잔하게여서 위젯에도 잔잔하게 적용됩니다.','The app limits widget motion to Gentle.');
     const sectionValues={background:`${Math.round(bg.opacity*100)}%`,ornaments:a.design==='simple'?text('숨김','Hidden'):`${Math.round(a.intensity*100)}%`,motion:motionLabels[effectiveMotion]};
 
     return <S.Surface data-widget-appearance={kind}>
@@ -174,10 +185,10 @@ export default function WidgetAppearanceSettings({kind,size,onDone}:{kind:Widget
                     {section==='motion'&&<>
                         <h4>{text('움직임 강도','Motion intensity')}</h4>
                         <div className="choices two option-cards">
-                            {(['inherit','full','gentle','off'] as const).map(value=><button key={value} type="button" aria-pressed={a.effect===value} onClick={()=>change({effect:value})}><strong>{motionLabels[value]}</strong><small>{({inherit:text('앱과 같은 움직임','Use the app preference'),full:text('테마 반응을 풍부하게','Rich theme feedback'),gentle:text('짧고 가벼운 반응','Brief, subtle feedback'),off:text('장식은 그대로, 움직임 없이','Keep detail without motion')})[value]}</small></button>)}
+                            {(['inherit','full','gentle','off'] as const).map(value=><button key={value} type="button" aria-pressed={a.effect===value} onClick={()=>change({effect:value})}><strong>{motionLabels[value]}</strong><small>{({inherit:text('앱과 같은 움직임','Use the app preference'),full:text('테마 반응을 풍부하게','Rich theme feedback'),gentle:gentleDescription,off:text('장식은 그대로, 움직임 없이','Keep detail without motion')})[value]}</small></button>)}
                         </div>
                         <div className="motion-summary"><span>{text('현재 적용','Currently applied')}</span><strong>{motionLabels[effectiveMotion]}</strong></div>
-                        <div className="context-note"><Info size={15}/><span>{heldByOs?text('기기의 움직임 줄이기 설정으로 멈춰 있습니다.','Device reduced-motion settings currently stop animation.'):appMotion==='off'?text('앱에서 움직임을 꺼 두어 이 위젯도 멈춰 있습니다.','App motion is off, so this widget is also still.'):appMotion==='gentle'&&a.effect==='full'?text('앱 설정이 잔잔하게여서 위젯에도 잔잔하게 적용됩니다.','The app limits widget motion to Gentle.'):text('위젯에 포인터가 들어올 때의 반응에 적용됩니다. 장식과 투명도는 바뀌지 않습니다.','Applies to widget interaction feedback without changing ornaments or opacity.')}</span></div>
+                        <div className="context-note"><Info size={15}/><span>{motionHint}</span></div>
                     </>}
                 </div>
             </div>

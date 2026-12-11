@@ -15,9 +15,9 @@ const VIEWS = { celestial: CelestialWidgetDecor, maple: MapleWidgetDecor, ocean:
  * 배경과 독립적인 장식 불투명도를 쓴다. 칸이 판을 가득 채우는 위젯(달력·주간)에서는 큰 그림(혼천의·가지·방울)을
  * 줄인다(busy) — 날짜 숫자 뒤에 겹쳐 읽기 어려웠다.
  */
-export default function WidgetDecor({ kind, locked, intensity=1, bodyOpacity }: { kind: WidgetKind; locked: boolean; intensity?: number; bodyOpacity?: number }) {
+export default function WidgetDecor({ kind, locked, intensity=1 }: { kind: WidgetKind; locked: boolean; intensity?: number }) {
     const family = useThemeFamily();
-    if (family === "ocean") return <OceanWidgetDecor bodyOpacity={bodyOpacity} intensity={intensity} />;
+    if (intensity <= 0) return null;
     const View = VIEWS[family];
     const busy = kind === "monthly" || kind === "weekly";
     return (

@@ -23,10 +23,17 @@ export const Shell = styled(C.Shell)`
 `;
 export const BackgroundSurface = styled(Shell)`
     ${C.backdropLayer}
-    &[data-widget-background-mode="theme"][data-ornate="true"] { visibility: hidden; }
+
     &[data-widget-background-mode="theme"]::after {
         content: ""; position: absolute; inset: 0;
         background: url("/themes/ocean/shore-${p=>p.theme.mode}.webp") center / cover;
+    }
+    &[data-widget-background-mode="theme"][data-ornate="true"]::after {
+        /* Depth belongs to the backdrop. The independently adjustable optical layer supplies the sharp crests. */
+        background: ${p => dark(p)
+            ? "radial-gradient(ellipse at 98% 5%, #235659, transparent 64%), linear-gradient(143deg, #102f3d, #113e46 60%, #29565b)"
+            : "radial-gradient(ellipse at 95% 3%, #a4dbce, transparent 55%), linear-gradient(145deg, #d1ece5, #b2dbd4 58%, #dce8d6)"};
+        opacity: 1;
     }
 `;
 

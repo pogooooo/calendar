@@ -34,7 +34,9 @@ export default function WidgetAppearancePreview({
     const [scale, setScale] = useState(0);
     const [inspect, setInspect] = useState(false);
     const playback = useRef<Animation[]>([]);
-    const gem = useThemeFamily() === "gem";
+    const family = useThemeFamily();
+    const gem = family === "gem";
+    const waterMotion = family === "ocean" && appearance.design === "ornate" && appearance.intensity > 0 ? previewMotion ?? "off" : "off";
     const { width, height, url, mw, mh, x, y, luminance } = desktop;
     const surround = bg.mode === "glass" ? 26 : 0;
     const framedWidth = width + surround * 2;
@@ -82,7 +84,7 @@ export default function WidgetAppearancePreview({
             <button type="button" aria-pressed={inspect} onClick={() => setInspect(value => !value)}>{ko ? "실제 크기" : "Actual size"}</button>
             {previewMotion && <button type="button" disabled={previewMotion === "off"} onClick={replay}>{ko ? "움직임 재생" : "Play motion"}</button>}
         </div>}
-        <div className="sample" ref={stage} data-inspect={inspect ? "" : undefined}
+        <div className="sample" ref={stage} data-widget-motion-surface={waterMotion !== "off" || undefined} data-inspect={inspect ? "" : undefined}
             tabIndex={inspect ? 0 : undefined} role={inspect ? "region" : undefined}
             aria-label={inspect ? (ko ? "실제 크기 위젯 미리보기" : "Actual size widget preview") : undefined}>
             <div className="preview-wallpaper" style={{ width: framedWidth * zoom, height: framedHeight * zoom }} inert>
@@ -92,11 +94,11 @@ export default function WidgetAppearancePreview({
                             ? <S.FakeGlassLayer $blur={0} $sample={SAMPLE_WALLPAPER} style={{ filter: "none" }} />
                             : <S.VirtualMonitor $url={wallpaper.url} $mw={mw} $mh={mh} style={{ transform: wallpaperOffset }} />}
                         <WidgetPreviewContext.Provider value>
-                            <WidgetMotionContext.Provider value="off">
+                            <WidgetMotionContext.Provider value={waterMotion}>
                                 <ThemeProvider theme={widgetTheme}>
                                     <MotionRules>
                                         <S.Shell data-widget={kind} data-widget-preview data-widget-design={appearance.design}
-                                            data-widget-motion="off"
+                                            data-widget-motion={waterMotion}
                                             style={{ width, height, filter: surround ? "drop-shadow(0 3px 8px rgb(12 22 34 / .24))" : undefined,
                                                 background: "transparent", borderColor: "transparent", boxShadow: "none",
                                                 "--widget-ornament-opacity": appearance.intensity,
@@ -115,7 +117,7 @@ export default function WidgetAppearancePreview({
             </div>
         </div>
         <div className="preview-caption"><span>{ko ? "배경" : "Backdrop"} {Math.round(bg.opacity * 100)}%</span><span>{ko ? "장식" : "Ornaments"} {appearance.design === "simple" ? 0 : Math.round(appearance.intensity * 100)}%</span></div>
-        <p className="preview-note">{inspect
+        <p className="preview-note">{waterMotion !== "off" ? (ko ? "수면 위에서 포인터를 움직이거나 눌러 보세요." : "Move across the water or press to make a ripple.") : inspect
             ? (ko ? "스크롤하여 위젯의 나머지 부분을 확인할 수 있습니다." : "Scroll to see the rest of the widget.")
             : (ko ? "위젯 크기에 맞춰 축소한 고정 미리보기입니다." : "A still preview scaled to fit the widget’s size.")}</p>
     </aside>;
