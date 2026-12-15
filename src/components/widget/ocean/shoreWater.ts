@@ -1,4 +1,5 @@
 import { shoreFragment } from "./shoreShader";
+import { createShoreFeedback } from "./shoreFeedback";
 
 export interface ShoreSettings {
     dark: boolean;
@@ -10,6 +11,8 @@ export interface ShoreSettings {
 const vertex =
     "attribute vec2 position; varying vec2 vUv; void main(){vUv=.5+.5*position;gl_Position=vec4(position,0.,1.);}";
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
+const editing = (target: EventTarget | null) =>
+    target instanceof Element && target.closest("input,textarea,select,[contenteditable=true],button:disabled");
 
 /** One small surface per window. The static optical layers remain available on context loss. */
 function waterProgram(canvas: HTMLCanvasElement) {
@@ -66,6 +69,7 @@ function waterProgram(canvas: HTMLCanvasElement) {
         body = uniform("uBody"),
         ornaments = uniform("uOrnaments"),
         mouse = uniform("uMouse"),
+        reach = uniform("uReach"),
         hover = uniform("uMouseOn"),
         bubbles = uniform("uBubbles[0]"),
         clicks = uniform("uClicks[0]");
@@ -79,6 +83,7 @@ function waterProgram(canvas: HTMLCanvasElement) {
             x: number,
             y: number,
             active: number,
+            radius: number,
             optics: Float32Array,
             impacts: Float32Array,
         ) {
@@ -90,7 +95,8 @@ function waterProgram(canvas: HTMLCanvasElement) {
             gl.uniform1f(body, s.body);
             gl.uniform1f(ornaments, s.ornaments);
             gl.uniform2f(mouse, x, 1 - y);
-            gl.uniform1f(hover, active * s.ornaments);
+            gl.uniform1f(hover, active);
+            gl.uniform1f(reach, radius);
             gl.uniform3fv(bubbles, optics);
             gl.uniform3fv(clicks, impacts);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -98,10 +104,11 @@ function waterProgram(canvas: HTMLCanvasElement) {
     };
 }
 
-export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSettings) {
+export function mountShoreWater(layer: HTMLElement, highlights: HTMLElement, settings: () => ShoreSettings) {
     const host = layer.closest<HTMLElement>("[data-widget-motion-surface]") ?? layer.closest<HTMLElement>("[data-widget]");
     const canvas = layer.querySelector("canvas");
     if (!host || !canvas) return;
+    const feedback = createShoreFeedback(highlights);
     const drops = Array.from(layer.querySelectorAll<HTMLElement>("[data-drop]"));
     const optics = new Float32Array(12),
         impacts = new Float32Array(12).fill(-100);
@@ -122,24 +129,30 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
         ty = 0.5,
         inside = false,
         hover = 0,
-        index = 0;
+        index = 0,
+        lastImpact = -100;
     let geometry: { x: number; y: number; radius: number }[] = [];
     const cancel = () => {
         cancelAnimationFrame(raf);
         raf = 0;
         last = 0;
+        inside = false;
+        hover = 0;
+        impacts.fill(-100);
+        lastImpact = -100;
+        feedback.clear();
     };
     const start = () => {
         if (
             !raf &&
             visible &&
             !document.hidden &&
-            !lost &&
             settings().ornaments > 0
         )
             raf = requestAnimationFrame(frame);
     };
     function measure() {
+        feedback.clear();
         width = layer.clientWidth;
         height = layer.clientHeight;
         if (!width || !height) return;
@@ -156,14 +169,16 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
     function frame(now: number) {
         raf = 0;
         const s = settings();
-        if (!visible || document.hidden || lost || !s.ornaments) return;
-        if (last && now - last < 42) {
+        if (!visible || document.hidden || !s.ornaments || !width || !height) return;
+        const responding = Math.abs(Number(inside) - hover) > .02 ||
+            (inside && Math.abs(tx - x) + Math.abs(ty - y) > .002) || rippleClock - lastImpact < 1.2;
+        if (last && now - last < (responding ? 30 : 42)) {
             start();
             return;
         }
         const dt = last ? Math.min((now - last) / 1000, 0.15) : 0.04;
         last = now;
-        if (!tried) {
+        if (!tried && !lost) {
             tried = true;
             water = waterProgram(canvas!);
         }
@@ -171,11 +186,11 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
         // Blend the rate without restarting the waves or stretching a click ripple.
         calm += ((s.motion === "gentle" ? 1 : 0) - calm) * ease;
         const travel = 1 - .20 * calm;
-        const step = dt * 1.14;
-        t += step * (1 - .25 * calm);
-        rippleClock += step;
-        x += (tx - x) * ease;
-        y += (ty - y) * ease;
+        t += dt * .96 * (1 - .25 * calm);
+        rippleClock += dt * 1.14;
+        const follow = 1 - Math.exp(-dt * 16);
+        x += (tx - x) * follow;
+        y += (ty - y) * follow;
         hover += ((inside ? 1 : 0) - hover) * ease;
         geometry.forEach((g, i) => {
             const dx = g.x - x * width,
@@ -192,11 +207,15 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
             );
         });
         if (water) {
-            water.draw(t, rippleClock, s, x, y, hover, optics, impacts);
+            const radius = Math.min(82, Math.max(45, height * .22)) / height;
+            water.draw(t, rippleClock, s, x, y, hover * travel, radius, optics, impacts);
             if (layer.dataset.live === undefined) layer.dataset.live = "";
         } else {
             layer.style.setProperty("--shore-shift", Math.sin(t * 0.24) * 3 * travel + "%");
             layer.style.setProperty("--shore-drift-y", Math.cos(t * 0.24) * 2 * calm + "%");
+            layer.style.setProperty("--shore-x", x * 100 + "%");
+            layer.style.setProperty("--shore-y", y * 100 + "%");
+            layer.style.setProperty("--shore-hover", String(hover * travel));
         }
         start();
     }
@@ -208,16 +227,31 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
         ty = (e.clientY - r.top) / r.height;
         return true;
     }
-    const move = (e: PointerEvent) => {
-        if (e.isPrimary) inside = position(e);
-    };
     const leave = () => {
         inside = false;
+        feedback.leave();
+    };
+    let down: { x: number; y: number } | undefined;
+    let dragged = false;
+    const move = (e: PointerEvent) => {
+        if (!e.isPrimary) return;
+        if (e.type === "pointerdown") {
+            down = { x: e.clientX, y: e.clientY };
+            dragged = false;
+        } else if (down && e.buttons && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
+            dragged = true;
+        }
+        if (editing(e.target) || !position(e) || (dragged && e.buttons)) return leave();
+        if (!inside && hover < .02) { x = tx; y = ty; }
+        inside = true;
+        feedback.track(e.target, tx * width);
     };
     const touchEnd = (e: PointerEvent) => {
+        down = undefined;
         if (e.pointerType === "touch") leave();
     };
     function click(e: MouseEvent) {
+        if (e.button !== 0 || (e.detail && dragged) || editing(e.target)) return;
         if (e.detail) {
             if (!position(e)) return;
         } else if (e.target instanceof Element) {
@@ -226,17 +260,11 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
             tx = clamp((rect.left + rect.width / 2 - r.left) / r.width);
             ty = clamp((rect.top + rect.height / 2 - r.top) / r.height);
         }
+        const handled = feedback.click(e.target, tx * width, ty * height);
+        lastImpact = rippleClock;
         impacts.set([tx, 1 - ty, rippleClock], 3 * (index++ % 4));
-        if (!water) {
-            const ring = document.createElement("i");
-            ring.className = "shore-impact";
-            ring.style.left = tx * 100 + "%";
-            ring.style.top = ty * 100 + "%";
-            if (layer.querySelectorAll(".shore-impact").length >= 4)
-                layer.querySelector(".shore-impact")?.remove();
-            layer.append(ring);
-            ring.addEventListener("animationend", () => ring.remove(), { once: true });
-        }
+        if (!water && !handled) feedback.ripple(tx * width, ty * height, 58);
+        if (e instanceof PointerEvent && e.pointerType === "touch") feedback.leave();
     }
     const onLoss = (e: Event) => {
         e.preventDefault();
@@ -244,6 +272,7 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
         cancel();
         delete layer.dataset.live;
         water = null;
+        start();
     };
     const onRestore = () => {
         lost = false;
@@ -263,8 +292,9 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
     const ro = new ResizeObserver(measure);
     ro.observe(layer);
     measure();
-    host.addEventListener("pointermove", move);
-    host.addEventListener("pointerdown", move);
+    host.addEventListener("pointermove", move, true);
+    host.addEventListener("pointerdown", move, true);
+    host.addEventListener("scroll", feedback.clear, true);
     host.addEventListener("pointerleave", leave);
     host.addEventListener("pointerup", touchEnd);
     host.addEventListener("pointercancel", leave);
@@ -276,8 +306,9 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
         cancel();
         io.disconnect();
         ro.disconnect();
-        host.removeEventListener("pointermove", move);
-        host.removeEventListener("pointerdown", move);
+        host.removeEventListener("pointermove", move, true);
+        host.removeEventListener("pointerdown", move, true);
+        host.removeEventListener("scroll", feedback.clear, true);
         host.removeEventListener("pointerleave", leave);
         host.removeEventListener("pointerup", touchEnd);
         host.removeEventListener("pointercancel", leave);
@@ -290,6 +321,6 @@ export function mountShoreWater(layer: HTMLElement, settings: () => ShoreSetting
         layer.style.removeProperty("--shore-shift");
         layer.style.removeProperty("--shore-drift-y");
         drops.forEach((el) => el.style.removeProperty("transform"));
-        layer.querySelectorAll(".shore-impact").forEach((el) => el.remove());
+        for (const name of ["--shore-x", "--shore-y", "--shore-hover"]) layer.style.removeProperty(name);
     };
 }

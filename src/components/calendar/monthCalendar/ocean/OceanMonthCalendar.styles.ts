@@ -102,6 +102,9 @@ export const DayNameBox = styled(C.DayNameBox)`
     }
     &:first-child .day-name { color: ${(p) => p.theme.colors.weekend}; }
     ${MOBILE} { height: 24px; justify-content: center; padding-left: 0; .day-name { font-size: 0.58rem; letter-spacing: 0.06em; } }
+    @media (max-height: 480px) {
+        [data-widget] && { height: 22px; }
+    }
 `;
 
 export const GridContainer = styled(C.GridContainer)`
@@ -290,12 +293,19 @@ export const TodoBarItem = styled(C.TodoBarItem)`
             position: absolute;
             display: block;
             inset-inline-start: 0;
-            width: calc(var(--widget-title-span) * 100cqw / 7 - 12px);
+            width: calc(var(--widget-title-span) * 100cqw / 7 - 2 * var(--bar-inset));
             box-sizing: border-box;
             pointer-events: none;
         }
     }
     [data-widget] && {
+        --bar-inset: 6px;
+        @container month-pane (max-width: 32rem) {
+            --bar-inset: 3px;
+            margin-left: ${p => p.$isStart ? 'var(--bar-inset)' : '0'};
+            margin-right: ${p => p.$isEnd ? 'var(--bar-inset)' : '0'};
+            > .todo-title { padding-inline: 5px; }
+        }
         border-radius:${p=>`${p.$isStart ? "10px" : "0"} ${p.$isEnd ? "10px" : "0"} ${p.$isEnd ? "10px" : "0"} ${p.$isStart ? "10px" : "0"}`};
         background: ${p=>p.theme.mode==="dark"?"rgba(36,82,80,.77)":"rgba(238,251,235,.65)"};
         box-shadow:inset 0 1px 0 #f4ffe980,inset 0 -1px 0 #27656342;

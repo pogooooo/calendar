@@ -1,15 +1,4 @@
-/**
- * 바다의 할 일 창 — 금빛 실선으로 나눈 서식(Celestial), 먹선 종이 서식(Maple) 대신 **선 없는 속성 목록**:
- *   제목은 16px·600 한 줄, 그 밑과 단추 줄 위에만 머리카락 선. 닫기는 28px 글자 단추
- *   한 줄 = 옅은 이름(아이콘 포함) + 오른쪽 칸. 칸은 10px 모서리의 흰 면에 선 하나, 누르면 청록 선과 옅은 고리
- *   반복 조건은 판 안의 작은 카드(surface "card"), 스위치는 36×20 납작한 홈, 단추는 오른쪽 정렬
- *
- * 데스크톱에서는 오른쪽 유리 시트(OceanBaseModal) — 서식이 시트 높이를 다 채워 머리는 위, 몸통은 남은 높이에서 굴러가고,
- * 단추 줄은 시트 바닥에 놓인다.
- * 키 작은 창(위젯·눕힌 폰·자판이 올라온 폰·낮은 데스크톱 창)에서 머리·몸통·바닥을 한 덩어리로 굴리는 뼈대(Celestial 의
- * max-height: 520px — 서식이 굴러가고, 몸통은 넘쳐도 그대로 두고, 바닥은 붙는다)는 건드리지 않는다.
- * 바닥의 position 은 덮어쓰지 않고, 붙은 바닥 뒤가 비치지 않게 바닥에 판(시트)과 같은 색을 깐다.
- */
+/** Ocean 일정 편집기 */
 import styled from "styled-components";
 import * as C from "../celestial/CelestialTodoModal.styles";
 import { hairline, ink, surface } from "@/styles/ocean/water";
@@ -21,6 +10,123 @@ export * from "../celestial/CelestialTodoModal.styles";
 /** 서식 — 시트 높이를 다 채운다 */
 export const FormWrapper = styled(C.FormWrapper)`
     ${sheetFill}
+    --editor-water: url('/themes/ocean/${p => p.theme.mode === "dark" ? "shore-dark" : "widget-lagoon"}.webp');
+    --editor-ink: ${p => p.theme.mode === "dark" ? "#effffd" : "#103e49"};
+    --editor-muted: ${p => p.theme.mode === "dark" ? "#add1ce" : "#40666f"};
+    --editor-tint: ${p => p.theme.mode === "dark" ? "#0c3239" : "#e0f7f6"};
+    --editor-edge: ${p => p.theme.mode === "dark" ? "#a5efed38" : "#1b646e40"};
+    --editor-current: ${p => p.theme.mode === "dark" ? "#68e4da" : "#00757c"};
+
+    /* A single field treatment for typing, choosing an option and picking a time. */
+    && :is(input.title-input, input[type="text"], input[type="number"], textarea, button[aria-haspopup="listbox"], button[data-lagoon-action="field"]) {
+        box-sizing: border-box;
+        min-height: 40px;
+        border: 1px solid var(--editor-edge);
+        border-radius: 12px;
+        color: var(--editor-ink);
+        background: linear-gradient(168deg, #ffffff14, transparent 56%),
+            color-mix(in srgb, var(--editor-tint) 76%, transparent);
+        box-shadow: inset 0 1px 0 #ffffff24;
+        transition: background-color .16s, border-color .16s;
+        &::placeholder { color: var(--editor-muted); opacity: 1; }
+        &:hover { background-color: var(--editor-tint); }
+        &:focus, &[aria-expanded="true"] {
+            background-color: var(--editor-tint);
+            background-image: linear-gradient(var(--editor-current),var(--editor-current));
+            background-repeat: no-repeat;
+            background-position: center bottom;
+            background-size: calc(100% - 24px) 1px;
+        }
+    }
+    && :is(textarea, input[type="text"]) { padding: 10px 12px; }
+    && input[type="number"] { min-height: 36px; }
+    &&[data-todo-form] textarea { min-height: 86px; }
+    && :is(input, textarea)[aria-invalid="true"] { border-color: ${p => p.theme.colors.error}; }
+    @media (forced-colors: none) {
+        && :is(input, textarea):focus-visible { outline-color: transparent; }
+    }
+    @media (forced-colors: active) {
+        && :is(input, textarea):focus { outline: 1px solid Highlight; }
+    }
+    && button[data-lagoon-action="field"] {
+        font-variant-numeric: tabular-nums;
+        justify-content: flex-start;
+        white-space: normal;
+        text-align: start;
+        height: auto;
+    }
+    && .todo-footer > button[type="submit"] {
+        color: #f5fffe;
+        background: linear-gradient(102deg,#045362f0,#00666dc9), var(--editor-water) right 60%/cover;
+        border: 1px solid #82ece65c;
+        box-shadow: inset 0 1px 0 #d3ffff52, 0 2px 6px #062b351a;
+        font-weight: 650;
+        transition: filter .16s;
+        &:enabled:hover { filter: brightness(1.09); }
+        &:enabled:active { filter: brightness(.92); }
+    }
+
+    /* In a widget keep both time edges above the fold. Let short windows
+       scroll as a whole, reserving the bottom edge for the save action. */
+    &[data-ocean-widget-editor] {
+        scroll-padding-bottom: 72px;
+        [data-todo-scroll] {
+            padding: 10px 16px;
+            gap: 8px;
+            scroll-padding-block: 10px;
+        }
+        [data-todo-category] { min-width: 0; }
+        .todo-extra > div { padding-inline: 0; }
+        [data-todo-all-day] { padding: 0; }
+        [data-todo-all-day] > label:first-child { min-width: 0; }
+        [data-todo-scroll] > div:has(> button[data-lagoon-action="field"]) {
+            padding: 0;
+            @media (min-width: 318px) {
+                flex-direction: row;
+                align-items: center;
+                label { min-width: 5.5em; }
+                button { min-width: 0; flex: 1; }
+            }
+        }
+        @media (min-width: 318px) {
+            [data-todo-scroll] {
+                display: grid;
+                align-items: center;
+                align-content: start;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-auto-rows: max-content;
+                column-gap: clamp(8px, 3vw, 16px);
+            }
+            [data-todo-scroll] > :not([data-todo-category], [data-todo-all-day]) { grid-column: 1 / -1; }
+        }
+        @media (max-height: 360px) {
+            [data-lagoon-heading="editor"] { padding-block: 6px; }
+            [data-todo-scroll] { padding-block: 6px; row-gap: 5px; }
+            .todo-footer { padding-block: 6px; }
+        }
+        .todo-extra summary {
+            padding: 10px 0;
+            border-top: 1px solid var(--editor-edge);
+            color: var(--editor-ink);
+            cursor: pointer;
+            font-weight: 600;
+            line-height: 1.6;
+        }
+        .todo-extra summary::marker { color: var(--editor-current); }
+        .todo-extra summary span {
+            margin-left: 10px;
+            display: inline-block;
+            font-size: .8rem;
+            color: var(--editor-muted);
+            font-weight: 400;
+        }
+        @media (max-width: 317px) {
+            [data-todo-scroll], .todo-footer { padding-inline: 10px; }
+            .todo-extra > div, .repeat-header { flex-wrap: wrap; gap: 6px; padding-inline: 0; }
+            .todo-extra > div > :is(input[type="text"],div) { flex-basis: 100% !important; }
+        }
+        @media (max-height: 260px) { .todo-footer { position: static; } }
+    }
 `;
 
 /** 칸 바탕 — 손이 가도 흰 면 그대로 (뼈대가 거는 금빛 물을 지운다) */
@@ -28,18 +134,16 @@ const fieldBg = (p: { theme: { mode: string } }) => (p.theme.mode === "dark" ? "
 
 export const Header = styled(C.Header)`
     padding: 14px 12px 12px 20px;
-    background: transparent;
+    background: linear-gradient(100deg, color-mix(in srgb, var(--editor-tint) 96%, transparent),
+        color-mix(in srgb, var(--editor-tint) 72%, transparent)), var(--editor-water) center 46%/cover;
     border-radius: 0;
     ${headRule}
 
     .title-input {
         ${titleType("1rem")}
         margin-right: 8px;
-        padding: 4px 0;
-        border-bottom: none;
-        caret-color: ${(p) => p.theme.colors.primary};
-        &::placeholder { color: ${(p) => p.theme.colors.textSecondary}; opacity: 0.7; }
-        &:focus { border-bottom: none; }
+        padding: 8px 12px;
+        caret-color: var(--editor-current);
     }
 
     .close-btn {
@@ -52,7 +156,7 @@ export const Header = styled(C.Header)`
 
 /* 화면이 맨 위 카테고리 칸에 양옆 8px 를 인라인으로 주므로, 줄들도 8px 안쪽에서 시작해 한 줄로 맞춘다 */
 export const ScrollBody = styled(C.ScrollBody)`
-    gap: 2px;
+    gap: 4px;
     padding: 12px 12px 16px;
     background: transparent;
 

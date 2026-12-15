@@ -4,6 +4,7 @@ import * as React from "react";
 import { useTheme } from "styled-components";
 import { Slot } from "@radix-ui/react-slot";
 import { useSwapMotion } from '@/hooks/useMotion';
+import usePresentation from "@/hooks/usePresentation";
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 
 import { WeekThemeProps } from "./WeekCalendar";
@@ -67,6 +68,7 @@ const WeekCalendarView = React.forwardRef<HTMLDivElement, CelestialWeekProps>(
         useSwapMotion(weekKey,gridRef);
         const theme = useTheme();
         const family = useThemeFamily();
+        const shoreWidget = usePresentation() === "desktop-widget" && family === "ocean";
         const gem = family === "gem";
         const lunar = family === "celestial";
         const [selectedOccurrence, setSelectedOccurrence] = React.useState<string>();
@@ -143,7 +145,7 @@ const WeekCalendarView = React.forwardRef<HTMLDivElement, CelestialWeekProps>(
                                     {gem && <GemSelectionFrame period={weekKey} selected={selectedDate && labelKey(selectedDate)} />}
                                 </S.Header>
 
-                                <S.BarContainer>
+                                <S.BarContainer data-shore-row={shoreWidget ? "" : undefined}>
                                     {weekDates.map((date, idx) => {
                                         const isToday = date.toDateString() === todayStr;
                                         const regularTodos = expandedTodos.filter(todo => isBetween(date, todo.startAt!, todo.endAt!));
@@ -155,7 +157,8 @@ const WeekCalendarView = React.forwardRef<HTMLDivElement, CelestialWeekProps>(
                                         const connectRight = idx < weekDates.length - 1 && dayTiers[idx + 1] === tier && tier >= 1;
 
                                         return (
-                                            <S.DaySlot key={idx} $isToday={isToday} onClick={() => { setSelectedOccurrence(undefined); onDateChange?.(date); }}>
+                                            <S.DaySlot key={idx} $isToday={isToday} data-shore-day={shoreWidget ? idx : undefined}
+                                                onClick={() => { setSelectedOccurrence(undefined); onDateChange?.(date); }}>
                                                 <S.AddTodoButton type="button" className="add-btn" aria-label={`${t.calendar.addTask}: ${labelKey(date)}`} onClick={(e) => {
                                                     e.stopPropagation();
                                                     handleCreateTodo(date);
@@ -185,6 +188,7 @@ const WeekCalendarView = React.forwardRef<HTMLDivElement, CelestialWeekProps>(
                                                                                $isEnd={isEnd}
                                                                                $color={color}
                                                                                data-lunar-track={lunar ? "" : undefined}
+                                                                               data-shore-bar={shoreWidget ? todoAtThisLevel.id : undefined}
                                                                                data-track-hover={lunar && pointedTodoId === todoAtThisLevel.id ? "" : undefined}
                                                                                onPointerEnter={lunar ? e => { if (e.pointerType !== "touch") setPointedTodoId(todoAtThisLevel.id); } : undefined}
                                                                                onPointerLeave={lunar ? () => setPointedTodoId(null) : undefined}

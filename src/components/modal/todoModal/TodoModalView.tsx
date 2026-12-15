@@ -13,7 +13,7 @@ import * as CelestialS from "./celestial/CelestialTodoModal.styles";
 import * as MapleS from "./maple/MapleTodoModal.styles";
 import * as OceanS from './ocean/OceanTodoModal.styles';
 import * as GemS from "./gem/GemTodoModal.styles";
-import useMobilePresentation from '@/hooks/useMobilePresentation';
+import usePresentation from '@/hooks/usePresentation';
 import useSettingStore from '@/store/useSettingStore';
 import { MobileFormDetails } from './MobileFormDetails.styles';
 
@@ -30,12 +30,15 @@ export default function TodoModalView({
 }: TodoModalThemeProps) {
     const S = usePickTheme(STYLES);
     const t = useT();
-    const mobile = useMobilePresentation();
+    const presentation = usePresentation();
+    const mobile = presentation === 'mobile-app';
+    const oceanWidget = S === OceanS && presentation === 'desktop-widget';
+    const compact = mobile || oceanWidget;
     const english = useSettingStore(s=>s.locale)==='en';
     const projectField = !todo && projectOptions.length > 0 ? (
         <S.FieldRow>
             <label><FolderKanban size={16} /> {t.project.inProject}</label>
-            <div style={{ flex: 1, minWidth: 0, maxWidth:mobile?undefined:'220px' }}>
+            <div style={{ flex: 1, minWidth: 0, maxWidth: mobile || S === OceanS ? undefined : '220px' }}>
                 <Select value={projectId} onChange={setProjectId}
                     options={[{ value: "", label: t.project.noProject }, ...projectOptions]}
                     ariaLabel={t.project.inProject} />
@@ -45,7 +48,10 @@ export default function TodoModalView({
 
     return (
         <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="420px" ariaLabel={todo ? t.todo.update : t.todo.newTodo} ornamented>
-            <S.FormWrapper onSubmit={handleSubmit} aria-busy={isSaving} data-todo-form data-mobile-todo={mobile || undefined}>
+            <S.FormWrapper onSubmit={handleSubmit} aria-busy={isSaving} data-todo-form
+                data-mobile-todo={mobile || undefined}
+                data-ocean-todo={S === OceanS || undefined}
+                data-ocean-widget-editor={oceanWidget || undefined}>
                 <MobileFormDetails />
                 <S.Header data-lagoon-heading="editor">
                     <input
@@ -64,7 +70,7 @@ export default function TodoModalView({
                 </S.Header>
 
                 <S.ScrollBody data-todo-scroll inert={isSaving || undefined}>
-                    <div style={{ marginBottom: '8px', padding: '0 8px' }}>
+                    <div data-todo-category style={oceanWidget ? undefined : { marginBottom: '8px', padding: '0 8px' }}>
                         <Select
                             value={categoryId}
                             onChange={setCategoryId}
@@ -74,9 +80,9 @@ export default function TodoModalView({
                         />
                     </div>
 
-                    {!mobile && projectField}
+                    {!compact && projectField}
 
-                    <S.FieldRow>
+                    <S.FieldRow data-todo-all-day>
                         <label><Clock size={16} /> {t.todo.allDay}</label>
                         <S.ToggleSwitch>
                             <input type="checkbox" aria-label={t.todo.allDay} checked={isAllDay} onChange={(e) => setIsAllDay(e.target.checked)} />
@@ -118,9 +124,16 @@ export default function TodoModalView({
                         />
                     </S.FieldRow>
 
-                    <details className="todo-extra" open={mobile ? undefined : true}>
-                    <summary hidden={!mobile}>{english ? 'More options' : '상세 설정'}<span>{english ? 'Project · location · repeat · notes' : '프로젝트 · 장소 · 반복 · 메모'}</span></summary>
-                    {mobile && projectField}
+                    <details className="todo-extra" open={compact ? undefined : true}>
+                    <summary hidden={!compact}>
+                        {english ? 'More options' : '상세 설정'}
+                        <span>
+                            {oceanWidget && projectId ? t.project.projectTaskHint :
+                                oceanWidget && !projectField ? (english ? 'Location · repeat · notes' : '장소 · 반복 · 메모') :
+                                (english ? 'Project · location · repeat · notes' : '프로젝트 · 장소 · 반복 · 메모')}
+                        </span>
+                    </summary>
+                    {compact && projectField}
                     {projectId ? (
                         <S.FieldRow>
                             <label style={{ minWidth: 0, fontSize: '0.8rem' }}>{t.project.projectTaskHint}</label>

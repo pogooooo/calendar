@@ -25,6 +25,11 @@ export const Root = styled(C.Root)`
     transition: background-color 0.15s ease;
 
     .art { display: none; }
+    [data-widget=weekly] & {
+        width:15px; height:15px; top:2px; right:1px; border-radius:5px;
+        .ic > svg { width:10px; height:10px; }
+        @container (max-width:390px) { width:12px; height:12px; top:1px; right:0; }
+    }
     .ic {
         inset: 0;
         margin: auto;

@@ -10,8 +10,8 @@
  */
 import styled from "styled-components";
 import * as C from "../celestial/CelestialWidgetPanels.styles";
-import { withAlpha } from "@/styles/color";
-import { SERIF, MONO, hairline, ink, tideInput } from "@/styles/ocean/water";
+import { inkOnFill, withAlpha } from "@/styles/color";
+import { SERIF, MONO, hairline, ink } from "@/styles/ocean/water";
 
 export * from "../celestial/CelestialWidgetPanels.styles";
 
@@ -203,47 +203,109 @@ export const MemoArea = styled(C.MemoArea)`
     && {
         height: auto;
         margin: 0;
-        padding: 5px var(--widget-pad) 10px;
-        background: transparent;
+        padding: 8px var(--widget-pad) 10px;
+        /* The text floats directly on the water. Only the thin line under the date takes focus. */
+        background:
+            linear-gradient(90deg,transparent,currentColor 18%,${p=>p.theme.colors.primary} 65%,transparent)
+                center top / 0 1px no-repeat,
+            linear-gradient(90deg,transparent,${p=>ink(p.theme,.23)},transparent)
+                center top / 96% 1px no-repeat;
         border-radius: 0;
         box-shadow: none;
+        transition: background-size .24s ease-out;
     }
     font-size: 0.9rem;
     line-height: 1.7;
     letter-spacing: -0.005em;
-    caret-color: ${(p) => p.theme.colors.primary};
-    &::placeholder { color: ${(p) => p.theme.colors.textSecondary}; }
-    &&:focus-visible { box-shadow: inset 0 -1px 0 ${p => withAlpha(p.theme.colors.text, .45)}; }
+    caret-color: currentColor;
+    &::placeholder { color: ${p=>p.theme.colors.textSecondary}; opacity: 1; }
+    &&:focus { background-size: 94% 1px, 96% 1px; }
+    &:focus::placeholder { color: ${p=>p.theme.colors.text}; }
+    @media (forced-colors: active) {
+        &&:focus-visible { outline:1px solid Highlight; outline-offset:-2px; }
+    }
 `;
 
-/** 빠른 입력 — 흰 면에 선 하나, 34px */
+/** 오늘과 임시 작업에서 입력과 추가를 한 줄의 유리 표면으로 묶는다. */
+export const QuickRow = styled(C.QuickRow)`
+    /* Automatic and custom text colours can invert the theme contrast on desktop wallpaper. */
+    --entry-tint: ${p => inkOnFill(p.theme.colors.text) === "#FFFFFF" ? "237 255 251" : "5 36 43"};
+    --entry-action: 32px;
+    position: relative;
+    align-items: center;
+    gap: 3px;
+    padding: 2px;
+    border-radius: 999px;
+    border: 1px solid ${p=>ink(p.theme,.22)};
+    background-image:
+        radial-gradient(ellipse 52% 10px at 24% 0%,#f3fffba8,transparent),
+        linear-gradient(160deg,rgb(var(--entry-tint) / .68),rgb(var(--entry-tint) / .41));
+    box-shadow: inset 0 1px 0 #ebffff52, inset 0 -1px 0 #042f3d26, 0 2px 6px #042f3d12;
+    transition: background-color .2s ease, border-color .2s ease;
+
+    &&:hover { background-color: rgb(var(--entry-tint) / .16); }
+    &&:focus-within {
+        border-color: ${p=>ink(p.theme,.42)};
+        background-color: rgb(var(--entry-tint) / .36);
+    }
+    &::after {
+        content: "";
+        position: absolute;
+        inset: auto calc(var(--entry-action) + 9px) 0 14px;
+        height: 1px;
+        pointer-events: none;
+        background: linear-gradient(90deg,transparent,${p=>p.theme.colors.primary},#bcfff4,transparent);
+        transform: scaleX(0);
+        transition: transform .25s ease-out;
+    }
+    &:focus-within::after { transform: scaleX(1); }
+    @media (pointer: coarse) { --entry-action: 44px; }
+`;
+
 export const QuickInput = styled(C.QuickInput)`
-    ${tideInput}
-    height: 34px;
-    border-radius:999px;
-    padding: 0 12px;
-    font-size: 0.84rem;
-    &::placeholder { color: ${(p) => p.theme.colors.textSecondary}; }
-
-    && { background-color: ${(p) => (dark(p) ? "rgba(255, 255, 255, 0.05)" : "rgba(240, 251, 237, 0.57)")}; }
+    height: var(--entry-action);
+    padding: 0 4px 0 10px;
+    border: 0;
+    background: transparent;
+    caret-color: currentColor;
+    font-size: 0.86rem;
+    &::placeholder { color: ${p=>p.theme.colors.textSecondary}; opacity: 1; }
+    &:focus::placeholder { color: ${p=>p.theme.colors.text}; }
+    @media (forced-colors: active) {
+        &:focus-visible { outline:1px solid Highlight; outline-offset:-2px; }
+    }
 `;
 
-/** + — 청록으로 찬 정사각 단추 */
+/** 입력 줄 끝의 물방울 */
 export const AddBtn = styled(C.AddBtn)`
-    width: 34px;
-    height: 34px;
+    display: grid;
+    place-items: center;
+    width: var(--entry-action);
+    height: var(--entry-action);
+    padding: 0;
     border: none;
     border-radius: 50%;
-    box-shadow:inset 0 1px 1px #e2fff5aa;
-    font-size: 1.05rem;
-    font-weight: 600;
+    background-image: radial-gradient(ellipse 50% 19% at 40% 8%,#f3fffe94,transparent),
+        radial-gradient(circle at 35% 29%,transparent 54%,#00454f27 80%,#aaffef69);
+    box-shadow: inset 0 1px 1px #e2fff5bf, inset 0 -1px 1px #042f3d36;
+    font-size: 1.18rem;
+    font-weight: 500;
     color: ${onPrimary};
-    transition: background-color 0.15s ease, opacity 0.15s ease;
+    transition: box-shadow .18s ease, background-color .18s ease, transform .12s ease;
 
     && { background-color: ${(p) => p.theme.colors.primary}; }
-    &&:hover:not(:disabled) { background-color: ${(p) => withAlpha(p.theme.colors.primary, 0.86)}; border: none; }
+    &&:hover:not(:disabled) {
+        box-shadow: inset 0 1px 1px #fff, inset 0 -2px 1px #7afde060, 0 1px 7px ${p=>withAlpha(p.theme.colors.primary,.46)};
+    }
+    &:focus-visible { outline:1px solid ${p=>p.theme.colors.text}; outline-offset:1px; }
     &:active:not(:disabled) { transform: scale(0.96); }
-    &:disabled { opacity: 0.35; }
+    &&:disabled {
+        opacity: .75;
+        color: ${p=>p.theme.colors.textSecondary};
+        background-color: ${p=>ink(p.theme,.09)};
+        box-shadow: inset 0 1px 1px #ebffff52;
+    }
+    [aria-busy=true] + &:disabled { cursor:progress; }
 `;
 
 export const DelBtn = styled(C.DelBtn)`

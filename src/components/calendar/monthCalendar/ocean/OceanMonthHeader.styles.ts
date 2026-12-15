@@ -45,5 +45,13 @@ export const WidgetAlmanac=styled.div`
     [data-widget] &{display:flex;flex-direction:column;align-items:center;flex:none;padding:2px 0 4px;color:${p=>p.theme.colors.text};}
     span{font-size:.65rem;letter-spacing:.11em}
     em{font:italic clamp(24px,8cqw,46px)/1.02 ${SERIF};letter-spacing:-.045em}
-    @media(max-height:320px){[data-widget] &{flex-direction:row;justify-content:center;gap:6px;padding:0}em{font-size:20px}}
+    /* Leave room for all six 48px weeks at the standard 416px widget height.
+       The navigation below the grid always carries the localized month. */
+    @media (max-height: 480px) {
+        [data-widget] & { flex-direction:row; justify-content:center; gap:8px; padding:0; }
+        em { font-size:clamp(20px, 5.8vh, 26px); }
+    }
+    @media (max-height: 407px) {
+        [data-widget] & { display:none; }
+    }
 `;

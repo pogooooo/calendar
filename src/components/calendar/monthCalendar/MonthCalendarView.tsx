@@ -187,7 +187,7 @@ const WeekRow = ({
     }), [dates, challengeTodos]);
 
     return (
-        <S.WeekRowContainer>
+        <S.WeekRowContainer data-shore-row={widget && family === "ocean" ? "" : undefined}>
             {dates.map((date: Date, idx: number) => {
                 const isToday = date.toDateString() === todayStr;
                 const isCurrentMonth = date.getMonth() === currentMonth;
@@ -318,6 +318,7 @@ const WeekRow = ({
                                     return (
                                         <S.TodoBarItem key={todoAtThisLevel.id}
                                                        data-month-bar=""
+                                                       data-shore-bar={widget && family === "ocean" ? todoAtThisLevel.id : undefined}
                                                        data-month-period={span && span.start !== span.end ? "" : undefined}
                                                        data-lunar-track={lunar ? "" : undefined}
                                                        data-done={isDone ? '' : undefined}

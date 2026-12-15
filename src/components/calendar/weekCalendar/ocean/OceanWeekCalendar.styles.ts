@@ -119,14 +119,27 @@ export const DayNameBox = styled(C.DayNameBox)`
         && .day-name { color:${p.theme.colors.primary}; font-weight:750; text-decoration:underline; text-decoration-thickness:1.5px; text-underline-offset:6px; text-decoration-skip-ink:none; }
         &&:first-child .day-name { color:${p.theme.colors.primary}; }
     `}
-    .shore-week-date{display:none} [data-widget] && .day-name{display:flex;align-items:baseline;gap:5px;font-size:.65rem} [data-widget] & .shore-week-date{display:inline;font:italic 1.38rem/1 Georgia,serif} @container(max-width:380px){[data-widget] && .day-name{flex-direction:column;align-items:center;gap:1px}}
+    .shore-week-date{display:none}
+    [data-widget] && .day-name{display:flex;align-items:baseline;gap:5px;font-size:.65rem}
+    [data-widget] & .shore-week-date{display:inline;font:italic 1.38rem/1 Georgia,serif}
+    /* Leave the current date clear when the anniversary and completion marks share its column. */
+    @container (max-width: 660px) {
+        [data-widget] && .day-name { flex-direction:column; align-items:center; gap:1px; }
+        [data-widget] &&[aria-current=date] .day-name { text-decoration:none; }
+        [data-widget] &&[aria-current=date] .shore-week-date { text-decoration:underline 1.5px; text-underline-offset:5px; }
+        [data-widget] && .day-mark { right:3px; top:72%; }
+    }
+    @container (max-width: 390px) {
+        [data-widget] &&:has(.art) .day-name { margin-right:12px; }
+        [data-widget] && .shore-week-date { font-size:1.19rem; }
+    }
 `;
 
 export const BarContainer = styled(C.BarContainer)`
     border: none;
     gap: ${GAP}px;
     &::before, &::after { display: none; }
-    [data-widget] &&{gap:0}
+    [data-widget] && { gap:0; overflow-y:auto; scrollbar-width:thin; }
 `;
 
 /** 날 한 칸 — 바탕은 투명하게 이어지고 오늘만 아래에 청록 선을 남긴다. */
@@ -142,7 +155,7 @@ export const DaySlot = styled(C.DaySlot)`
     &:last-child { border-right: none; }
     &:hover { background-color: ${(p) => (dark(p) ? "rgba(255, 255, 255, 0.06)" : "rgba(255, 255, 255, 0.85)")}; }
     &:hover .add-btn { opacity: 1; }
-    [data-widget] &&{border:0;padding-inline:0}
+    [data-widget] && { border:0; padding-inline:0; min-height:min-content; }
 `;
 
 /** + — 작은 옅은 칸 */
@@ -161,12 +174,22 @@ export const AddTodoButton = styled(C.AddTodoButton)`
     &:hover { transform: none; color: ${(p) => p.theme.colors.primary}; background: ${(p) => withAlpha(p.theme.colors.primary, 0.12)}; }
     ${focusRing}
     svg { width: 13px; height: 13px; }
+    /* Keep the hover action off the track, including at the narrowest widget widths. */
+    [data-widget] && {
+        position:relative; inset:auto; order:1; align-self:center;
+        flex:none; margin:3px 0; padding:0;
+    }
 `;
 
-/** 위젯 칸은 낮아서 위 여백을 줄인다 — + 는 올렸을 때만 첫 막대 오른쪽 끝에 뜬다 */
+/** The seven columns scroll as a single row on short widgets. */
 export const TodoBarList = styled(C.TodoBarList)`
     margin-top: 8px;
     gap: 3px;
+    [data-widget] && { flex:none; }
+    @media (max-height:230px) {
+        [data-widget] && { margin-top:3px; gap:2px; }
+        [data-widget] && > :not(button) { height:18px; }
+    }
 `;
 
 /** 일정 막대 — 옅게 물든 면에 앞쪽 색 띠. 여러 날이면 칸 사이 틈을 건너 잇는다 */

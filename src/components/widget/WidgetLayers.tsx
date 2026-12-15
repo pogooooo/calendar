@@ -1,6 +1,7 @@
 "use client";
 
-import type { Ref } from "react";
+import { useContext, type Ref } from "react";
+import { WidgetPreviewContext } from "./WidgetPreviewContext";
 import { useTheme } from "styled-components";
 import { usePickTheme, type ThemeImpls } from "@/styles/themed";
 import { DEFAULT_WIDGET_GLASS_BLUR, SAMPLE_WALLPAPER, widgetBackgroundStyle, type WidgetBgSettings } from "@/lib/widgetBackground";
@@ -39,7 +40,9 @@ export default function WidgetLayers({
     const desktop = useDesktopShell();
     const motion = useThemeMotion();
     const hasShore = usePickTheme({ celestial: false, maple: false, ocean: true, gem: false });
-    const shore = desktop && hasShore && motion !== "off" &&
+    // Use the native renderer in the isolated desktop widget studio, too.
+    const preview = useContext(WidgetPreviewContext);
+    const shore = (desktop || (process.env.NODE_ENV === "development" && preview)) && hasShore && motion !== "off" &&
         appearance.design === "ornate" && appearance.intensity > 0;
     const surface = theme.baseColors?.surface ?? theme.colors.surface;
     const glass = bg.mode === "glass" && bg.opacity > 0;

@@ -7,6 +7,7 @@ uniform vec2 uRes;
 uniform float uDark;
 uniform vec2 uMouse;
 uniform float uMouseOn;
+uniform float uReach;
 uniform vec3 uClicks[4];
 uniform float uHQ;
 uniform vec2 uTilt;
@@ -40,7 +41,12 @@ void main() {
     // 손이 닿은 물 — 커서(폰은 기울기) 둘레가 살짝 휘고, 누른 자리에서 물결 고리가 번진다
     vec2 dm = P - vec2(uMouse.x * aspect, uMouse.y);
     float dist = length(dm);
-    vec2 warp = normalize(dm + 1e-5) * sin(dist * 38.0 - t * 5.0) * 0.005 * exp(-dist * 7.0) * uMouseOn;
+    // Keep the lens local to the pointer in short strips and tall monthly widgets.
+    float lens = dist / uReach;
+    float falloff = 1.0 - smoothstep(0.0, 1.0, lens);
+    float rim = smoothstep(.32, .64, lens) * (1.0 - smoothstep(.64, .89, lens));
+    vec2 warp = dm * (.24 * falloff - .069 * rim) * uMouseOn;
+    warp += dm * sin(lens * 11.0 - t * 3.5) * .044 * falloff * uMouseOn;
     float ringGlow = 0.0;
     for (int k = 0; k < 4; k++) {
         vec3 c = uClicks[k];
@@ -48,9 +54,15 @@ void main() {
         if (age > 0.0 && age < 2.4) {
             vec2 dc = P - vec2(c.x * aspect, c.y);
             float d = length(dc);
-            float band = exp(-pow((d - age * 0.42) * 20.0, 2.0)) * (1.0 - age / 2.4);
-            warp += normalize(dc + 1e-5) * band * 0.012;
-            ringGlow += band;
+            float delta = (d / uReach - age * 1.23) * 15.0;
+            float trailing = delta + 3.2;
+            float band = exp(-delta * delta);
+            float echo = exp(-trailing * trailing) * smoothstep(.12,.32,age);
+            float fade = 1.0 - smoothstep(.0, 2.4, age);
+            vec2 normal = normalize(dc + 1e-5);
+            warp += normal * (band - .52 * echo) * uReach * .068 * fade;
+            float catchLight = .56 + .54 * abs(dot(normal,vec2(-.58,.81)));
+            ringGlow += (band * band + .38 * echo) * fade * catchLight;
         }
     }
     // 기울이면 빛 그물이 미끄러진다 — 수면이 기운 만큼 물바닥의 빛이 옮겨 간다
@@ -105,8 +117,9 @@ void main() {
     col += peak * tw * tw * mix(0.08, 0.22, uDark) * lightCol;
 
     // 커서 둘레는 물이 조금 더 밝고, 누른 물결 고리는 빛난다
-    col += exp(-dist * 4.5) * mix(0.03, 0.07, uDark) * uMouseOn * lightCol;
-    col += ringGlow * mix(0.06, 0.16, uDark) * lightCol;
+    float glint = falloff + rim * max(0.0, dot(normalize(dm + 1e-5), vec2(-.6,.8)));
+    float response = glint * uMouseOn * mix(.087,.14,uDark) + min(ringGlow,1.3) * mix(.18,.26,uDark);
+    col += response * lightCol;
 
     // The lagoon colour and the highlights have independent coverage.
     if (uOrnaments < 1.0) col = mix(water, col, uOrnaments);
@@ -116,7 +129,8 @@ void main() {
     float shade=.50*smoothstep(.09,.85,max(offsetWave-cg,0.));
     vec3 sun=mix(vec3(.91,1.,.95),vec3(.71,.96,.89),uDark);
     vec3 trough=mix(vec3(.13,.38,.41),vec3(.05,.24,.29),uDark);
-    crest *= uOrnaments;
+    // Keep pointer light in the reflection layer even with a transparent desktop or frosted glass.
+    crest = (crest + (1. - crest) * response) * uOrnaments;
     shade *= uOrnaments;
     float optics=crest+(1.-crest)*shade;
     vec3 reflected=sun*crest+trough*shade*(1.-crest);

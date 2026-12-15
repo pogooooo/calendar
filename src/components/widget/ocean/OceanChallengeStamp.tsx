@@ -37,6 +37,8 @@ export default function OceanChallengeStamp({ filled }: { filled: boolean }) {
                 <ellipse cx="10" cy="11.9" rx="2" ry=".65" transform="rotate(-38 10 11.9)" fill="#fffef4" />
                 <path d="M12.4 28.7c4.8 1.4 9.8-1.2 11.8-5" fill="none" stroke={`url(#${rim})`} strokeWidth="1.55" strokeLinecap="round" />
                 <path d="M18.4 27.4c1.8-.6 3.1-1.6 4-3" fill="none" stroke="#e7fff5" strokeOpacity=".78" strokeWidth=".65" strokeLinecap="round" />
+                <path data-shore-spark="" opacity="0" d="M3.2 19.1a12 12 0 0 1 16-11.3" pathLength="1"
+                    fill="none" stroke="white" strokeWidth="1.85" strokeLinecap="round" />
                 <g fill={`url(#${film})`} stroke={`url(#${rim})`}>
                     <circle cx="28.7" cy="7.5" r="4.45" strokeWidth="1.05" />
                     <circle cx="31.6" cy="22.4" r="2.25" strokeWidth=".85" />
