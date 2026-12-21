@@ -20,7 +20,7 @@ export default function TimezoneSelect({ size = "md" }: { size?: "sm" | "md" }) 
         : [...named, { value: timezone, label: timezone }];
 
     return (
-        <Row>
+        <Row data-timezone-control>
             <Field>
                 <Select
                     size={size}

@@ -104,6 +104,11 @@ export const TodoCardHead = styled(C.TodoCardHead)`
 `;
 
 export const TodoRow = styled(C.TodoRow)`
+    /* 폰에서는 긴 제목을 모두 줄바꿈한다. 줄어드는 대상은 목록의 스크롤 영역뿐이다. */
+    html[data-presentation="mobile-app"] [data-mobile-calendar] & {
+        flex-shrink: 0;
+        .title { word-break: keep-all; overflow-wrap: anywhere; }
+    }
     && .title { opacity: 1; color: ${(p) => p.$isDone ? p.theme.colors.textSecondary : p.theme.colors.text}; }
     && .time { color: ${(p) => p.theme.colors.textSecondary}; font-size: 0.72rem; }
     border-radius: 8px;

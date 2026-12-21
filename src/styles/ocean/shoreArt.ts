@@ -1,5 +1,5 @@
 /**
- * 물가의 그림을 CSS 배경으로 — 모래알 결, 멈춘 물빛 그물, 물거품 띠, 불가사리·가리비.
+ * 물가의 그림을 CSS 배경으로 — 모래알 결, 멈춘 물빛 그물, 불가사리·가리비.
  *
  * React 그림(assets/ocean/SeaLife)은 화면에 놓는 장식이고, 여기 것은 background-image 로 까는 것이다
  * (오늘 칸의 불가사리, 모래 판의 결, 위젯·움직임 끔에서 three.js 대신 쓰는 물빛 그물).
@@ -39,25 +39,6 @@ export function causticNet({ size = 420, freq = 0.0095, alpha = 0.6, color = "25
         ${layer("g", freq, seed, 9, 2.4, alpha * 0.35)}
         ${layer("l", freq, seed, 44, 0.45, alpha)}
         ${layer("m", freq * 1.7, seed + 7, 50, 0.45, alpha * 0.5)}
-    </svg>`);
-}
-
-/**
- * 물거품 띠(가로) — 위는 물 쪽, 아래는 모래 쪽. 반복해 깔면 물가 경계가 된다.
- * 거품 덩이(구멍 송송) + 물러나는 가는 레이스 + 젖은 모래 그늘. 어두운 벌은 밤바다의 푸른 빛(야광 플랑크톤)으로.
- */
-export function foamBand(dark: boolean): string {
-    const foam = dark ? "#7FF5EA" : "#FFFFFF";
-    const hole = dark ? "#0B3D4C" : "#BFEFEA";
-    return uri(`<svg xmlns='http://www.w3.org/2000/svg' width='260' height='36' viewBox='0 0 260 36'>
-        <path d='M0 22 C 30 28, 52 30, 80 26 S 130 20, 160 27 S 214 31, 260 23 L260 36 L0 36 Z' fill='${dark ? "#000000" : "#B58A55"}' opacity='${dark ? 0.18 : 0.14}'/>
-        <path d='M0 12 C 18 7, 34 6, 52 10 S 86 16, 112 9 S 156 4, 182 10 S 230 15, 260 12
-                 L260 19 C 236 24, 214 21, 190 18 S 140 24, 112 19 S 64 23, 40 20 S 12 18, 0 19 Z' fill='${foam}' opacity='${dark ? 0.32 : 0.96}'/>
-        <path d='M0 12 C 18 7, 34 6, 52 10 S 86 16, 112 9 S 156 4, 182 10 S 230 15, 260 12' fill='none' stroke='${foam}' stroke-width='${dark ? 1.4 : 1}' opacity='${dark ? 0.9 : 0.6}'/>
-        ${[[22, 13, 1.6], [47, 12, 1.1], [70, 15, 2], [96, 13, 1.2], [128, 12, 1.5], [150, 14, 1], [176, 13, 1.8], [204, 16, 1.1], [236, 15, 1.4]]
-            .map(([x, y, rr]) => `<circle cx='${x}' cy='${y}' r='${rr}' fill='${hole}' opacity='${dark ? 0.6 : 0.75}'/>`).join("")}
-        <path d='M0 27 C 26 23, 48 24, 70 27 S 118 31, 146 26 S 200 22, 228 26 S 252 28, 260 27' fill='none' stroke='${foam}' stroke-width='1.1' stroke-dasharray='14 5 3 6' stroke-linecap='round' opacity='${dark ? 0.55 : 0.7}'/>
-        ${[[12, 4, 1.2], [64, 3, 0.9], [118, 2, 1.1], [168, 4, 0.9], [222, 3, 1.2]].map(([x, y, rr]) => `<circle cx='${x}' cy='${y}' r='${rr}' fill='${foam}' opacity='.65'/>`).join("")}
     </svg>`);
 }
 

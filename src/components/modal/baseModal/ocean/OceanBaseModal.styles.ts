@@ -14,7 +14,7 @@ import styled from "styled-components";
 import type { MotionProps } from "framer-motion";
 import * as C from "../celestial/CelestialBaseModal.styles";
 import { hairline } from "@/styles/ocean/water";
-import { MOBILE } from "@/styles/breakpoints";
+import { MOBILE, SAFE_T } from "@/styles/breakpoints";
 import { SHEET, sheetGlass, veil } from "./oceanLayer";
 
 export * from "../celestial/CelestialBaseModal.styles";
@@ -62,7 +62,7 @@ export const Overlay = styled(C.Overlay)`
     }
 `;
 
-export const Container = styled(C.Container)`
+export const Container = styled(C.Container).attrs<{ "data-ocean-sheet"?: string }>({ "data-ocean-sheet": "" })`
     ${sheetGlass}
     border-radius: 16px;
 
@@ -89,6 +89,10 @@ export const Container = styled(C.Container)`
         border: none;
         border-top: 1px solid ${(p) => hairline(p.theme, true)};
         border-radius: 24px 24px 0 0;
+        /* 가로 화면에서도 위젯용 짧은 창 규칙이 상태 표시줄 여백을 덮지 않게 한다. */
+        html[data-presentation="mobile-app"] & {
+            max-height: min(92%, calc(100% - ${SAFE_T} - 12px));
+        }
         box-shadow: 0 -12px 40px -16px ${(p) => (p.theme.mode === "dark" ? "rgba(0, 0, 0, 0.7)" : "rgba(18, 33, 32, 0.28)")};
     }
 `;

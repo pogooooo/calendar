@@ -125,6 +125,15 @@ export const focusRing = css`
     }
 `;
 
+/** 앱에서 선택한 탭의 배경만 흐른다. 모서리는 각 탭의 틀이 정한다. */
+export const lagoonSelection = css`
+    color: var(--lagoon-heading-ink);
+    background: var(--lagoon-control) var(--lagoon-selected);
+    background-blend-mode: var(--lagoon-control-blend);
+    box-shadow: inset 0 0 0 1px var(--lagoon-edge);
+    animation: var(--lagoon-drift, none);
+`;
+
 /** 작은 꼬리표 글씨 — 고정폭 대문자 */
 export const label = css`
     font-family: ${MONO};
@@ -338,6 +347,13 @@ export const seaButton = (variant: "default" | "primary" | "danger" | "ghost" = 
     ${focusRing}
     ${variant !== "danger" && bubbleFilm(variant === "primary")}
     ${variant === "primary" && bubbleFilmDepth}
+    ${variant !== "ghost" && css`
+        html[data-presentation="mobile-app"] & {
+            background: var(--lagoon-control) ${variant === "default" ? "var(--lagoon-glass)" : `var(--lagoon-${variant}-glass)`};
+            background-blend-mode: ${variant === "default" ? "var(--lagoon-control-blend)" : "soft-light"};
+            color: ${variant === "default" ? "var(--lagoon-ink)" : "#f5fff9"};
+        }
+    `}
 `;
 
 /** 입력칸 — 초점이 와도 유리 바탕을 유지한다. */
@@ -368,6 +384,39 @@ export const bubbleCheck = (done: boolean, size = "18px") => css`
     color: ${(p) => (dark(p.theme) ? "#06110F" : "#FFFFFF")};
     transition: background-color 0.18s ease, border-color 0.18s ease;
     svg { opacity: ${done ? 1 : 0}; transition: opacity 0.15s ease; }
+`;
+
+/** Keep the water bead square even when the sheet imposes a larger minimum touch height. */
+export const mobileCheckTarget = css`
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 48px;
+    padding: 0;
+    font-size: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    box-shadow: none;
+    &::before {
+        content: "";
+        grid-area: 1 / 1;
+        box-sizing: border-box;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--lagoon-input);
+        border: 1px solid color-mix(in srgb, var(--lagoon-ink) 42%, transparent);
+        box-shadow: inset 0 1px 0 var(--lagoon-rim);
+    }
+    &[aria-pressed="true"]::before {
+        background: ${p => p.theme.colors.primary};
+        border-color: transparent;
+    }
+    svg { grid-area: 1 / 1; position: relative; width: 13px; height: 13px; }
+    &:active { background: color-mix(in srgb, var(--lagoon-selected) 24%, transparent); }
+    &:focus-visible { outline: 1px solid currentColor; outline-offset: -2px; }
 `;
 
 /** 스위치(label > input + .slider) — 납작한 홈 위를 흰 손잡이가 미끄러진다 */

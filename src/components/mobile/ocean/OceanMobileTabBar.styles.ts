@@ -6,11 +6,11 @@
  * 더보기 = 알약 바로 위에 뜨는 유리 카드(옆 12px, 모서리 24px) — 데스크톱의 오른쪽 시트와 같은 말(16px·600 제목, 글자 단추
  *   닫기, 아이콘 + 이름 줄). 더보기 탭이 있는 오른쪽 아래 귀퉁이에서 자라 나온다(한 번). 알약은 그 위에 남아 다시 누르면 닫힌다.
  */
-import styled, { keyframes } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import * as C from "../celestial/CelestialMobileTabBar.styles";
-import { MOBILE, SAFE_B } from "@/styles/breakpoints";
+import { MOBILE, SAFE_B, SAFE_T } from "@/styles/breakpoints";
 import { withAlpha } from "@/styles/color";
-import { EASE, calm, focusRing, hairline, ink, seaButton, surface } from "@/styles/ocean/water";
+import { EASE, calm, focusRing, hairline, ink, lagoonSelection, seaButton, surface } from "@/styles/ocean/water";
 import { dockGlass } from "@/components/sideBar/ocean/oceanShell";
 
 export * from "../celestial/CelestialMobileTabBar.styles";
@@ -62,6 +62,19 @@ export const Tab = styled(C.Tab)`
     &:active { background-color: ${(p) => (p.$on ? withAlpha(p.theme.colors.primary, dark(p) ? 0.2 : 0.14) : ink(p.theme, dark(p) ? 0.08 : 0.05))}; }
     &:active svg { transform: scale(0.92); }
 
+    ${p => p.$on && css`
+        html[data-presentation="mobile-app"] & {
+            ${lagoonSelection}
+
+            /* 더보기가 열린 동안 원래 화면은 현재 경로로만 남긴다. */
+            &[aria-current]:has(~ [aria-expanded="true"]) {
+                background: transparent;
+                box-shadow: none;
+                animation: none;
+            }
+        }
+    `}
+
     /* 마름모 자리 — 캡슐이 대신한다 */
     &::before { display: none; }
 `;
@@ -94,13 +107,22 @@ export const SheetBody = styled(C.SheetBody)`
     position: relative;
     flex: 1;
     width: auto;
-    margin: 0 12px calc(${SAFE_B} + ${PILL_GAP} + ${PILL_H} + 8px);
+    --dock-space: calc(${SAFE_B} + ${PILL_GAP} + ${PILL_H} + 8px);
+    margin: 0 12px var(--dock-space);
     padding: 4px 0 6px;
     border-radius: 24px;
     overflow: hidden;
     transform-origin: 88% 100%;
     animation: ${cardIn} 0.28s ${EASE} both;
     ${calm}
+
+    html[data-presentation="mobile-app"] [data-app-shell] &[data-mobile-more] {
+        box-sizing: border-box;
+        max-height: calc(100dvh - ${SAFE_T} - var(--dock-space) - 10px);
+        padding: 0 0 6px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
 `;
 
 export const SheetHead = styled(C.SheetHead)`

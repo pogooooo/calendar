@@ -8,7 +8,7 @@
  */
 import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialProjectBoard.styles";
-import { EASE, R, calm, hairline, ink, label, seaButton, surface, surfaceIn } from "@/styles/ocean/water";
+import { EASE, R, calm, hairline, ink, label, lagoonSelection, seaButton, surface, surfaceIn } from "@/styles/ocean/water";
 import { withAlpha } from "@/styles/color";
 import { MOBILE, TOUCH } from "@/styles/breakpoints";
 import { COLUMN_STATUS, SectionTitle as OceanSectionTitle, statusDot } from "@/components/project/ocean/section";
@@ -21,6 +21,24 @@ const dark = (p: { theme: { mode: string } }) => p.theme.mode === "dark";
 /** 데스크톱: 상자 없이 — 칸 셋이 화면 틀에 바로 앉는다. 폰: 보드 전체가 판 하나 */
 export const SectionWrapper = styled(C.SectionWrapper)`
     ${DESKTOP} { display: contents; }
+
+    [data-board-heading] {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 56px;
+        padding: 6px 12px 6px 16px;
+        > :first-child { padding: 0; margin: 0; }
+        > button {
+            min-height: 44px;
+            padding: 0 16px;
+            border-radius: 12px;
+            background: var(--lagoon-control) var(--lagoon-primary-glass);
+            background-blend-mode: soft-light;
+            color: #f5fff9;
+            box-shadow: inset 0 1px 0 var(--lagoon-rim);
+        }
+    }
 
     ${MOBILE} {
         ${surface("panel")}
@@ -92,7 +110,7 @@ export const ColumnTitle = styled(C.ColumnTitle)`
     .paren { display: none; }
 `;
 
-/** 폰의 칸 고르개 — 옅은 홈 안에서 고른 마디만 흰 판이 된다 (분절 단추) */
+/** 폰의 칸 고르개 — 앱에서는 선택한 마디에만 물빛을 얹는다. */
 export const ColumnPicker = styled(C.ColumnPicker)`
     ${MOBILE} {
         gap: 2px;
@@ -105,6 +123,7 @@ export const ColumnPicker = styled(C.ColumnPicker)`
 
 export const ColumnPick = styled(C.ColumnPick)`
     min-height: 38px;
+    html[data-presentation="mobile-app"] & { min-height: 44px; }
     gap: 6px;
     border: none;
     border-radius: 9px;
@@ -119,6 +138,13 @@ export const ColumnPick = styled(C.ColumnPick)`
 
     em { ${label} font-size: 0.66rem; letter-spacing: 0; opacity: 1; }
     &:active { transform: scale(0.985); }
+
+    ${(p) => p.$on && css`
+        html[data-presentation="mobile-app"] & {
+            ${lagoonSelection}
+            em { color: inherit; }
+        }
+    `}
 `;
 
 export const ColumnEmpty = styled(C.ColumnEmpty)`
@@ -287,4 +313,5 @@ export const CardMoveButton = styled(C.CardMoveButton)`
     &:hover { box-shadow: none; }
 
     ${MOBILE} { height: 34px; min-height: 34px; padding: 0 12px; font-size: 0.75rem; border-radius: ${R.sm}; }
+    html[data-presentation="mobile-app"] & { min-height: 44px; }
 `;

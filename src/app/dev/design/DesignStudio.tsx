@@ -16,7 +16,7 @@ import { AuthFetchScope } from '@/hooks/useAuthFetch';
 import useTodoStore from '@/store/useTodoStore';
 import useCategoryStore from '@/store/useCategoryStore';
 import useProjectStore from '@/store/useProjectStore';
-import useChallengeStore from '@/store/useChallengeStore';
+import useChallengeStore, { type ChallengeType } from '@/store/useChallengeStore';
 import useAnniversaryStore from '@/store/useAnniversaryStore';
 import useSettingStore from '@/store/useSettingStore';
 import useDailyStore from '@/store/useDailyStore';
@@ -122,6 +122,23 @@ export default function DesignStudio() {
             isAllDay: from !== to, repeat: 0, completions: [],
         }));
         let previewTodos = widgetPreview && q.get("ranges") === "1" ? monthlyRanges : fixture;
+        const streakPreview = q.get("screen") === "calendar" && q.get("streaks") === "1";
+        if (streakPreview) {
+            const titles = ["산책", "독서", "점심", "운동", "", "준비", "수업", "회의", "", "저녁", "구매", "정리",
+                "여행", "요가", "촬영", "회의", "미팅", "", "수정", "점심", "운동", "자료", "", "발표", "휴가"];
+            previewTodos = titles.flatMap((title, i) => {
+                const date = dateInMonth(i + 1);
+                return title ? [{
+                    ...fixture[0], id: `studio-day-${i}`, title,
+                    startAt: `${date}T09:00:00+09:00`, endAt: `${date}T10:00:00+09:00`,
+                    completions: [1, 3, 7, 10, 14, 15, 16, 19].includes(i + 1) ? [{ targetDate: `${date}T00:00:00Z` }] : [],
+                }] : [];
+            });
+            for (const d of [16, 17]) previewTodos.push({
+                ...fixture[1], id: `studio-extra-${d}`, title: "일정 검토",
+                startAt: `${dateInMonth(d)}T14:00:00+09:00`, endAt: `${dateInMonth(d)}T15:00:00+09:00`,
+            });
+        }
         if (q.get("planner") === "1") {
             const times = [["09:10","09:40"],["09:35","10:10"],["10:20","10:30"],["11:00","12:00"]];
             previewTodos = previewTodos.map((todo, index) => {
@@ -151,7 +168,19 @@ export default function DesignStudio() {
         const completions=widgetPreview?[-6,-4,-2,0].map(offset=>({
             id:`studio-record-${offset}`,challengeId,targetDate:`${addDaysToKey(day,offset)}T00:00:00Z`,
         })):[];
-        useChallengeStore.setState({challenges:isEmpty?[]:[{id:challengeId,title:'물 2L 마시기',startAt:`${challengeStart}T00:00:00+09:00`,interval:1,targetCount:30,categoryId:categories[1].id,completions}]});
+        let previewChallenges: ChallengeType[] = [{id:challengeId,title:'물 2L 마시기',startAt:`${challengeStart}T00:00:00+09:00`,interval:1,targetCount:30,categoryId:categories[1].id,completions}];
+        if (streakPreview) {
+            // Different challenges on days 8 and 9. One continuous streak with mixed totals on 14–17.
+            const records = [[1, 2, 3, 5, 6, 7, 8, 12, 14, 15, 16, 17, 19], [2, 9, 10, 11, 15, 17]];
+            previewChallenges = records.map((completed, i) => ({
+                id: `streak-${i}`, title: i ? "물 마시기" : "독서", categoryId: categories[i].id,
+                startAt: `${dateInMonth(1)}T00:00:00+09:00`, interval: 1, targetCount: 31,
+                completions: completed.map(d => ({
+                    id: `record-${i}-${d}`, challengeId: `streak-${i}`, targetDate: `${dateInMonth(d)}T00:00:00Z`,
+                })),
+            }));
+        }
+        useChallengeStore.setState({challenges: isEmpty ? [] : previewChallenges});
         useAnniversaryStore.setState({anniversaries:isEmpty?[]:[{id:'studio-anniversary',title:'함께한 날',month:Number(day.slice(5,7)),day:Number(day.slice(8,10))}]});
         const quickTasks=widgetPreview&&!isEmpty?[
             {id:'studio-quick-notes',text:'회고 메모 정리',isDone:false,date:`${day}T00:00:00+09:00`},

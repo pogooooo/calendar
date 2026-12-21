@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { Check, Trash2 } from "lucide-react";
+import useMobilePresentation from "@/hooks/useMobilePresentation";
 import SecondaryButton from "@/components/button/secondary/SecondaryButton";
 import BaseModal from '@/components/modal/baseModal/BaseModal';
 import InlineError from "@/components/error/inlineError/InlineError";
@@ -14,7 +16,7 @@ import { isOccurrenceDone, occurrenceKey, toggleOccurrence } from "@/lib/todoDon
 import type { TodoType } from "@/types";
 import { useDialog } from "@/components/dialog/DialogProvider";
 import useAuthStore from "@/store/useAuthStore";
-import { usePickTheme, type ThemeImpls } from "@/styles/themed";
+import { useThemeFamily, type ThemeImpls } from "@/styles/themed";
 import * as CelestialS from "./celestial/CelestialCategory.styles";
 import * as MapleS from "./maple/MapleCategory.styles";
 import * as OceanS from './ocean/OceanCategory.styles';
@@ -52,8 +54,10 @@ function focusOccurrence(todo: TodoType, todayKey: string): ExpandedTodoType {
 }
 
 export default function CategoryView(props: CategoryThemeProps) {
-    const S = usePickTheme(STYLES);
-    const Layout = usePickTheme(LAYOUTS);
+    const family = useThemeFamily();
+    const S = STYLES[family] ?? STYLES.celestial;
+    const oceanMobile = useMobilePresentation() && family === "ocean";
+    const Layout = LAYOUTS[family];
     const t = useT();
     const dialog = useDialog();
     const todayKey = useCurrentDayKey();
@@ -83,10 +87,11 @@ export default function CategoryView(props: CategoryThemeProps) {
     const todoGridRef = React.useRef<HTMLDivElement>(null);
     useListMotion(todoGridRef, { reset: selectedCategoryId, exit: "auto" });
     const tabCategory = React.useRef(selectedCategoryId);
-    const sameCategory = tabCategory.current === selectedCategoryId;
     React.useEffect(() => { tabCategory.current = selectedCategoryId; });
     useSwapMotion(selectedCategoryId, () => document.querySelector(`${S.DetailInfo}`), { order: categories.map((c) => c.id), axis: "y" });
-    useSwapMotion(activeTab, () => document.querySelector(`${S.InfoContainer}, ${S.TodoListContainer}`), { order: TAB_ORDER, disabled: !sameCategory });
+    useSwapMotion(activeTab, () => tabCategory.current === selectedCategoryId
+        ? document.querySelector(`${S.InfoContainer}, ${S.TodoListContainer}`)
+        : null, { order: TAB_ORDER });
     const memberCount = selectedCategory?.participants?.length ?? 0;
 
     /* ── 고른 카테고리의 조각들 — 놓는 자리는 갈래의 배치가 정한다 ── */
@@ -261,7 +266,7 @@ export default function CategoryView(props: CategoryThemeProps) {
                                         else toggleTodo(authFetch, todo.id, todayKey);
                                     }}
                                 >
-                                    {isDone ? '✦' : ''}
+                                    {oceanMobile ? <Check aria-hidden strokeWidth={2.2} /> : isDone ? '✦' : ''}
                                 </button>
 
                                 <button type="button" className="todo-info" aria-label={`${t.menu.edit}: ${todo.title}`} onClick={()=>handleEditTodo(todo)} style={{border:0,background:'none',font:'inherit',textAlign:'left',cursor:'pointer',padding:0}}>
@@ -285,7 +290,7 @@ export default function CategoryView(props: CategoryThemeProps) {
                                         if (ok) deleteTodo(authFetch, todo.id);
                                     }}
                                 >
-                                    ×
+                                    {oceanMobile ? <Trash2 size={16} strokeWidth={1.7} aria-hidden /> : "×"}
                                 </button>
                             </S.TodoCard>
                             );

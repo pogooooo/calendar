@@ -60,7 +60,9 @@ export default function HomeView() {
     const Layout = LAYOUTS[family];
     const TaskPanel = family === "celestial" ? CelestialReadingPanel : S.ListCol;
     const simpleMobile = useSimpleMobileAppearance();
-    const celestialMobile = useMobilePresentation() && family === "celestial";
+    const mobileApp = useMobilePresentation();
+    const celestialMobile = mobileApp && family === "celestial";
+    const oceanMobile = mobileApp && family === "ocean";
     const { todos, toggleTodo, addTodo } = useTodoStore();
     const { projects, fetchProjects } = useProjectStore();
     const { challenges, fetchChallenges, toggleChallengeCompletion, addChallenge } = useChallengeStore();
@@ -568,6 +570,8 @@ export default function HomeView() {
                                                 $on={s.done}
                                                 $today={s.isToday}
                                                 aria-label={`${c.title} ${s.key}`}
+                                                aria-current={oceanMobile && s.isToday ? "date" : undefined}
+                                                data-weekday={oceanMobile ? t.form.weekdays[labelDate(s.key).getDay()] : undefined}
                                                 aria-pressed={s.done}
                                                 onClick={() => handleToggleChallenge(c.id, s.key)}
                                             />

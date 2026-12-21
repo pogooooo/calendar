@@ -39,6 +39,10 @@ export const FormArea = styled(C.FormArea)`
     }
 
     .form-group-row { gap: 12px; }
+    html[data-presentation="mobile-app"] & .form-group-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    }
 
     /* 칸이 제 글자 폭보다 좁아질 수 있게 — 두 칸이 나란한 줄이 시트 밖으로 밀려 나가지 않는다 */
     .form-group {
@@ -74,5 +78,15 @@ export const FormArea = styled(C.FormArea)`
             & > button { flex: 1 !important; min-height: 44px; }
         }
         ${SHEET_TALL} { margin-top: auto; }
+    }
+
+    html[data-presentation="mobile-app"] & .form-actions > button {
+        flex: 1 1 auto !important;
+        align-self: stretch;
+        min-height: 44px;
+        height: auto;
+        padding: 8px 10px;
+        overflow-wrap: anywhere;
+        svg { flex: none; }
     }
 `;

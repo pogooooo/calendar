@@ -16,6 +16,36 @@ export const Header = styled.header`
     }
     @media(max-width:1000px) { grid-template-columns:minmax(0,1fr) auto; gap:10px 8px; }
     @media(max-width:768px) { padding:3px 4px 12px; min-height:0; }
+    html[data-presentation="mobile-app"] &&[data-calendar-header] {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 4px;
+        padding: 0 0 6px;
+        min-height: 0;
+        [data-calendar-decoration] { display: none; }
+        [data-calendar-navigation] {
+            display: flex;
+            align-items: center;
+            flex: 1 1 auto;
+            min-width: 0;
+            gap: 0;
+            > div {
+                min-width: 0;
+                flex: 0 1 auto;
+                height: auto;
+                min-height: 1.55em;
+                justify-content: center;
+                text-align: center;
+                margin: 0;
+                font-size: clamp(.85rem, 4.9vw, 1rem);
+                > span { white-space: normal; overflow-wrap: anywhere; }
+            }
+            .nav-btn { display: grid; place-items: center; width: 44px; padding: 0; }
+            > button:last-child { margin: 0 0 0 auto; padding-inline: 6px; }
+        }
+        button { min-width: 44px; min-height: 44px; }
+    }
     [data-widget] && { order:3; flex-shrink:0; margin:3px 0 0; border-bottom:0; border-top:1px solid ${p => p.theme.colors.text}29; align-self:stretch; display:flex; align-items:center; min-height:0; gap:8px; padding:0 4px 4px; &::before { display:none; } }
 `;
 export const Title = styled.div`

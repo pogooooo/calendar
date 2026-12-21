@@ -457,6 +457,8 @@ export interface Translations {
         times: (n: number) => string;
         indefinite: (n: number) => string;
         doneToday: string;
+        recordToday: string;
+        undoToday: string;
         cancelToday: string;
         recordsHint: string;
         recordShort: string;

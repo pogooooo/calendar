@@ -9,16 +9,19 @@ import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialSettings.layout";
 import { withAlpha } from "@/styles/color";
 import { MOBILE } from "@/styles/breakpoints";
-import { EASE, MONO, R, SERIF, calm, focusRing, hairline, ink, pearl, surface, surfaceIn } from "@/styles/ocean/water";
+import { EASE, MONO, R, SERIF, calm, focusRing, hairline, ink, lagoonSelection, pearl, surface, surfaceIn } from "@/styles/ocean/water";
 
 export * from "../celestial/CelestialSettings.layout";
 
 const dark = (p: { theme: { mode: string } }) => p.theme.mode === "dark";
-/** 분절 단추의 고른 칸 — 홈 위에 올라앉은 흰 판 */
+/** 분절 단추의 고른 칸 — 앱에서는 다른 화면과 같은 물빛 */
 const segOn = css`
     color: ${(p) => p.theme.colors.text};
     background: ${(p) => (dark(p) ? "rgba(255, 255, 255, 0.12)" : "#FFFFFF")};
     box-shadow: 0 1px 3px ${(p) => (dark(p) ? "rgba(0, 0, 0, 0.4)" : "rgba(18, 33, 32, 0.12)")};
+    html[data-presentation="mobile-app"] & {
+        ${lagoonSelection}
+    }
 `;
 
 /* ── 짜임: 목차 줄 위, 판 아래 ───────────────────────────────────────── */
@@ -79,6 +82,13 @@ export const TabButton = styled(C.TabButton)`
     .cnt { margin-left: 0; font-family: ${MONO}; font-size: 0.66rem; color: ${(p) => p.theme.colors.textSecondary}; }
 
     ${MOBILE} { height: 36px; padding: 0 6px; .lbl { font-size: 0.8rem; } }
+    html[data-presentation="mobile-app"] & {
+        min-height: 44px;
+        height: auto;
+        padding: 6px 3px;
+        gap: 4px;
+        @media (max-width: 360px) { .cnt { display: none; } }
+    }
 `;
 
 /** 판 — 반투명 판 한 장 */
@@ -160,6 +170,17 @@ export const SegGroup = styled(C.SegGroup)`
     border: none;
     border-radius: 10px;
     background: ${(p) => ink(p.theme, dark(p) ? 0.1 : 0.06)};
+    html[data-presentation="mobile-app"] & {
+        grid-auto-columns: minmax(0, 1fr);
+        > button { min-width: 0; padding-inline: 4px; }
+        /* 글자 크기 네 개는 이름과 픽셀 수가 한 줄에 읽히도록 두 칸씩 놓는다. */
+        @media (max-width: 430px) {
+            &:has(> button:nth-child(4)) {
+                grid-auto-flow: row;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    }
 `;
 
 export const Seg = styled(C.Seg)`
@@ -191,12 +212,21 @@ export const FamilyTile = styled(C.FamilyTile)`
     &:hover { border-color: ${(p) => hairline(p.theme, true)}; transform: translateY(-2px); }
     ${focusRing}
     ${(p) => p.$selected && selectedTile}
+    html[data-presentation="mobile-app"] & {
+        > :first-child { border-radius: 0; }
+        .mini-dates span { font-size: 9px; }
+    }
 `;
 
 export const FamilyFoot = styled(C.FamilyFoot)`
     border-top: 1px solid ${(p) => hairline(p.theme)};
     padding: 9px 12px 10px;
     ${C.Star} { display: none; }
+    html[data-presentation="mobile-app"] & {
+        padding-inline: 8px;
+        gap: 4px;
+        @media (max-width: 360px) { [data-theme-variants] { display: none; } }
+    }
 `;
 
 export const FamilyName = styled(C.FamilyName)`
@@ -216,6 +246,12 @@ export const ThemeStage = styled(C.ThemeStage)`
     ${surface("card")}
     border-radius: 16px;
     padding: 16px;
+    html[data-presentation="mobile-app"] & {
+        grid-template-columns: minmax(0, 1fr);
+        h3 + [aria-hidden="true"] { margin-inline-end: 0; }
+        [role="radiogroup"] { display: flex; width: 100%; }
+        [role="radio"] { min-width: 0; flex: 1; min-height: 44px; }
+    }
 `;
 
 export const StageThumb = styled(C.StageThumb)`

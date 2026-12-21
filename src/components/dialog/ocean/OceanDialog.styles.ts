@@ -80,6 +80,13 @@ export const Message = styled(C.Message)`
 
 export const Actions = styled(C.Actions)`
     gap: 8px;
+    html[data-presentation="mobile-app"] && {
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 12px;
+        > :only-child { grid-column: 1 / -1; }
+        > button { min-height: 46px; height: auto; padding: 8px; font-size: .9rem; }
+    }
 `;
 
 /** 단추 — 취소는 흰 면, 확인은 청록, 위험은 산호 */

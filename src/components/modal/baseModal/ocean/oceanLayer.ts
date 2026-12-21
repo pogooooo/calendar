@@ -197,6 +197,8 @@ export const switch36 = css`
 /** 머리 — 아래에 머리카락 선 하나 */
 export const headRule = css`
     border-bottom: 1px solid ${(p) => hairline(p.theme)};
+    /* 큰 글자에서도 제목 입력칸의 기본 너비가 닫기 단추를 밀어내지 않게 한다. */
+    html[data-presentation="mobile-app"] & > input { min-width: 0; }
 `;
 
 /** 바닥 — 위에 머리카락 선 하나, 단추는 오른쪽 */

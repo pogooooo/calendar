@@ -25,7 +25,9 @@ export default function WeekStripView({
     const S = usePickTheme(STYLES);
     const family = useThemeFamily();
     const gem = family === "gem";
-    const celestialMobile = useMobilePresentation() && family === "celestial";
+    const mobileApp = useMobilePresentation();
+    const oceanMobile = mobileApp && family === "ocean";
+    const localWeekdays = mobileApp && (family === "celestial" || family === "ocean");
     const t = useT();
     // 주를 넘기면(‹ ›·쓸기·오늘) 일곱 칸이 오는 쪽에서 들어온다 — 다음 주면 오른쪽에서
     const daysRef = React.useRef<HTMLDivElement>(null);
@@ -63,18 +65,20 @@ export default function WeekStripView({
                         data-gem-frame-anchor={gem && d.isSelected ? "" : undefined}
                         tabIndex={d.isSelected?0:-1}
                         aria-current={d.isToday ? 'date' : undefined}
-                        aria-label={`${d.date.getMonth() + 1}/${d.date.getDate()} ${celestialMobile ? t.form.weekdays[i] : dayNames[i]}`}
+                        aria-label={`${d.date.getMonth() + 1}/${d.date.getDate()} ${localWeekdays ? t.form.weekdays[i] : dayNames[i]}${oceanMobile ? ", " + t.popup.itemCount(d.count) : ""}`}
                         $selected={d.isSelected}
                         $today={d.isToday}
                         $weekend={d.isWeekend}
                         onClick={(event) => { fx.emit('calendar-pick',{rect:rectOf(event.currentTarget)}); onSelect(d.date); }}
                     >
                         {gem && d.isToday && <i className="gem-today-inlay" aria-hidden="true" />}
-                        <span className="name">{d.isToday && !gem ? labels.today : celestialMobile ? t.form.weekdays[i] : dayNames[i]}</span>
+                        <span className="name">{d.isToday && !gem ? labels.today : localWeekdays ? t.form.weekdays[i] : dayNames[i]}</span>
                         <span className="num">{d.date.getDate()}</span>
                         <span className="dots" aria-hidden>
-                            {d.dots.map((c, j) => <i key={j} style={{ background: c }} data-leaf={leafShapeOf(c)} />)}
-                            {d.count > d.dots.length && <em>+{d.count - d.dots.length}</em>}
+                            {oceanMobile ? (d.count > 0 && <em>{d.count}</em>) : <>
+                                {d.dots.map((c, j) => <i key={j} style={{ background: c }} data-leaf={leafShapeOf(c)} />)}
+                                {d.count > d.dots.length && <em>+{d.count - d.dots.length}</em>}
+                            </>}
                         </span>
                     </S.Day>
                 ))}

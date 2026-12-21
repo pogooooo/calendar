@@ -10,7 +10,7 @@
  */
 import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialCategory.styles";
-import { EASE, R, bubbleCheck, calm, focusRing, hairline, ink, label, seaButton, surface, surfaceIn, tideInput } from "@/styles/ocean/water";
+import { EASE, R, bubbleCheck, calm, focusRing, hairline, ink, label, mobileCheckTarget, seaButton, surface, surfaceIn, tideInput } from "@/styles/ocean/water";
 import { ghostIcon } from "@/components/modal/baseModal/ocean/oceanLayer";
 import { withAlpha } from "@/styles/color";
 import { MOBILE } from "@/styles/breakpoints";
@@ -112,6 +112,12 @@ export const Rail = styled.div`
         margin: -8px -12px -34px;
         padding: 8px 12px 40px;
     }
+    html[data-presentation="mobile-app"] & {
+        margin-inline: 0;
+        padding-inline: 0;
+        scroll-padding-inline: 0;
+        > button:focus-visible { outline-offset: -3px; }
+    }
 `;
 
 /** 칩 — 작은 유리 카드: 왼쪽 위 제 색 견본, 아래 이름. 함께 쓰는 카테고리면 오른쪽 위에 사람 수 */
@@ -169,6 +175,12 @@ export const Chip = styled.button<{ $color: string; $on: boolean }>`
         background-color: ${dark(p) ? "rgba(20, 54, 60, 0.7)" : "rgba(255, 255, 255, 0.82)"};
         outline: 1.5px solid ${withAlpha(p.theme.colors.primary, 0.55)};
         outline-offset: 3px;
+        html[data-presentation="mobile-app"] & {
+            outline: none;
+            border-color: ${p.theme.colors.primary};
+            background-color: var(--lagoon-paper);
+            &:focus-visible { outline: 1px solid currentColor; outline-offset: -3px; }
+        }
         &:hover { background-color: ${dark(p) ? "rgba(20, 54, 60, 0.7)" : "rgba(255, 255, 255, 0.82)"}; }
     `}
 
@@ -329,6 +341,11 @@ export const DescBlock = styled(C.DescBlock)`
         line-height: 1.6;
         &::placeholder { color: ${(p) => ink(p.theme, 0.32)}; }
     }
+    html[data-presentation="mobile-app"] & textarea {
+        resize: none;
+        background-color: color-mix(in srgb, var(--lagoon-input) 62%, transparent);
+        &::placeholder { color: ${p => ink(p.theme, 0.66)}; }
+    }
 `;
 
 /** 구역 이름 — 굵은 글씨와 고정폭 개수, 실선 없음 */
@@ -470,6 +487,26 @@ export const TodoCard = styled(C.TodoCard)`
         &:focus-visible { opacity: 1; }
     }
     @media (hover: none) { .delete-btn { opacity: 0.6; } }
+    html[data-presentation="mobile-app"] && {
+        gap: 2px;
+        padding: 4px 0;
+        opacity: 1;
+        .check-btn {
+            ${mobileCheckTarget}
+            &::after { content: none; }
+        }
+        .todo-info { min-height: 48px; min-width: 0; justify-content: center; }
+        .delete-btn {
+            display: grid;
+            place-items: center;
+            flex: 0 0 44px;
+            width: 44px;
+            height: 48px;
+            color: var(--lagoon-ink);
+            opacity: .78;
+            &:active { color: ${p => p.theme.colors.error}; }
+        }
+    }
 `;
 
 /** 할 일이 없을 때 — 판의 남은 자리 가운데 문구 하나 */

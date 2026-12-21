@@ -90,6 +90,12 @@ export const HeaderActionButton = styled(C.HeaderActionButton)`
 
     ${MOBILE} { height: 40px; padding: 0 8px; font-size: 0.8125rem; letter-spacing: 0; }
     &:last-child::after { content: none; }
+
+    html[data-presentation="mobile-app"] [data-lagoon-heading] &:last-child {
+        color: #f5fff9;
+        background: var(--lagoon-control) var(--lagoon-primary-glass);
+        background-blend-mode: soft-light;
+    }
 `;
 
 /** 탭 줄 — 아래로 머리카락 선 하나, 그 위에 글씨 탭 */

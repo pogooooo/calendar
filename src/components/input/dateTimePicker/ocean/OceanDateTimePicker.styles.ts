@@ -8,7 +8,7 @@
  */
 import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialDateTimePicker.styles";
-import { EASE, hairline, ink, seaButton, surface, surfaceIn, tideInput } from "@/styles/ocean/water";
+import { EASE, hairline, ink, lagoonSelection, seaButton, surface, surfaceIn, tideInput } from "@/styles/ocean/water";
 import { withAlpha } from "@/styles/color";
 import { MOBILE, SAFE_B } from "@/styles/breakpoints";
 import { ghostIcon, menuIn, menuInUp } from "@/components/modal/baseModal/ocean/oceanLayer";
@@ -116,6 +116,10 @@ export const EdgeTabs = styled(C.EdgeTabs)`
         font-weight: 600;
         background-color: ${(p) => (p.theme.mode === "dark" ? "rgba(255, 255, 255, 0.1)" : "#FFFFFF")};
         box-shadow: 0 1px 2px ${(p) => (p.theme.mode === "dark" ? "rgba(0, 0, 0, 0.4)" : "rgba(18, 33, 32, 0.12)")};
+    }
+
+    html[data-presentation="mobile-app"] & button[data-on="1"] {
+        ${lagoonSelection}
     }
 `;
 

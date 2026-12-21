@@ -5,6 +5,7 @@ import { useT } from "@/i18n/useT";
 import { ProjectBoardProps } from "./ProjectBoard";
 import { ProjectTaskType } from '@/store/useProjectStore';
 import useIsMobile from "@/hooks/useIsMobile";
+import useMobilePresentation from "@/hooks/useMobilePresentation";
 import useSwipe from "@/hooks/useSwipe";
 import { localDateKey } from "@/lib/dateKey";
 import { useListMotion, useSwapMotion } from "@/hooks/useMotion";
@@ -43,6 +44,7 @@ const ProjectBoardView = React.forwardRef<HTMLDivElement, ProjectBoardProps>(({
     /* 폰에서는 세 칸을 옆으로 밀어 봤다 — 칸이 세 개뿐인데도 지금 어디를 보고 있는지 알기 어려웠다.
        이름표를 위에 놓고 한 칸씩 보여 준다. 화면이 세로로만 움직인다. */
     const isMobile = useIsMobile();
+    const mobileBoard = useMobilePresentation() && S === OceanS && isMobile;
     const [picked, setPicked] = React.useState<string>('todo');
     const todoTasks = tasks.filter(t => t.status === 'todo');
     const inProgressTasks = tasks.filter(t => t.status === 'in_progress');
@@ -67,9 +69,20 @@ const ProjectBoardView = React.forwardRef<HTMLDivElement, ProjectBoardProps>(({
     const gridRef = React.useRef<HTMLDivElement>(null);
     useSwapMotion(picked, () => Array.from(gridRef.current?.children ?? []), { order: COLUMN_ORDER });
 
+    const addButton = (status: string) => status !== "done" && (
+        <S.AddTaskButton type="button" onClick={() => onAddTask(status)}>
+            {tr.add}
+        </S.AddTaskButton>
+    );
+
     return (
         <S.SectionWrapper ref={ref} style={{ flex }}>
-            <S.SectionTitle>{tr.board}</S.SectionTitle>
+            {mobileBoard ? (
+                <div data-board-heading="">
+                    <S.SectionTitle>{tr.board}</S.SectionTitle>
+                    {addButton(picked)}
+                </div>
+            ) : <S.SectionTitle>{tr.board}</S.SectionTitle>}
 
             {isMobile && (
                 <S.ColumnPicker role="tablist" aria-label={tr.board}>
@@ -91,16 +104,12 @@ const ProjectBoardView = React.forwardRef<HTMLDivElement, ProjectBoardProps>(({
             <S.BoardGrid ref={gridRef} {...(isMobile ? swipe : {})}>
                 {shown.map(col => (
                     <S.BoardColumn key={col.s}>
-                        <S.ColumnHeader>
+                        {!mobileBoard && <S.ColumnHeader>
                             {/* 폰에서는 위의 이름표가 이미 말하고 있다 */}
                             {/* 개수는 따로 감싸 둔다 — 갈래마다 꼬리표로 꾸밀 수 있게 (글자는 그대로 "진행 전 (3)") */}
                             {!isMobile && <S.ColumnTitle>{col.t} <span className="count"><span className="paren">(</span>{col.d.length}<span className="paren">)</span></span></S.ColumnTitle>}
-                            {col.s !== 'done' && (
-                                <S.AddTaskButton type="button" onClick={() => onAddTask(col.s)}>
-                                    {tr.add}
-                                </S.AddTaskButton>
-                            )}
-                        </S.ColumnHeader>
+                            {addButton(col.s)}
+                        </S.ColumnHeader>}
                         <CardColumnList reset={tasks[0]?.projectId}>
                             {col.d.length === 0 && <S.ColumnEmpty>{tr.noTasks}</S.ColumnEmpty>}
                             {col.d.map(task => (

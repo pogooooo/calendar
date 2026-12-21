@@ -1,21 +1,32 @@
-import { createGlobalStyle, css } from 'styled-components';
-import { foamBand } from './shoreArt';
+import { createGlobalStyle, css, keyframes } from 'styled-components';
+
+// The header wash fills its box, so only the oversized water texture drifts.
+const tideDrift = keyframes`
+    0%, 100% { background-position: 68% 48%; }
+    36% { background-position: 78% 62%; }
+    73% { background-position: 55% 38%; }
+`;
 
 /** Loaded only for the ocean family in the native mobile presentation, including its portalled menus. */
 const OceanMobileLagoon = createGlobalStyle`
     html[data-presentation='mobile-app'] {
         --lagoon-paper: ${p => p.theme.mode === 'dark' ? '#132f36' : '#eef6f2'};
-        --lagoon-field: ${p => p.theme.mode === 'dark' ? '#18383d' : '#f6faf4'};
+        --lagoon-input: ${p => p.theme.mode === 'dark' ? '#1b414b' : '#d4ebe6'};
+        --lagoon-placeholder: ${p => p.theme.mode === 'dark' ? '#adcfcd' : '#40666a'};
         --lagoon-ink: ${p => p.theme.colors.text};
         --lagoon-edge: ${p => p.theme.mode === 'dark' ? '#416165' : '#9dbfba'};
         --lagoon-rim: ${p => p.theme.mode === 'dark' ? '#69b9b55c' : '#ffffffc2'};
         --lagoon-still: url('/themes/ocean/${p => p.theme.mode === 'dark' ? 'shore-dark' : 'widget-lagoon'}.webp');
-        --lagoon-water: var(--lagoon-still);
-        --lagoon-foam: ${p => foamBand(p.theme.mode === 'dark')};
+        /* Use the same crests and timing on both palettes. Tint only the water
+           layer, never the foreground, and keep full-screen scenery independent. */
+        --lagoon-water-still: url('/themes/ocean/shore-dark.webp');
+        --lagoon-water: var(--lagoon-water-still);
+        --lagoon-water-base: ${p => p.theme.mode === 'dark' ? 'transparent' : '#93a493'};
+        --lagoon-water-blend: ${p => p.theme.mode === 'dark' ? 'normal' : 'normal, color-dodge'};
         --lagoon-heading-ink: ${p => p.theme.mode === 'dark' ? '#ecfffc' : '#123f46'};
         --lagoon-shade: ${p => p.theme.mode === 'dark'
             ? 'linear-gradient(104deg,#09212e 2%,#0c3241ec 38%,#113a5188 72%,#142e4b66)'
-            : 'linear-gradient(104deg,#e3f7ed 2%,#d8f4e8e8 32%,#c5eadc88 69%,#a0d8d320)'};
+            : 'linear-gradient(104deg,#e3f7ed 2%,#d8f4e8ec 38%,#c5eadc88 72%,#a0d8d366)'};
         --lagoon-bar: rgba(247,255,251,.83);
         --lagoon-bar-ink: #173e43;
         --lagoon-bar-secondary: var(--lagoon-bar-ink);
@@ -33,12 +44,20 @@ const OceanMobileLagoon = createGlobalStyle`
                 border-color:#8aadaf;
             }
         `}
-        --lagoon-glass: linear-gradient(100deg,var(--lagoon-paper) 10%,color-mix(in srgb,var(--lagoon-paper) 92%,transparent) 49%,color-mix(in srgb,var(--lagoon-paper) 48%,transparent) 88%);
-        --lagoon-primary-glass:linear-gradient(104deg,#104954 8%,#105661f0 56%,#1257669c);
-        --lagoon-danger-glass:linear-gradient(104deg,#723d3a 8%,#884b46f5 62%,#95574ecc);
+        /* One edge-to-edge texture on small controls. Only the larger headers have a directional wash. */
+        --lagoon-control: var(--lagoon-water) center / cover no-repeat;
+        --lagoon-control-blend: ${p => p.theme.mode === 'dark' ? 'soft-light' : 'screen'};
+        --lagoon-glass: ${p => p.theme.mode === 'dark' ? '#234e59' : '#b6ded1'};
+        --lagoon-selected: ${p => p.theme.mode === 'dark' ? '#154f67' : '#92c6b8'};
+        --lagoon-primary-glass: #127886;
+        --lagoon-danger-glass: #a3423c;
         &[data-theme-motion='full']:not([data-page-hidden]), &[data-theme-motion='gentle']:not([data-page-hidden]) {
-            --lagoon-water: url('/themes/ocean/lagoon-tide-${p => p.theme.mode}.webp');
+            --lagoon-water: url('/themes/ocean/lagoon-tide-dark.webp');
+            &[data-mobile-appearance='rich'] {
+                --lagoon-drift: ${tideDrift} var(--lagoon-period, 13s) ease-in-out infinite;
+            }
         }
+        &[data-theme-motion='gentle'] { --lagoon-period: 24s; }
         /* A full-viewport water surface also covers paused motion and unavailable WebGL. */
         background-image: linear-gradient(165deg,color-mix(in srgb,var(--lagoon-paper) 36%,transparent),transparent 58%),
             var(--lagoon-still) !important;
@@ -59,55 +78,92 @@ const OceanMobileLagoon = createGlobalStyle`
             border-radius: 17px;
             padding: 13px 14px;
             color: var(--lagoon-heading-ink);
-            background: var(--lagoon-foam) right bottom / min(66%, 300px) 8px no-repeat,
-                var(--lagoon-shade), var(--lagoon-water) 68% 48% / cover;
+            background: var(--lagoon-shade), var(--lagoon-water) 68% 48% / cover var(--lagoon-water-base);
+            background-blend-mode: var(--lagoon-water-blend);
+            animation: var(--lagoon-drift, none);
             box-shadow: inset 0 1px 0 var(--lagoon-rim);
         }
         [data-app-shell] [data-lagoon-heading='calendar'] {padding:8px;gap:6px;}
-        [data-app-shell] [data-mobile-calendar] > [data-lagoon-heading='calendar'] {
-            background:var(--lagoon-shade),var(--lagoon-water) 72% 55% / cover;
+        &[data-mobile-appearance] [data-app-shell] [data-mobile-calendar] > [data-lagoon-heading='calendar'] {
+            background:var(--lagoon-shade),var(--lagoon-water) 72% 55% / cover var(--lagoon-water-base);
+            background-blend-mode: var(--lagoon-water-blend);
         }
-        [data-app-shell] [data-lagoon-heading='date'] {padding:11px 10px;}
+        [data-app-shell] [data-lagoon-heading='date'] {
+            padding: 8px;
+            [data-home-nav] > button {
+                min-width: 44px;
+                min-height: 44px;
+                margin: 0;
+                padding-inline: 5px;
+            }
+        }
         [data-lagoon-heading='page'] :is(h1,h2,h3), [data-lagoon-heading='page'] > :first-child:not(button),
         [data-lagoon-heading='page'] > :first-child > :first-child:not(button),
         [data-settings-heading][data-lagoon-heading] > :is(p,span),
         [data-lagoon-heading='auth'] > * {color:var(--lagoon-heading-ink);}
         [data-lagoon-heading='auth'] {width:100%; box-sizing:border-box; padding-block:20px;}
         [data-app-shell] [data-settings-heading] > svg {visibility:hidden;}
-        [data-lagoon-heading='page'] button:not([role='tab']), [data-home-nav] button,
-        [data-lagoon-heading='calendar'] button, [data-app-shell] [data-calendar-add] {
-            color:var(--lagoon-ink); background-color:var(--lagoon-paper); border-radius:11px;
+        [data-app-shell] [data-settings-heading][data-lagoon-heading] {
+            padding: 16px 18px;
+            word-break: keep-all;
+            overflow-wrap: anywhere;
+        }
+        [data-lagoon-heading='page'] button:not([role='tab']), [data-home-nav] > button,
+        [data-lagoon-heading='calendar'] button:not([role='tab']), [data-app-shell] [data-calendar-add] {
+            color:var(--lagoon-ink); border-radius:11px;
+            background:var(--lagoon-control) var(--lagoon-glass);
+            background-blend-mode:var(--lagoon-control-blend);
             border:1px solid var(--lagoon-edge); box-shadow:inset 0 1px 0 var(--lagoon-rim);
         }
         [data-app-shell] [data-lagoon-heading] button:disabled {opacity:.75;}
         [data-app-shell] [data-lagoon-heading='date'] [data-home-nav] > div button {
             color:var(--lagoon-heading-ink); background:transparent; border:0; box-shadow:none;
             font-size:max(1.1rem,18px); font-weight:650; font-variant-numeric:tabular-nums;
+            min-height: 44px;
+            height: auto;
+            padding: 2px 0;
+            span { white-space: normal; text-wrap: balance; word-break: keep-all; }
+            @media (max-width: 350px) { font-size: 1rem; letter-spacing: -.025em; }
         }
-        [data-home-nav] > button {background:color-mix(in srgb,var(--lagoon-paper) 90%,transparent);}
-        [data-home-section-head] {
-            background:linear-gradient(90deg,var(--lagoon-paper) 32%,color-mix(in srgb,var(--lagoon-paper) 87%,transparent) 76%,var(--lagoon-paper)),
-                var(--lagoon-still) right 42% / auto 160px;
-            border-bottom:1px solid var(--lagoon-edge);
+        [data-app-shell] [data-home-section-head] {
+            background: transparent;
+            .hr {
+                height: 1px;
+                background: color-mix(in srgb, var(--lagoon-edge) 65%, transparent);
+            }
         }
+        [data-timezone-control] {
+            max-width: 100%;
+            > div { min-width: 0; }
+        }
+        [data-timezone-control] > button, [data-anniversary-date] > button,
         :is([data-app-shell], [role='dialog']) button[aria-haspopup='listbox'],
-        [data-app-shell] [data-calendar-add], [data-mobile-calendar] [role='tab'][aria-selected='true'],
+        [data-app-shell] [data-mobile-calendar] [data-calendar-add], [data-mobile-calendar] [role='tab'][aria-selected='true'],
         [role='listbox'] [role='option'][aria-selected='true'] {
             border:1px solid var(--lagoon-edge); border-radius:12px;
-            background: var(--lagoon-glass), var(--lagoon-water) 65% 58% / cover;
+            background: var(--lagoon-control) var(--lagoon-glass);
+            background-blend-mode: var(--lagoon-control-blend);
             color:var(--lagoon-ink);box-shadow:inset 0 1px 0 var(--lagoon-rim),inset 0 -1px 0 var(--lagoon-edge);
         }
         [role='listbox'] {background:var(--lagoon-paper); border:1px solid var(--lagoon-edge); border-radius:14px;}
         [role='listbox'] [role='option'] {min-height:44px;}
         [role='dialog'][aria-modal='true'] {
             background:linear-gradient(145deg,var(--lagoon-paper) 35%,color-mix(in srgb,var(--lagoon-paper) 96%,transparent)),
-                var(--lagoon-still) center/cover; color:var(--lagoon-ink);
+                var(--lagoon-water-still) center/cover var(--lagoon-water-base); color:var(--lagoon-ink);
+            background-blend-mode: var(--lagoon-water-blend);
         }
         [role='dialog'] [data-lagoon-heading='editor'] {border-radius:12px; padding:10px 12px;}
-        [role='dialog'] [data-lagoon-heading='editor'] input {
-            color:var(--lagoon-heading-ink); caret-color:currentColor; background:transparent;box-shadow:none;
+        /* Flush headers share their outer panel's clip. Inset titles keep their own outline. */
+        [data-app-shell] [data-settings-heading][data-lagoon-heading],
+        [role='dialog'] [data-lagoon-heading='editor']:first-child:not(h2) {
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
         }
-        [role='dialog'] [data-lagoon-heading='editor'] input::placeholder {color:var(--lagoon-heading-ink);opacity:.84;}
+        [data-mobile-more][role='dialog'] > [data-lagoon-heading='editor'] {
+            padding: 6px 10px 6px 20px;
+            [data-more-close] {color: inherit;}
+        }
         [data-app-shell] :is([data-home-row],[data-day-peek-row],[data-day-todo-row]) {
             background:var(--lagoon-bar);color:var(--lagoon-bar-ink);box-shadow:var(--lagoon-bar-edge);
             border-radius:10px;
@@ -141,30 +197,118 @@ const OceanMobileLagoon = createGlobalStyle`
         [data-app-shell] [data-mobile-calendar] [data-day-peek-row] em {grid-area:1 / 1;margin:0;color:inherit;font-variant-numeric:tabular-nums;}
         [data-app-shell] [data-mobile-calendar] [data-day-peek-row] .mark {grid-area:1 / 2;}
         [data-app-shell] [data-mobile-calendar] [data-day-peek-row] .name {grid-area:1 / 3;color:inherit;text-align:start;white-space:normal;overflow-wrap:anywhere;}
-        [role='dialog'] :is(input:not([type]),input[type='text'],input[type='email'],textarea):not([data-autofocus], [role='combobox']),
-        [data-home-quick] {color:var(--lagoon-ink);background-color:var(--lagoon-field);}
+        /* Keep text quieter than actions. The same texture is visible across the whole field. */
+        [role='dialog'][aria-modal='true'] :is(input:not([type]), input[type='text'], input[type='number'],
+            input[type='search'], input[type='email'], input[type='password'], input[type='tel'], input[type='url'], textarea):not([role='combobox']),
+        [data-app-shell] :is([data-home-quick], [data-ocean-field]) {
+            box-sizing: border-box;
+            min-width: 0;
+            min-height: 44px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            border: 1px solid color-mix(in srgb, var(--lagoon-edge) 80%, transparent);
+            color: var(--lagoon-ink);
+            caret-color: currentColor;
+            background: var(--lagoon-control) var(--lagoon-input);
+            background-blend-mode: var(--lagoon-control-blend);
+            box-shadow: inset 0 1px 0 var(--lagoon-rim);
+            --field-focus-edge: ${p => p.theme.mode === 'dark' ? '#76cfc6' : '#287e80'};
+            &::placeholder { color: var(--lagoon-placeholder); opacity: 1; }
+            &:focus-within {
+                border-color: var(--field-focus-edge);
+                background-color: color-mix(in srgb, var(--lagoon-input) 72%, var(--lagoon-paper));
+            }
+            &[aria-invalid='true'], &:user-invalid { border-color: ${p => p.theme.colors.error}; }
+            &[type='number'] { padding-inline: 7px; font-variant-numeric: tabular-nums; }
+            &:is(textarea) {
+                resize: none;
+                overflow-y: auto;
+                height: 5.5rem;
+                @supports (field-sizing: content) {
+                    field-sizing: content;
+                    height: auto;
+                    min-height: 5.5rem;
+                    max-height: max(5.5rem, 28dvh);
+                }
+            }
+        }
+        [data-app-shell] form[data-home-quick] {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            height: auto;
+            padding: 3px 3px 3px 11px;
+            border-radius: 15px;
+            input {
+                min-width: 0;
+                padding: 0 3px;
+                height: 44px;
+                background: transparent;
+                &::placeholder { color:var(--lagoon-placeholder); opacity:1; }
+            }
+            button {
+                flex: 0 0 44px;
+                height: 44px;
+                width: 44px;
+                margin: 0;
+                padding: 0;
+                border-radius: 11px;
+                color: var(--lagoon-heading-ink);
+                background: var(--lagoon-control) var(--lagoon-glass);
+                background-blend-mode: var(--lagoon-control-blend);
+                box-shadow: var(--lagoon-bar-edge);
+                svg { height: 18px; width: 18px; }
+            }
+            button[type='submit'] {
+                background-color: var(--lagoon-primary-glass);
+                background-blend-mode: soft-light;
+                color: #f5fff9;
+                &:disabled { opacity: .57; }
+            }
+        }
         [data-lagoon-heading='auth'] ~ * form button[type='submit']:not(:disabled) {
-            border-radius:12px;color:#f7fffa;background:var(--lagoon-primary-glass),var(--lagoon-still) right center/cover;
+            border-radius:12px;color:#f7fffa;background:var(--lagoon-control) var(--lagoon-primary-glass);
+            background-blend-mode:soft-light;
             box-shadow:inset 0 1px 0 var(--lagoon-rim);
         }
         :is([role='dialog'],[role='alertdialog'],[data-theme-layout='ocean-challenge']) :is([data-lagoon-action],.close-btn,button[type='submit'],button.ok) {
             position:relative; border:1px solid var(--lagoon-edge); border-radius:12px;
-            color:var(--action-ink,var(--lagoon-ink));background:var(--action-film,var(--lagoon-glass)),var(--lagoon-water) 72% 53% / cover;
+            color:var(--lagoon-ink);
+            background:var(--lagoon-control) var(--lagoon-glass);
+            background-blend-mode: var(--lagoon-control-blend);
             box-shadow:inset 0 1px 0 var(--lagoon-rim),inset 0 -1px 0 var(--lagoon-edge);
         }
         :is([role='dialog'],[role='alertdialog'],[data-theme-layout='ocean-challenge']) :is([data-lagoon-action='primary'],button[type='submit'],button.ok) {
-            --action-film:var(--lagoon-primary-glass);--action-ink:#f5fff9;
+            background-color:var(--lagoon-primary-glass);color:#f5fff9;
+            background-blend-mode: soft-light;
         }
-        :is([role='dialog'],[role='alertdialog'],[data-theme-layout='ocean-challenge']) [data-lagoon-action='danger'] {
-            --action-film:var(--lagoon-danger-glass);--action-ink:#fff7f4;
+        :is([role='dialog'],[role='alertdialog'],[data-theme-layout='ocean-challenge']) button[data-lagoon-action='danger'] {
+            background:var(--lagoon-control) var(--lagoon-danger-glass);color:#fff;
+            background-blend-mode: soft-light;
+            border-color:transparent;
+            box-shadow:inset 0 1px 0 #ffffff52;
+        }
+        :is([role='alertdialog'], [data-anniversary-actions]) button[data-lagoon-action='default'] {
+            background: color-mix(in srgb, var(--lagoon-input) 58%, transparent);
+            color: var(--lagoon-ink);
+            box-shadow: none;
+            border: 1px solid var(--lagoon-edge);
+            border-radius: 12px;
+        }
+        [role='dialog'] [data-anniversary-actions] {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 12px;
+            button[data-lagoon-action] {
+                min-height: 46px;
+                font-size: .9rem;
+                justify-content: center;
+                align-items: center;
+                text-align: center;
+            }
         }
         [data-app-shell] [data-mobile-nav] {background-color:var(--lagoon-paper);border-top:1px solid var(--lagoon-edge);}
-        [data-app-shell] [data-mobile-nav] button:is([aria-current='page'],[aria-expanded='true']) {
-            color:var(--lagoon-ink);border-radius:14px;
-            background:var(--lagoon-glass),var(--lagoon-still) center/cover;
-            box-shadow:inset 0 -2px 0 var(--lagoon-edge);
-        }
-        :is([data-home-quick], [role='dialog']) :is(button, input, textarea):focus-visible,
+        :is([data-home-quick], [role='dialog']) button:focus-visible,
         [role='listbox'] [role='option']:focus-visible {
             outline:1px solid var(--control-ink,currentColor);outline-offset:1px;
         }

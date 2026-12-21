@@ -95,6 +95,22 @@ export const Bar = styled.header`
     gap: 12px;
     min-height: 44px;
     scroll-margin-top: 24px;
+
+    ${MOBILE} {
+        /* 좁은 폭에서는 돌아가기와 앞뒤 이동 단추가 겹치지 않도록 도구 줄을 내린다. */
+        html[data-presentation="mobile-app"] & {
+            flex-wrap: wrap;
+            row-gap: 8px;
+
+            > :first-child { min-width: max-content; }
+            > :last-child {
+                margin-left: auto;
+                max-width: 100%;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+        }
+    }
 `;
 
 export const Heading = styled.div`

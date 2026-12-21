@@ -5,6 +5,7 @@ import { CalendarClock, CalendarOff, Check, ChevronLeft, ChevronRight, CircleChe
 
 import EmptyArt from "@/components/empty/EmptyArt";
 import { useT } from "@/i18n/useT";
+import useMobilePresentation from "@/hooks/useMobilePresentation";
 import type { ChallengeType } from "@/types";
 import type { ChallengeLayoutProps } from "../ChallengeLayout.types";
 import FinishedChallengeItem from "../FinishedChallengeItem";
@@ -64,6 +65,7 @@ export default function OceanChallengeLayout({
 }: ChallengeLayoutProps) {
     const t = useT();
     const tr = t.challenge;
+    const mobileApp = useMobilePresentation();
     const days = t.calendar.days;
     // 오늘은 사용자 시간대의 날 — 자정을 넘기면 이레 줄·연속 칸이 다시 셈된다
     const todayKey = useCurrentDayKey();
@@ -263,7 +265,9 @@ export default function OceanChallengeLayout({
                     {today === "mark" || today === "undo" ? (
                         <O.TodayButton data-lagoon-action={today === 'undo' ? 'default' : 'primary'} type="button" $undo={today === "undo"} onClick={onToggleToday} disabled={isCompletionSaving}>
                             {today === "undo" ? <Undo2 /> : <Check />}
-                            {today === "undo" ? tr.cancelToday : tr.doneToday}
+                            {mobileApp
+                                ? (today === "undo" ? tr.undoToday : tr.recordToday)
+                                : (today === "undo" ? tr.cancelToday : tr.doneToday)}
                         </O.TodayButton>
                     ) : (
                         <O.Status $good={today === "reached"}>

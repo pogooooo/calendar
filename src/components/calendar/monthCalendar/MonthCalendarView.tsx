@@ -6,7 +6,8 @@ import { Slot } from "@radix-ui/react-slot";
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { MonthThemeProps, CalendarTodoType } from "./MonthCalendar";
-import { isSameDay } from "@/utils/DateUtils";
+import { indexChallengeDays, type ChallengeDay } from "./monthChallengeDays";
+import OceanStreaks, { OceanTaskCheck } from "./ocean/OceanStreaks";
 import { useTodoLevels } from "@/hooks/useTodoLevels";
 import { CategoryType } from "@/store/useCategoryStore";
 
@@ -59,7 +60,8 @@ interface WeekRowProps {
     /** 몇째 주 (0부터) — 칸의 차례(--cell)를 셈한다 */
     row: number;
     todos: CalendarTodoType[];
-    challengeTodos: CalendarTodoType[];
+    challengeDays: Map<string, ChallengeDay>;
+    oceanMobile: boolean;
     categories: CategoryType[];
     todayStr: string;
     currentMonth: number;
@@ -88,7 +90,7 @@ const FALLBACK_BAR_PITCH = 22;
 const FALLBACK_MORE_HEIGHT = 20;
 
 const WeekRow = ({
-                     dates, row, todos, challengeTodos, categories, todayStr, currentMonth,
+                     dates, row, todos, challengeDays, oceanMobile, categories, todayStr, currentMonth,
                      handleCreateTodo, handleContextMenu,
                      selectedDate, tabStopKey, onCellClick, setMoreModalDate, handleQuickEdit, handleMoveTodo, handleResizeTodo,
                      onDragStart, consumeDragClick, draggingId, dropTarget, activeTodoId, widget
@@ -176,18 +178,11 @@ const WeekRow = ({
 
     const anniversaries = useAnniversaryStore(s => s.anniversaries);
 
-    const dayTiers = React.useMemo(() => dates.map((date) => {
-        // 챌린지 항목의 startAt 은 칸 Date 그대로다(MonthCalendar) — 칸끼리 견준다
-        const list = challengeTodos.filter(c => isSameDay(date, new Date(c.startAt as string | number | Date)));
-        const total = list.length;
-        const done = list.filter(c => c.isDone).length;
-        if (total === 0 || done === 0) return 0;
-        if (done >= total) return 3;
-        return done / total >= 0.5 ? 2 : 1;
-    }), [dates, challengeTodos]);
+    const dayTiers = cellKeys.map(key => challengeDays.get(key)?.tier ?? 0);
 
     return (
-        <S.WeekRowContainer data-shore-row={widget && family === "ocean" ? "" : undefined}>
+        <S.WeekRowContainer data-shore-row={widget && family === "ocean" ? "" : undefined}
+            data-ocean-mobile-week={oceanMobile ? "" : undefined}>
             {dates.map((date: Date, idx: number) => {
                 const isToday = date.toDateString() === todayStr;
                 const isCurrentMonth = date.getMonth() === currentMonth;
@@ -202,7 +197,9 @@ const WeekRow = ({
                 const connectRight = tier > 0 && idx < dates.length - 1 && dayTiers[idx + 1] === tier;
 
                 const dayAnniversaries = anniversariesOn(anniversaries, date);
+                const record = oceanMobile && challengeDays.get(cellKey);
                 const dateLabel = [cellKey, ...(isToday ? [t.home.today] : []),
+                    ...(record && record.tier ? [`${t.popup.challenges} ${t.alert.stateDone} ${record.completed.size}/${record.total}`] : []),
                     ...dayAnniversaries.map(a => a.title)].join(" · ");
                 const selectDate = (event: React.MouseEvent<HTMLElement>) => {
                     if (!onCellClick) return;
@@ -245,7 +242,7 @@ const WeekRow = ({
                         onClick={onCellClick ? selectDate : undefined}
                     >
                         {gem && isToday && <i className="gem-today-inlay" aria-hidden="true" />}
-                        <DayCellDecor tier={tier} connectLeft={connectLeft} connectRight={connectRight} />
+                        {!oceanMobile && <DayCellDecor tier={tier} connectLeft={connectLeft} connectRight={connectRight} />}
 
                         <div className="day-header">
                             {isToday && !gem && <span className="today-label">{t.home.today}</span>}
@@ -330,7 +327,7 @@ const WeekRow = ({
                                                            '--widget-title-span': widget && titleSpan > 1 ? titleSpan : undefined } as React.CSSProperties}
                                                        role="button"
                                                        tabIndex={(lunar ? idx === first : stretchTitle ? showTitle : isStart || idx === 0) ? 0 : -1}
-                                                       aria-label={todoAtThisLevel.title}
+                                                       aria-label={oceanMobile && isDone ? `${todoAtThisLevel.title} · ${t.alert.stateDone}` : todoAtThisLevel.title}
                                                        title={movable && !isMobile ? `${todoAtThisLevel.title} · ${t.interaction.calendarDragHint}` : todoAtThisLevel.title}
                                                        $dragging={draggingId === todoAtThisLevel.id}
                                                        $movable={movable}
@@ -359,6 +356,7 @@ const WeekRow = ({
                                             {lunar ? <LunarEvent title={todoAtThisLevel.title} color={color} done={isDone}
                                                 count={last - first + 1} index={idx - first} selected={activeTodoId === todoAtThisLevel.id} />
                                                 : showTitle && <span className="todo-title">{todoAtThisLevel.title}</span>}
+                                            {oceanMobile && showTitle && <OceanTaskCheck done={isDone} />}
                                             {movable && !isMobile && (['start', 'end'] as const).map(edge => ((edge === 'start' && isStart) || (edge === 'end' && isEnd)) && <S.RangeHandle
                                                 key={edge} type="button" $edge={edge}
                                                 aria-label={`${todoAtThisLevel.title} · ${edge === 'start' ? t.form.startDate : t.form.endDate}`}
@@ -389,6 +387,8 @@ const WeekRow = ({
                     </S.DayCell>
                 )
             })}
+            {oceanMobile && <OceanStreaks key={cellKeys[0]} keys={cellKeys} days={challengeDays}
+                today={dates.findIndex(date => date.toDateString() === todayStr)} />}
         </S.WeekRowContainer>
     );
 };
@@ -414,7 +414,9 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
         const t = useT();
         const family = useThemeFamily();
         const widget = usePresentation() === "desktop-widget";
-        const celestialMobile = useMobilePresentation() && family === "celestial";
+        const mobileApp = useMobilePresentation();
+        const celestialMobile = mobileApp && family === "celestial";
+        const challengeDays = React.useMemo(() => indexChallengeDays(challengeTodos), [challengeTodos]);
         const gem = family === "gem";
         const MonthHeader = HEADERS[family];
         const Etching = ETCHINGS[family];
@@ -489,7 +491,8 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
                                             row={idx}
                                             dates={weekDates}
                                             todos={expandedTodos}
-                                            challengeTodos={challengeTodos}
+                                            challengeDays={challengeDays}
+                                            oceanMobile={mobileApp && family === "ocean" && !widget}
                                             categories={categories}
                                             activeTodoId={contextMenu?.todo.id ?? selectedOccurrence}
                                             todayStr={todayStr}

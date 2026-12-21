@@ -82,6 +82,22 @@ export const Day = styled(C.Day)`
     && .dots { gap:3px; min-height:6px; margin-top:2px; }
     && .dots i { width:5px; height:5px; border-radius:50%; transform:none; }
     && .dots em { font-size:.65rem; color:${p => p.theme.colors.textSecondary}; }
+    html[data-presentation="mobile-app"] &&[role="tab"] {
+        grid-template-rows: auto auto 1rem;
+        height: auto;
+        min-height: 68px;
+        .num { text-decoration: none; }
+        .dots { margin-top: 0; min-height: 1rem; }
+        .dots em {
+            min-width: 1.2rem;
+            padding-inline: 3px;
+            border-radius: 1rem;
+            background: color-mix(in srgb, var(--lagoon-ink) 9%, transparent);
+            color: var(--lagoon-ink);
+            font: 600 .67rem/1rem ${p => p.theme.fonts.body};
+            font-variant-numeric: tabular-nums;
+        }
+    }
     &&:active { background:transparent; }
     ${focusRing}
 `;

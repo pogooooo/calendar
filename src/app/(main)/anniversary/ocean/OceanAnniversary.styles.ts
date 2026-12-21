@@ -55,6 +55,9 @@ export const Frame = styled.div`
     color: ${(p) => p.theme.colors.text};
 
     ${MOBILE} { gap: 12px; padding-bottom: 8px; }
+    html[data-presentation="mobile-app"] & {
+        container: anniversaries / inline-size;
+    }
 `;
 
 export const Bar = styled.header`
@@ -63,6 +66,10 @@ export const Bar = styled.header`
     justify-content: space-between;
     gap: 12px;
     min-height: 44px;
+    html[data-presentation="mobile-app"] & {
+        flex-wrap: wrap;
+        > div { min-width: max-content; }
+    }
 `;
 
 export const Heading = styled.div`
@@ -131,6 +138,12 @@ export const IconRow = styled(C.IconRow)`
     gap: 6px;
     flex-wrap: wrap;
     ${MOBILE} { flex-wrap: nowrap; gap: 4px; }
+    html[data-presentation="mobile-app"] & {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        > button { width: 100%; min-height: 44px; }
+        @media (max-width: 448px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
 `;
 
 /** 아이콘 고르개 — 네모 단추, 고르면 옅은 청록 면과 청록 테 */
@@ -279,6 +292,32 @@ export const Hero = styled.section<{ $today: boolean }>`
         .count b { font-size: ${(p) => (p.$today ? "3.2rem" : "4.6rem")}; }
         ${ActionGroup} { top: 8px; right: 8px; }
         ${Action} { width: 40px; height: 40px; }
+    }
+
+    /* 남은 날 수가 이름과 날짜를 밀어내지 않게 좁은 판에서는 아이콘 옆으로 올린다. */
+    html[data-presentation="mobile-app"] & {
+        padding: 8px 16px 18px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 10px;
+        .lead { display: contents; }
+        .eyebrow {
+            grid-area: 1 / 1 / 2 / -1;
+            margin: 0;
+            padding-right: 84px;
+            align-self: center;
+            text-wrap: balance;
+        }
+        ${ActionGroup} { position: static; grid-area: 1 / 2; justify-self: end; margin-right: -8px; }
+        ${Action} { width: 44px; height: 44px; }
+        .icon { grid-area: 2 / 1; margin: 0 0 4px; }
+        .name { grid-area: 3 / 1; }
+        .date { grid-area: 4 / 1; margin: 0; word-break: keep-all; }
+        .count { grid-area: 2 / 2 / 5 / 3; justify-self: end; align-self: center; gap: 3px; }
+        .count b { font-size: ${p => p.$today ? "min(3.2rem, 12cqi)" : "min(4.6rem, 16cqi)"}; }
+        @container anniversaries (max-width: 19rem) {
+            .count { grid-row: 2; }
+            .name, .date { grid-column: 1 / -1; }
+        }
     }
 `;
 
@@ -436,6 +475,18 @@ export const StopCard = styled.div`
         .dday { flex: none; margin: 0; font-size: 1.1rem; }
         ${ActionGroup} { position: static; flex: none; }
         ${Action} { width: 36px; height: 36px; }
+    }
+    @container anniversaries (max-width: 22rem) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 4px 8px;
+        padding: 12px 10px 6px 12px;
+        .text { display: contents; }
+        .name { grid-area: 1 / 2; white-space: normal; overflow-wrap: anywhere; word-break: keep-all; }
+        .date { grid-area: 2 / 1 / 3 / 3; }
+        .dday { grid-area: 1 / 3; justify-self: end; }
+        ${ActionGroup} { grid-area: 2 / 3; justify-self: end; }
+        ${Action} { width: 44px; height: 44px; }
     }
 `;
 

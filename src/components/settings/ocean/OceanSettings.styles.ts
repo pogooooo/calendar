@@ -17,6 +17,9 @@ export const InfoRow = styled(C.InfoRow)`
     background-size: 18px 5px;
     padding: 12px 0;
     &:last-child { background-image: none; }
+    html[data-presentation="mobile-app"] & {
+        background-size: 100% 1px;
+    }
 `;
 
 export const InfoValue = styled(C.InfoValue)`
@@ -28,7 +31,7 @@ export const FormLabel = styled(C.FormLabel)`
     letter-spacing: 0.04em;
 `;
 
-export const FormInput = styled(C.FormInput)`
+export const FormInput = styled(C.FormInput).attrs<{ "data-ocean-field"?: string }>({ "data-ocean-field": "" })`
     ${tideInput}
     padding: 10px 14px;
 `;

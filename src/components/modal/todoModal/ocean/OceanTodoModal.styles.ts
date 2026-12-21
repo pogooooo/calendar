@@ -10,7 +10,7 @@ export * from "../celestial/CelestialTodoModal.styles";
 /** 서식 — 시트 높이를 다 채운다 */
 export const FormWrapper = styled(C.FormWrapper)`
     ${sheetFill}
-    --editor-water: url('/themes/ocean/${p => p.theme.mode === "dark" ? "shore-dark" : "widget-lagoon"}.webp');
+    --editor-water: var(--lagoon-water-still, url('/themes/ocean/${p => p.theme.mode === "dark" ? "shore-dark" : "widget-lagoon"}.webp'));
     --editor-ink: ${p => p.theme.mode === "dark" ? "#effffd" : "#103e49"};
     --editor-muted: ${p => p.theme.mode === "dark" ? "#add1ce" : "#40666f"};
     --editor-tint: ${p => p.theme.mode === "dark" ? "#0c3239" : "#e0f7f6"};
@@ -64,6 +64,33 @@ export const FormWrapper = styled(C.FormWrapper)`
         transition: filter .16s;
         &:enabled:hover { filter: brightness(1.09); }
         &:enabled:active { filter: brightness(.92); }
+    }
+    html[data-presentation="mobile-app"] && .todo-footer > button[type="submit"] {
+        background: var(--lagoon-control) var(--lagoon-primary-glass);
+        background-blend-mode: soft-light;
+    }
+
+    html[data-presentation="mobile-app"] && {
+        .todo-extra summary:not([hidden]) {
+            list-style: none;
+            display: grid;
+            align-items: center;
+            grid-template-columns: minmax(0, 1fr) 24px;
+            padding-inline: 4px;
+            &::-webkit-details-marker { display: none; }
+            &::after {
+                content: "";
+                grid-area: 1 / 2 / 3;
+                justify-self: center;
+                width: 7px;
+                height: 7px;
+                border: solid currentColor;
+                border-width: 0 1.5px 1.5px 0;
+                transform: rotate(45deg);
+            }
+        }
+        .todo-extra[open] summary::after { transform: rotate(225deg); }
+        .todo-extra summary span { grid-column: 1; margin-left: 0; }
     }
 
     /* In a widget keep both time edges above the fold. Let short windows

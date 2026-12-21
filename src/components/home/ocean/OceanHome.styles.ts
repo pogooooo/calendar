@@ -421,6 +421,18 @@ export const Slot = styled(C.Slot)`
             box-shadow: ${(p) => (p.$today && !p.$on ? `0 0 0 3px ${withAlpha(p.theme.colors.primary, 0.14)}` : "none")};
         }
         &:active { background-color: ${(p) => ink(p.theme, 0.06)}; }
+        &[data-weekday] {
+            height: auto;
+            min-height: 52px;
+            flex-direction: column;
+            gap: 6px;
+            padding: 4px 0 6px;
+            &::before {
+                content: attr(data-weekday);
+                font: ${p => p.$today ? 700 : 500} .74rem/1.3 ${p => p.theme.fonts.body};
+                color: ${p => p.$today ? p.theme.colors.primary : p.theme.colors.textSecondary};
+            }
+        }
     }
 `;
 

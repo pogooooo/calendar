@@ -467,6 +467,8 @@ const en: Translations = {
         times: (n: number) => `${n}`,
         indefinite: (n: number) => `No end · ${n} done`,
         doneToday: 'Mark today done!',
+        recordToday: 'Record today',
+        undoToday: "Undo today's entry",
         cancelToday: 'Undo today',
         recordsHint: 'Select a dated sticker to update past completions.',
         recordShort: 'Log',

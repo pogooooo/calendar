@@ -33,7 +33,8 @@ export const Sticker = styled.span<{ $on: boolean; $animate: boolean }>`
     html[data-presentation='mobile-app'] & {
         border:1px solid var(--lagoon-edge); font-size:.74rem;
         color:${p => p.$on ? '#f3fff9' : 'var(--lagoon-ink)'};
-        background:${p => p.$on ? 'var(--lagoon-primary-glass)' : 'var(--lagoon-glass)'}, var(--lagoon-still) 68% 55% / cover;
+        background:var(--lagoon-water-still) center / cover no-repeat ${p => p.$on ? 'var(--lagoon-primary-glass)' : 'var(--lagoon-glass)'};
+        background-blend-mode:${p => p.$on ? 'soft-light' : 'var(--lagoon-control-blend)'};
         box-shadow:inset 0 1px 0 var(--lagoon-rim),inset 0 -1px 0 var(--lagoon-edge);
     }
     transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;

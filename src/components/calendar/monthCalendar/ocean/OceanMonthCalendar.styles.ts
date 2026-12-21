@@ -10,6 +10,7 @@
 import styled, { css, keyframes } from "styled-components";
 import * as C from "../celestial/CelestialMonthCalendar.styles";
 import { surfDate } from '@/styles/ocean/calendarMarks';
+import { mobileStreaks } from './OceanStreaks.styles';
 import { MONO, R, focusRing, ink, seaButton, surface } from "@/styles/ocean/water";
 import { withAlpha } from "@/styles/color";
 import { MOBILE, NOT_WIDGET } from "@/styles/breakpoints";
@@ -115,6 +116,7 @@ export const GridContainer = styled(C.GridContainer)`
 
 /** 주 한 줄 — 칸 사이에는 아무것도 없고, 줄 아래로 빛줄 하나 */
 export const WeekRowContainer = styled(C.WeekRowContainer)`
+    ${mobileStreaks}
     border-bottom: none;
     gap: 0;
     min-height: 0;

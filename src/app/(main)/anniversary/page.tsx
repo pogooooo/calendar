@@ -160,6 +160,7 @@ export default function AnniversaryPage() {
             </S.IconRow>
             <S.FormRow>
                 <S.TitleInput
+                    data-ocean-field=""
                     value={title}
                     onChange={e => change({ title: e.target.value })}
                     aria-label={t.anniversaryPage.nameLabel}
@@ -190,9 +191,9 @@ export default function AnniversaryPage() {
                         {renderFields(editing.draft, patch => setEditing(current =>
                             current && { ...current, draft: { ...current.draft, ...patch } }), true)}
                         {editError && <p role="alert">{t.alert.saveFailed}. {t.alert.retryLater}</p>}
-                        <S.EditActions>
-                            <S.AddButton type="button" disabled={editSaving} onClick={closeEdit}>{t.dialog.cancel}</S.AddButton>
-                            <S.AddButton type="submit" disabled={editSaving || !editing.draft.title.trim()}>
+                        <S.EditActions data-anniversary-actions="">
+                            <S.AddButton type="button" data-lagoon-action="default" disabled={editSaving} onClick={closeEdit}>{t.dialog.cancel}</S.AddButton>
+                            <S.AddButton type="submit" data-lagoon-action="primary" disabled={editSaving || !editing.draft.title.trim()}>
                                 {editSaving ? t.account.saving : t.account.save}
                             </S.AddButton>
                         </S.EditActions>

@@ -6,7 +6,7 @@
  */
 import styled from "styled-components";
 import * as C from "../celestial/CelestialCalendarPage.styles";
-import { EASE, MONO, calm, focusRing, ink, seaButton, surfaceIn } from "@/styles/ocean/water";
+import { EASE, MONO, calm, focusRing, ink, lagoonSelection, seaButton, surfaceIn } from "@/styles/ocean/water";
 
 export * from "../celestial/CelestialCalendarPage.styles";
 
@@ -132,6 +132,23 @@ export const Resizer = styled(C.Resizer)`
 /** 전환 단추 — 네모 칸 둘(Celestial) 대신 홈 안에서 미끄러지는 흰 판 (분절 단추) */
 export const ViewSwitch = styled(C.ViewSwitch)`
     &::before { background:${p => p.theme.mode === 'dark' ? '#24494D' : '#E8F4F1'}; border-radius:9px; box-shadow:0 2px 8px #193F4814; }
+    /* 선택한 버튼 밑의 이동판 하나에만 물빛을 칠한다. 양쪽 칸의 폭은 이동 거리와 같다. */
+    html[data-presentation="mobile-app"] [data-lagoon-heading="calendar"] && {
+        gap: 0;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        background: color-mix(in srgb, var(--lagoon-paper) 66%, transparent);
+        &::before {
+            ${lagoonSelection}
+        }
+        & > [role="tab"] {
+            background: transparent;
+            border: 0;
+            border-radius: 9px;
+            box-shadow: none;
+            min-width: 0;
+            color: var(--lagoon-ink);
+        }
+    }
     border: none;
     padding: 3px;
     gap: 2px;

@@ -87,7 +87,7 @@ export const Container = styled(motion.div)<{ $maxWidth: string }>`
     }
 
     /* Keep the paper continuous through text fields. A small inset mark tracks focus. */
-    &&&& :is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="tel"], [type="url"], [type="number"]), textarea):not(:where([data-ocean-todo] *)) {
+    &&&& :is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="tel"], [type="url"], [type="number"]), textarea):not(:where([data-ocean-todo] *, html[data-presentation="mobile-app"] [data-ocean-sheet] *)) {
         border: 0 !important;
         box-shadow: none !important;
         outline: none !important;

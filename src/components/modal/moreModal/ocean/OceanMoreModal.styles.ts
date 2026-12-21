@@ -7,7 +7,7 @@
  */
 import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialMoreModal.styles";
-import { bubbleCheck, ink } from "@/styles/ocean/water";
+import { bubbleCheck, ink, mobileCheckTarget } from "@/styles/ocean/water";
 import { withAlpha } from "@/styles/color";
 import { ghostIcon, headRule, menuRow, sheetFill, titleType } from "../../baseModal/ocean/oceanLayer";
 
@@ -115,6 +115,12 @@ export const ChallengeItem = styled(C.ChallengeItem)`
     }
 
     .challenge-title { font-size: 0.8125rem; }
+    html[data-presentation="mobile-app"] && {
+        gap: 2px;
+        padding: 0 8px 0 0;
+        .check { ${mobileCheckTarget} }
+        .challenge-title { font-size: .9rem; min-width: 0; overflow-wrap: anywhere; }
+    }
 `;
 
 export const EmptyText = styled(C.EmptyText)`
