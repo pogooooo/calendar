@@ -1,5 +1,6 @@
 "use client";
 
+import type { Update } from "@tauri-apps/plugin-updater";
 import { isDesktopShell } from "@/lib/platform";
 
 /**
@@ -14,45 +15,43 @@ import { isDesktopShell } from "@/lib/platform";
 export const UPDATE_FOUND_EVENT = "cronos:update-found";
 export type UpdateFound = { update: FoundUpdate; manual: boolean };
 
-export interface FoundUpdate {
-    version: string;
-    body?: string;
-    /** 업데이트 자리의 응답 그대로 — notes_en(영어 패치 노트)이 여기 있다 */
-    rawJson?: Record<string, unknown>;
-    downloadAndInstall: (
-        cb: (event: { event: string; data?: { contentLength?: number; chunkLength?: number } }) => void,
-    ) => Promise<void>;
-}
+export type FoundUpdate = Update;
 
 export type UpdateCheckResult =
     | { status: "available"; update: FoundUpdate }
     | { status: "latest" }
     | { status: "unsupported" }          // 브라우저·폰 — 업데이터가 없다
-    | { status: "error"; message: string };
+    | { status: "error" };
 
 let activeCheck: Promise<UpdateCheckResult> | undefined;
+let manualRequested = false;
 
 export async function checkForUpdate({ manual = false } = {}): Promise<UpdateCheckResult> {
     if (!isDesktopShell()) return { status: "unsupported" };
-    activeCheck ??= checkInstalledVersion().finally(() => { activeCheck = undefined; });
-    const result = await activeCheck;
-    if (result.status === "available") {
-        window.dispatchEvent(new CustomEvent<UpdateFound>(UPDATE_FOUND_EVENT, { detail: { update: result.update, manual } }));
-    }
-    return result;
+    // 자동 확인 중 직접 확인을 눌러도 같은 네이티브 리소스는 한 번만 전달한다.
+    manualRequested ||= manual;
+    activeCheck ??= checkInstalledVersion().then((result) => {
+        if (result.status === "available") {
+            window.dispatchEvent(new CustomEvent<UpdateFound>(UPDATE_FOUND_EVENT, {
+                detail: { update: result.update, manual: manualRequested },
+            }));
+        }
+        return result;
+    }).finally(() => {
+        activeCheck = undefined;
+        manualRequested = false;
+    });
+    return activeCheck;
 }
 
 async function checkInstalledVersion(): Promise<UpdateCheckResult> {
     try {
         const { check } = await import("@tauri-apps/plugin-updater");
-        const found = await check();
-        if (!found) return { status: "latest" };
-        const update = found as unknown as FoundUpdate;
+        const update = await check();
+        if (!update) return { status: "latest" };
         return { status: "available", update };
     } catch (err) {
-        // 폰(안드로이드)은 Tauri 지만 업데이터 플러그인이 없다. 그것도 "지원 안 함" 이다.
-        const message = err instanceof Error ? err.message : String(err);
-        if (/not (found|allowed)|plugin/i.test(message)) return { status: "unsupported" };
-        return { status: "error", message };
+        console.warn("[UPDATE_CHECK_FAILED]", err);
+        return { status: "error" };
     }
 }

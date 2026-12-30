@@ -8,8 +8,7 @@ import { useAuthFetch } from "@/hooks/useAuthFetch";
 import { mirrorWidgetStateToFile } from "@/lib/widgetStateFile";
 import { useT } from "@/i18n/useT";
 import useIsMobile from "@/hooks/useIsMobile";
-import usePresentation from "@/hooks/usePresentation";
-import { isDesktopShell } from "@/lib/platform";
+import usePresentation, { useDesktopShell } from "@/hooks/usePresentation";
 import { checkForUpdate } from "@/lib/updater";
 import { RELEASE_NOTES, type ReleaseNote } from "@/lib/releaseNotes";
 import { WIDGET_KINDS } from "@/lib/widgetKinds";
@@ -136,8 +135,13 @@ export default function SettingsPage() {
      * (lib.rs 에서 #[cfg(desktop)] 로 묶여 있어 안드로이드에는 등록조차 안 된다).
      * 폰에서 그 단추를 내보이면 눌러도 아무 일이 없다.
      */
-    const [desktopShell, setDesktopShell] = React.useState(false);
-    React.useEffect(() => { setDesktopShell(isDesktopShell()); }, []);
+    const desktopShell = useDesktopShell();
+    const [appVersion, setAppVersion] = React.useState(process.env.NEXT_PUBLIC_APP_VERSION ?? "");
+    React.useEffect(() => {
+        if (!desktopShell) return;
+        void import("@tauri-apps/api/app").then(({ getVersion }) => getVersion()).then(setAppVersion)
+            .catch(() => { /* 네이티브 버전을 읽지 못하면 빌드 버전을 유지한다. */ });
+    }, [desktopShell]);
     // 데스크톱 앱에서는 좁은 창에서도 위젯을 설정할 수 있다.
     const showWidgets = presentation === "desktop-app" || (presentation === "web" && !isMobile);
     const showAutostart = desktopShell;
@@ -150,19 +154,17 @@ export default function SettingsPage() {
         setUpdateChecking(true);
         try {
             const result = await checkForUpdate({ manual: true });
-            const { getVersion } = await import("@tauri-apps/api/app");
-            const current = await getVersion().catch(() => "");
             if (result.status === "available") {
-                await dialog.notify({ title: t.update.title, message: t.update.found(result.update.version) });
+                await dialog.notify({ title: t.update.title, message: t.update.found(result.update.currentVersion, result.update.version) });
             } else if (result.status === "latest") {
-                await dialog.notify({ title: t.update.title, message: t.update.upToDate(current) });
+                await dialog.notify({ title: t.update.title, message: t.update.upToDate(appVersion) });
             } else if (result.status === "error") {
-                await dialog.notify({ title: t.update.title, message: t.update.checkFailed(result.message) });
+                await dialog.notify({ title: t.update.title, message: t.update.checkFailed });
             }
         } finally {
             setUpdateChecking(false);
         }
-    }, [updateChecking, dialog, t]);
+    }, [updateChecking, dialog, t, appVersion]);
     const user = useAuthStore((s) => s.user);
     const setUser = useAuthStore((s) => s.setUser);
     const logout = useAuthStore((s) => s.logout);
@@ -369,7 +371,7 @@ export default function SettingsPage() {
         showAutostart,
         onCheckUpdate: handleCheckUpdate,
         updateChecking,
-        appVersion: process.env.NEXT_PUBLIC_APP_VERSION ?? "",
+        appVersion,
         releaseNotes: RELEASE_NOTES,
         locale,
         user,

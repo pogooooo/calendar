@@ -6,6 +6,8 @@ use std::collections::HashSet;
 
 #[cfg(target_os = "windows")]
 mod updates;
+#[cfg(target_os = "windows")]
+mod update_restart;
 #[cfg(any(target_os = "windows", test))]
 mod widget_snap;
 
@@ -516,6 +518,10 @@ fn set_autostart(app: tauri::AppHandle, enabled: bool) -> bool {
 
 #[cfg(desktop)]
 fn launched_by_autostart() -> bool {
+    #[cfg(target_os = "windows")]
+    if !tauri::is_dev() && update_restart::consume() {
+        return false;
+    }
     std::env::args().any(|a| a == "--from-autostart")
 }
 
@@ -556,7 +562,7 @@ fn now_ms() -> u128 {
 
 /// 켤 때마다 쪽지를 남긴다 (첫 인스턴스든 두 번째든). 첫 인스턴스는 제 pid 를 보고 제 것을 건너뛴다.
 #[cfg(desktop)]
-fn write_launch_request(identifier: &str) {
+fn write_launch_request(identifier: &str, autostart: bool) {
     let Some(path) = launch_request_path(identifier) else { return };
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
@@ -565,7 +571,7 @@ fn write_launch_request(identifier: &str) {
         "{{\"pid\":{},\"ts\":{},\"autostart\":{}}}",
         std::process::id(),
         now_ms(),
-        launched_by_autostart(),
+        autostart,
     );
     // 반쪽짜리 파일을 읽지 않도록 임시 파일에 쓰고 바꿔 끼운다
     let tmp = path.with_extension("json.tmp");
@@ -1023,7 +1029,9 @@ pub fn run() {
     // 켜진 순간에 쪽지부터 남긴다. 두 번째 인스턴스는 곧 아래 플러그인이 끝내 버리므로
     // 그 전에 적어 둬야 첫 인스턴스가 "누가 또 켰다" 를 안다 (launch_request_path 의 설명)
     #[cfg(desktop)]
-    write_launch_request(&context.config().identifier);
+    let autostart = launched_by_autostart();
+    #[cfg(desktop)]
+    write_launch_request(&context.config().identifier, autostart);
 
     let builder = tauri::Builder::default();
 
@@ -1156,7 +1164,7 @@ pub fn run() {
             #[cfg(desktop)]
             if let Some(win) = app.get_webview_window("main") {
                 attach_main_close_guard(&app.handle().clone(), &win);
-                if launched_by_autostart() {
+                if autostart {
                     let _ = win.hide();
                 } else {
                     let _ = win.show();

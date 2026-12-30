@@ -417,22 +417,23 @@ export interface Translations {
     };
     update: {
         title: string;
-        version: (v: string) => string;
+        version: (current: string, next: string) => string;
         description: string;
         install: string;
         webReady: string;
         reload: string;
         later: string;
         retry: string;
-        downloading: (pct: number) => string;
+        downloading: (pct: number | null) => string;
+        preparing: string;
         restarting: string;
         failed: string;
         check: string;
         checking: string;
         checkDesc: string;
         upToDate: (v: string) => string;
-        found: (v: string) => string;
-        checkFailed: (reason: string) => string;
+        found: (current: string, next: string) => string;
+        checkFailed: string;
     };
     challenge: {
 

@@ -13,6 +13,7 @@ import { updateNoticeThemes } from "./UpdateNoticeTheme.styles";
 type Phase = "idle" | "available" | "downloading" | "ready" | "failed";
 
 interface UpdateInfo {
+    currentVersion: string;
     version: string;
     notes?: string;
     /** 영어 화면이면 이걸 — 예전엔 영어 화면에도 한국어 패치 노트가 떴다 */
@@ -24,7 +25,8 @@ export default function UpdateNotice() {
     const t = useT();
     const [phase, setPhase] = React.useState<Phase>("idle");
     const [info, setInfo] = React.useState<UpdateInfo | null>(null);
-    const [percent, setPercent] = React.useState(0);
+    const [percent, setPercent] = React.useState<number | null>(null);
+    const installing = React.useRef(false);
     const updateRef = React.useRef<FoundUpdate | null>(null);
     const dismissedVersion = React.useRef<string | null>(null);
     const locale = useSettingStore((s) => s.locale);
@@ -33,14 +35,23 @@ export default function UpdateNotice() {
         if (!isDesktopShell()) return;
         const onFound = (e: Event) => {
             const { update, manual } = (e as CustomEvent<UpdateFound>).detail;
-            if (!manual && dismissedVersion.current === update.version) return;
+            if (installing.current || (!manual && dismissedVersion.current === update.version)) {
+                void update.close().catch(() => {});
+                return;
+            }
+            void updateRef.current?.close().catch(() => {});
             updateRef.current = update;
-            setInfo({ version: update.version, notes: update.body, notesEn: typeof update.rawJson?.notes_en === "string" ? update.rawJson.notes_en : undefined });
+            setInfo({
+                currentVersion: update.currentVersion,
+                version: update.version,
+                notes: update.body,
+                notesEn: typeof update.rawJson?.notes_en === "string" ? update.rawJson.notes_en : undefined,
+            });
             setPhase((p) => (p === "idle" || p === "failed" ? "available" : p));
         };
         window.addEventListener(UPDATE_FOUND_EVENT, onFound);
 
-        const check = () => { if (!document.hidden) void checkForUpdate(); };
+        const check = () => { if (!document.hidden && !installing.current) void checkForUpdate(); };
         check();
         const timer = window.setInterval(check, 5 * 60 * 1000);
         window.addEventListener("focus", check);
@@ -49,15 +60,20 @@ export default function UpdateNotice() {
             window.removeEventListener(UPDATE_FOUND_EVENT, onFound);
             window.clearInterval(timer);
             window.removeEventListener("focus", check);
+            if (!installing.current) {
+                void updateRef.current?.close().catch(() => {});
+                updateRef.current = null;
+            }
         };
     }, []);
 
     const handleInstall = React.useCallback(async () => {
         const update = updateRef.current;
-        if (!update) return;
+        if (!update || installing.current) return;
 
+        installing.current = true;
         setPhase("downloading");
-        setPercent(0);
+        setPercent(null);
 
         let total = 0;
         let received = 0;
@@ -68,7 +84,7 @@ export default function UpdateNotice() {
                     total = event.data?.contentLength ?? 0;
                 } else if (event.event === "Progress") {
                     received += event.data?.chunkLength ?? 0;
-                    if (total > 0) setPercent(Math.min(100, Math.round((received / total) * 100)));
+                    if (total > 0) setPercent(Math.min(99, Math.floor((received / total) * 100)));
                 } else if (event.event === "Finished") {
                     setPercent(100);
                 }
@@ -83,6 +99,7 @@ export default function UpdateNotice() {
                 await relaunch();
             }
         } catch {
+            installing.current = false;
             setPhase("failed");
         }
     }, []);
@@ -90,6 +107,8 @@ export default function UpdateNotice() {
     if (phase === "idle" || !info) return null;
     const dismiss = () => {
         dismissedVersion.current = info.version;
+        void updateRef.current?.close().catch(() => {});
+        updateRef.current = null;
         setPhase("idle");
     };
     const notes = locale === "en" && info.notesEn ? info.notesEn : info.notes;
@@ -106,7 +125,7 @@ export default function UpdateNotice() {
                 )}
             </S.Head>
 
-            <S.Version>{t.update.version(info.version)}</S.Version>
+            <S.Version>{t.update.version(info.currentVersion, info.version)}</S.Version>
 
             {phase === "available" && (
                 <>
@@ -131,8 +150,8 @@ export default function UpdateNotice() {
 
             {phase === "downloading" && (
                 <>
-                    <S.Desc>{t.update.downloading(percent)}</S.Desc>
-                    <S.Rail><S.Fill $pct={percent} /></S.Rail>
+                    <S.Desc>{percent === 100 ? t.update.preparing : t.update.downloading(percent)}</S.Desc>
+                    {percent !== null && <S.Rail><S.Fill $pct={percent} /></S.Rail>}
                 </>
             )}
 
