@@ -22,7 +22,7 @@ interface DailyState {
     addDailyTask: (authFetch: AuthFetch, date: Date, text: string) => Promise<string | null>;
     toggleDailyTask: (authFetch: AuthFetch, taskId: string) => Promise<void>;
     deleteDailyTask: (authFetch: AuthFetch, taskId: string) => Promise<void>;
-    updateDailyMemo: (authFetch: AuthFetch, date: Date, content: string) => Promise<string | null>;
+    updateDailyMemo: (authFetch: AuthFetch, date: Date, content: string, inlineErrorVisible?: () => boolean) => Promise<string | null>;
 }
 
 /**
@@ -160,7 +160,7 @@ const useDailyStore = create<DailyState>((set, get) => ({
         }
     },
 
-    updateDailyMemo: async (authFetch, date, content) => {
+    updateDailyMemo: async (authFetch, date, content, inlineErrorVisible) => {
         const userId = useAuthStore.getState().user?.id;
         if (!userId) return "로그인이 필요합니다.";
 
@@ -178,7 +178,8 @@ const useDailyStore = create<DailyState>((set, get) => ({
             // 예전 내용으로 되돌리면 사용자가 방금 쓴 글이 눈앞에서 사라진다.
             // 입력한 내용은 그대로 두고 저장 실패만 알린다.
             console.error("[DAILY_UPDATE_MEMO_ERROR]", err);
-            reportSaveFailure("daily");
+            // Keep the retry action reachable. Background saves still need a notification.
+            if (!inlineErrorVisible?.()) reportSaveFailure("daily");
             const message = "메모를 저장하지 못했습니다. 연결을 확인한 뒤 다시 시도해주세요.";
             set({ memoError: message });
             return message;

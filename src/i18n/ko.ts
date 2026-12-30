@@ -2,6 +2,7 @@ import type { Translations } from './types';
 
 const ko: Translations = {
     interaction: {
+        saveOnBlur: '다른 곳을 누르면 저장', savedShort: '저장됨',
         discardTitle: '작성 내용을 버리고 닫을까요?', discardClose: '버리고 닫기', keepWriting: '계속 작성',
         autoSaveHint: '입력 후 다른 곳을 누르면 자동 저장됩니다.', unsaved: '아직 저장하지 않은 변경사항이 있습니다.', saved: '저장했습니다.',
         invalidDates: '마감일은 시작일보다 빠를 수 없습니다.',
@@ -253,6 +254,8 @@ const ko: Translations = {
         allSections: "전체 보기",
         collapseDay: '일간 캘린더 접기',
         dayLabelShort: (m: number, d: number) => `${m}월 ${d}일`,
+        editTask: '일정 수정',
+        eventTitle: '일정 제목',
         monthTitle: (y: number, m: number) => `${y}년 ${m}월`,
         dayTitle: (y: number, m: number, d: number) => `${y}년 ${m}월 ${d}일`,
         more: (n: number) => `+${n} 더보기`,

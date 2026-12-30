@@ -11,6 +11,7 @@ export interface Translations {
         searchDependencies: string; noMatches: string;
         quickFind: string; quickFindPlaceholder: string;
         autoSaveHint: string; unsaved: string; saved: string;
+        saveOnBlur: string; savedShort: string;
         discardTitle: string; discardClose: string; keepWriting: string;
     };
     settings: {
@@ -241,6 +242,8 @@ export interface Translations {
         allSections: string;
         collapseDay: string;
         dayLabelShort: (m: number, d: number) => string;
+        editTask: string;
+        eventTitle: string;
         monthTitle: (y: number, m: number) => string;
         dayTitle: (y: number, m: number, d: number) => string;
         more: (n: number) => string;

@@ -32,9 +32,22 @@ export default function TodoModalView({
     const t = useT();
     const presentation = usePresentation();
     const mobile = presentation === 'mobile-app';
+    const oceanMobile = mobile && S === OceanS;
+    const heading = oceanMobile ? (todo ? t.calendar.editTask : t.calendar.addTask) : (todo ? t.todo.update : t.todo.newTodo);
     const oceanWidget = S === OceanS && presentation === 'desktop-widget';
     const compact = mobile || oceanWidget;
     const english = useSettingStore(s=>s.locale)==='en';
+    const changeStart = (value: string) => handleDateChange(setStartAt, startAt, value);
+    const changeEnd = (value: string) => handleDateChange(setEndAt, endAt, value);
+    const dates = {
+        start: isAllDay ? startAt.slice(0, 10) : startAt,
+        end: isAllDay ? endAt.slice(0, 10) : endAt,
+        onRangeChange: (start: string, end: string) => {
+            changeStart(start);
+            changeEnd(end);
+        },
+        onMoveStart: oceanMobile && !isAllDay ? changeStart : undefined,
+    };
     const projectField = !todo && projectOptions.length > 0 ? (
         <S.FieldRow>
             <label><FolderKanban size={16} /> {t.project.inProject}</label>
@@ -47,18 +60,19 @@ export default function TodoModalView({
     ) : null;
 
     return (
-        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="420px" ariaLabel={todo ? t.todo.update : t.todo.newTodo} ornamented>
+        <BaseModal isOpen={isOpen} onClose={onClose} maxWidth="420px" ariaLabel={heading} ornamented>
             <S.FormWrapper onSubmit={handleSubmit} aria-busy={isSaving} data-todo-form
                 data-mobile-todo={mobile || undefined}
                 data-ocean-todo={S === OceanS || undefined}
                 data-ocean-widget-editor={oceanWidget || undefined}>
                 <MobileFormDetails />
                 <S.Header data-lagoon-heading="editor">
+                    {oceanMobile && <strong>{heading}</strong>}
                     <input
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         placeholder={todo?.title || t.todo.newTodo}
-                        aria-label={todo ? t.todo.update : t.todo.newTodo}
+                        aria-label={oceanMobile ? t.calendar.eventTitle : (todo ? t.todo.update : t.todo.newTodo)}
                         data-autofocus
                         required
                         readOnly={isSaving}
@@ -70,7 +84,7 @@ export default function TodoModalView({
                 </S.Header>
 
                 <S.ScrollBody data-todo-scroll inert={isSaving || undefined}>
-                    <div data-todo-category style={oceanWidget ? undefined : { marginBottom: '8px', padding: '0 8px' }}>
+                    <div data-todo-category style={oceanWidget || oceanMobile ? undefined : { marginBottom: '8px', padding: '0 8px' }}>
                         <Select
                             value={categoryId}
                             onChange={setCategoryId}
@@ -83,44 +97,34 @@ export default function TodoModalView({
                     {!compact && projectField}
 
                     <S.FieldRow data-todo-all-day>
-                        <label><Clock size={16} /> {t.todo.allDay}</label>
+                        <label>{!oceanMobile && <Clock size={16} />} {t.todo.allDay}</label>
                         <S.ToggleSwitch>
                             <input type="checkbox" aria-label={t.todo.allDay} checked={isAllDay} onChange={(e) => setIsAllDay(e.target.checked)} />
                             <span className="slider"></span>
                         </S.ToggleSwitch>
                     </S.FieldRow>
 
-                    <S.FieldRow>
-                        <label>{t.todo.startTime}</label>
+                    <S.FieldRow data-todo-edge={oceanMobile ? 'start' : undefined}>
+                        <label>{oceanMobile ? t.form.start : t.todo.startTime}</label>
                         <DateTimePicker
-                            ariaLabel={t.todo.startTime}
+                            splitControls={oceanMobile}
+                            ariaLabel={oceanMobile ? t.form.start : t.todo.startTime}
                             mode={isAllDay ? "date" : "datetime"}
-                            value={isAllDay ? startAt.slice(0, 10) : startAt}
-                            onChange={(v) => handleDateChange(setStartAt, startAt, v)}
-                            range={{
-                                start: startAt, end: endAt, edge: "start",
-                                onRangeChange: (s, e) => {
-                                    handleDateChange(setStartAt, startAt, s);
-                                    handleDateChange(setEndAt, endAt, e);
-                                },
-                            }}
+                            value={dates.start}
+                            onChange={changeStart}
+                            range={{ ...dates, edge: "start" }}
                         />
                     </S.FieldRow>
 
-                    <S.FieldRow>
-                        <label>{t.todo.endTime}</label>
+                    <S.FieldRow data-todo-edge={oceanMobile ? 'end' : undefined}>
+                        <label>{oceanMobile ? t.form.end : t.todo.endTime}</label>
                         <DateTimePicker
-                            ariaLabel={t.todo.endTime}
+                            splitControls={oceanMobile}
+                            ariaLabel={oceanMobile ? t.form.end : t.todo.endTime}
                             mode={isAllDay ? "date" : "datetime"}
-                            value={isAllDay ? endAt.slice(0, 10) : endAt}
-                            onChange={(v) => handleDateChange(setEndAt, endAt, v)}
-                            range={{
-                                start: startAt, end: endAt, edge: "end",
-                                onRangeChange: (s, e) => {
-                                    handleDateChange(setStartAt, startAt, s);
-                                    handleDateChange(setEndAt, endAt, e);
-                                },
-                            }}
+                            value={dates.end}
+                            onChange={changeEnd}
+                            range={{ ...dates, edge: "end" }}
                         />
                     </S.FieldRow>
 
@@ -129,7 +133,7 @@ export default function TodoModalView({
                         {english ? 'More options' : '상세 설정'}
                         <span>
                             {oceanWidget && projectId ? t.project.projectTaskHint :
-                                oceanWidget && !projectField ? (english ? 'Location · repeat · notes' : '장소 · 반복 · 메모') :
+                                (oceanWidget || oceanMobile) && !projectField ? (english ? 'Location · repeat · notes' : '장소 · 반복 · 메모') :
                                 (english ? 'Project · location · repeat · notes' : '프로젝트 · 장소 · 반복 · 메모')}
                         </span>
                     </summary>

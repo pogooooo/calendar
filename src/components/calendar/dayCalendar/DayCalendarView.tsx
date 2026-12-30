@@ -169,6 +169,9 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
         const foldAnimation = React.useRef<Animation | null>(null);
         const timelinePosition = React.useRef<{ day: string; top: number } | null>(null);
         const mobileOcean = mobileApp && family === "ocean";
+        const compactMemo = mobileOcean && focus === "all";
+        const memoRef = React.useRef<HTMLTextAreaElement>(null);
+        const saveMemo = () => handleMemoBlur(mobileOcean ? () => !!memoRef.current?.getClientRects().length : undefined);
         const positionTimeline = gem || family === "celestial" || mobileOcean;
         const toggleFold = React.useCallback((key: SectionKey) => {
             if (positionTimeline) {
@@ -573,23 +576,34 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
                             >
                                 <span className="chev"><ChevronDown size={14} /></span>
                                 <span className="label">{t.calendar.dailyMemo}</span>
+                                {compactMemo && !fold.memo && !memoError && (
+                                    <span role="status" data-memo-status>
+                                        {memoSaveStatus === "saved" && <Check size={15} aria-hidden="true" />}
+                                        {memoSaveStatus === "saving" ? t.account.saving
+                                            : memoSaveStatus === "saved" ? t.interaction.savedShort
+                                            : memoReady ? t.interaction.saveOnBlur : ""}
+                                    </span>
+                                )}
                             </S.SectionToggle>
 
                             {!fold.memo && (
                                 <>
                                     <textarea
+                                        ref={memoRef}
                                         aria-label={t.calendar.dailyMemo}
                                         value={localMemo}
                                         readOnly={!memoReady}
                                         onChange={(e) => setLocalMemo(e.target.value)}
-                                        onBlur={handleMemoBlur}
+                                        onBlur={saveMemo}
                                         placeholder={t.calendar.memoPlaceholder}
                                     />
-                                    {!memoError && <div data-memo-status role="status" style={{fontSize:'.78rem',lineHeight:1.5,padding:'6px 10px',color:'inherit'}}>{memoSaveStatus==='saving'?t.account.saving:memoSaveStatus==='saved'?t.interaction.saved:memoSaveStatus==='dirty'?t.interaction.unsaved:t.interaction.autoSaveHint}</div>}
+                                    {!compactMemo && !memoError && <div data-memo-status role="status" style={{fontSize:'.78rem',lineHeight:1.5,padding:'6px 10px',color:'inherit'}}>{memoSaveStatus==='saving'?t.account.saving:memoSaveStatus==='saved'?t.interaction.saved:memoSaveStatus==='dirty'?t.interaction.unsaved:t.interaction.autoSaveHint}</div>}
                                     {memoError && (
                                         <S.MemoError role="alert">
                                             {memoError}
-                                            <button type="button" onClick={handleMemoBlur}>{t.calendar.retry}</button>
+                                            <button type="button" onClick={saveMemo} disabled={memoSaveStatus === "saving"}>
+                                                {memoSaveStatus === "saving" ? t.account.saving : t.calendar.retry}
+                                            </button>
                                         </S.MemoError>
                                     )}
                                 </>

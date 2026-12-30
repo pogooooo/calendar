@@ -59,7 +59,7 @@ export interface DayThemeProps {
     deleteDailyTask: (task: { id: string; title: string; isDone: boolean }) => void;
     localMemo: string;
     setLocalMemo: (text: string) => void;
-    handleMemoBlur: () => void;
+    handleMemoBlur: (inlineErrorVisible?: () => boolean) => void;
     memoError: string | null;
     memoSaveStatus: 'idle' | 'dirty' | 'saving' | 'saved';
     /** 이 날의 메모를 받아 왔는가 — 받기 전에는 칸을 읽기 전용으로 둔다(치던 글이 도착한 메모에 덮이거나 저장되지 않는다) */
@@ -262,7 +262,7 @@ const DayCalendar = React.forwardRef<HTMLDivElement, DayProps>(
             if (error) setNewTaskText(value => value || text);
         };
 
-        const handleMemoBlur = async () => {
+        const handleMemoBlur = async (inlineErrorVisible?: () => boolean) => {
             const base = memoBase.current;
             // 이 날 것을 받기 전에는 저장하지 않는다 — 다른 날 메모를 이 날에 덮어쓰게 된다
             if (!fresh || !base || base.key !== dayKey) return;
@@ -272,7 +272,8 @@ const DayCalendar = React.forwardRef<HTMLDivElement, DayProps>(
             const write=++memoWrite.current, savedText=localMemo, savedDay=dayKey;
             setMemoSaveStatus('saving');
             memoDirty.current = false;
-            const error = await updateDailyMemo(authFetch, dayAt, localMemo);
+            const error = await updateDailyMemo(authFetch, dayAt, localMemo, inlineErrorVisible &&
+                (() => shownDay.current.key === savedDay && inlineErrorVisible()));
             if(write!==memoWrite.current || shownDay.current.key!==savedDay) return;
             setMemoError(error);
             setMemoSaveStatus(error || localMemoRef.current!==savedText ? 'dirty' : 'saved');

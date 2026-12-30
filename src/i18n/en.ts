@@ -2,6 +2,7 @@ import type { Translations } from './types';
 
 const en: Translations = {
     interaction: {
+        saveOnBlur: 'Tap outside to save', savedShort: 'Saved',
         discardTitle: 'Discard unsaved changes?', discardClose: 'Discard and close', keepWriting: 'Keep writing',
         autoSaveHint: 'Changes save automatically when you leave this field.', unsaved: 'You have unsaved changes.', saved: 'Saved.',
         invalidDates: 'The end date cannot be before the start date.',
@@ -252,6 +253,8 @@ const en: Translations = {
         allSections: "All sections",
         collapseDay: 'Collapse the day calendar',
         dayLabelShort: (m: number, d: number) => `${m}/${d}`,
+        editTask: 'Edit event',
+        eventTitle: 'Event title',
         monthTitle: (y: number, m: number) => `${new Date(y, m - 1).toLocaleString('en-US', { month: 'long' })} ${y}`,
         dayTitle: (y: number, m: number, d: number) => `${new Date(y, m - 1, d).toLocaleString('en-US', { month: 'long', day: 'numeric' })}, ${y}`,
         more: (n: number) => `+${n} more`,

@@ -1,3 +1,4 @@
+import { entryGlass } from './OceanEntryGlass.styles';
 import { createGlobalStyle, css, keyframes } from 'styled-components';
 
 // The header wash fills its box, so only the oversized water texture drifts.
@@ -200,7 +201,7 @@ const OceanMobileLagoon = createGlobalStyle`
         /* Keep text quieter than actions. The same texture is visible across the whole field. */
         [role='dialog'][aria-modal='true'] :is(input:not([type]), input[type='text'], input[type='number'],
             input[type='search'], input[type='email'], input[type='password'], input[type='tel'], input[type='url'], textarea):not([role='combobox']),
-        [data-app-shell] :is([data-home-quick], [data-ocean-field]) {
+        [data-app-shell] [data-ocean-field] {
             box-sizing: border-box;
             min-width: 0;
             min-height: 44px;
@@ -230,40 +231,6 @@ const OceanMobileLagoon = createGlobalStyle`
                     min-height: 5.5rem;
                     max-height: max(5.5rem, 28dvh);
                 }
-            }
-        }
-        [data-app-shell] form[data-home-quick] {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            height: auto;
-            padding: 3px 3px 3px 11px;
-            border-radius: 15px;
-            input {
-                min-width: 0;
-                padding: 0 3px;
-                height: 44px;
-                background: transparent;
-                &::placeholder { color:var(--lagoon-placeholder); opacity:1; }
-            }
-            button {
-                flex: 0 0 44px;
-                height: 44px;
-                width: 44px;
-                margin: 0;
-                padding: 0;
-                border-radius: 11px;
-                color: var(--lagoon-heading-ink);
-                background: var(--lagoon-control) var(--lagoon-glass);
-                background-blend-mode: var(--lagoon-control-blend);
-                box-shadow: var(--lagoon-bar-edge);
-                svg { height: 18px; width: 18px; }
-            }
-            button[type='submit'] {
-                background-color: var(--lagoon-primary-glass);
-                background-blend-mode: soft-light;
-                color: #f5fff9;
-                &:disabled { opacity: .57; }
             }
         }
         [data-lagoon-heading='auth'] ~ * form button[type='submit']:not(:disabled) {
@@ -315,6 +282,7 @@ const OceanMobileLagoon = createGlobalStyle`
         :is(button[aria-haspopup='listbox'], [role='option'], [data-calendar-add], [role='dialog'] button[type='submit']) {
             position:relative;
         }
+        ${entryGlass}
         [data-lagoon-ripple] {
             position:fixed; z-index:2147483646; overflow:hidden; pointer-events:none;
         }
