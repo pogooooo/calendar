@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useThemeFamily } from '@/styles/themed';
 import CelestialAtmosphere from './celestial/CelestialAtmosphere';
 import MapleAtmosphere from './maple/MapleAtmosphere';
+import OceanDesktopWater from './ocean/OceanDesktopWater';
 import OceanAtmosphere from './ocean/OceanAtmosphere';
 import { useSimpleMobileAppearance } from '@/hooks/useMobilePresentation';
 import usePresentation from '@/hooks/usePresentation';
@@ -22,5 +23,6 @@ export default function ThemeAtmosphere() {
     const simpleMobile = useSimpleMobileAppearance();
     const presentation = usePresentation();
     if (!View || simpleMobile || presentation === 'desktop-widget' || pathname?.startsWith('/widget')) return null;
+    if (View === OceanAtmosphere && presentation === "desktop-app") return <OceanDesktopWater />;
     return <View />;
 }

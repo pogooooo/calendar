@@ -3,13 +3,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ThemeProvider, useTheme } from "styled-components";
 import useSettingStore from "@/store/useSettingStore";
-import { usePickTheme, useThemeFamily } from "@/styles/themed";
+import { useThemeFamily } from "@/styles/themed";
 import { useWidgetPreviewDesktop, rgbLuminance, type WidgetPreviewSize } from "@/hooks/useWidgetPreviewDesktop";
 import { SAMPLE_WALLPAPER, widgetTextColors, type WidgetBgSettings } from "@/lib/widgetBackground";
 import type { WidgetAppearance } from "@/lib/widgetAppearance";
 import type { WidgetKind } from "@/lib/widgetKinds";
 import WidgetContent from "./WidgetContent";
-import WidgetLayers, { WIDGET_SHELLS } from "./WidgetLayers";
+import WidgetLayers, { useWidgetShell } from "./WidgetLayers";
 import { GLASS_MARGIN } from "./celestial/CelestialWidgetShell.styles";
 import { WidgetMotionContext } from "./WidgetMotionContext";
 import { WidgetPreviewContext } from "./WidgetPreviewContext";
@@ -28,7 +28,7 @@ export default function WidgetAppearancePreview({
 }) {
     const ko = useSettingStore(state => state.locale) === "ko";
     const theme = useTheme();
-    const S = usePickTheme(WIDGET_SHELLS);
+    const S = useWidgetShell(kind);
     const desktop = useWidgetPreviewDesktop(kind, size);
     const stage = useRef<HTMLDivElement>(null);
     const [scale, setScale] = useState(0);
@@ -97,7 +97,7 @@ export default function WidgetAppearancePreview({
                             <WidgetMotionContext.Provider value={waterMotion}>
                                 <ThemeProvider theme={widgetTheme}>
                                     <MotionRules>
-                                        <S.Shell data-widget={kind} data-widget-preview data-widget-design={appearance.design}
+                                        <S.Shell data-widget={kind} data-gem-paper={bg.mode === "theme" && bg.opacity >= .55 || undefined} data-widget-preview data-widget-design={appearance.design}
                                             data-widget-motion={waterMotion}
                                             style={{ width, height, filter: surround ? "drop-shadow(0 3px 8px rgb(12 22 34 / .24))" : undefined,
                                                 background: "transparent", borderColor: "transparent", boxShadow: "none",

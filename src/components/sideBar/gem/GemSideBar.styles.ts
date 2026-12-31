@@ -11,32 +11,14 @@ export const SideBarWrapper = styled(C.SideBarWrapper)`
     margin-inline-end: 0;
     padding-inline: clamp(11px, 1.2vw, 20px);
     border-inline-end: 1px solid var(--gem-frame-gold);
-    background: linear-gradient(156deg, #f5e9f0, #d8bfd5 65%, #c2a2c3);
-    isolation: isolate;
-    html[data-theme-mode="dark"] & {
-        background: linear-gradient(152deg, #1c1023, color-mix(in srgb, var(--gem-stone, #4c224e) 29%, #18101d) 46%, #180d1e);
-    }
+    && { background: var(--gem-night); }
+    --gem-ink: var(--gem-on-stone);
 `;
 
 export const Content = styled(C.Content)`
     position: relative;
     align-self: flex-start;
-    --gem-rail-reading: color-mix(in srgb, var(--gem-stone, #4c224e) 9%, #fff8fc);
-
-    html[data-theme-mode="dark"] & {
-        --gem-rail-reading: color-mix(in srgb, var(--gem-stone, #4c224e) 13%, #100b16);
-    }
-
-    &::before {
-        content: "";
-        position: absolute;
-        inset: 0 calc(-1 * clamp(11px, 1.2vw, 20px)) -26px;
-        z-index: -1;
-        pointer-events: none;
-        background: linear-gradient(90deg, color-mix(in srgb, var(--gem-rail-reading) 83%, transparent),
-            color-mix(in srgb, var(--gem-rail-reading) 68%, transparent) 54%, transparent 100%);
-        mask-image: linear-gradient(#000 0 calc(100% - 44px), transparent);
-    }
+    &::before { content: none; }
 `;
 
 const shimmer = keyframes`
@@ -76,7 +58,8 @@ export const GeodeFacet = styled.span`
     z-index: 0;
     --gem-gloss-delay: -1.4s;
     /* One continuous native-resolution material; light and shadow masks use the same crop. */
-    background: var(--gem-geode-map) center / cover no-repeat;
+    background: var(--gem-spire) center / cover no-repeat;
+    opacity:.76;
 
     & > i {
         position: absolute;
@@ -123,6 +106,8 @@ export const SoundButton = styled.button`
     height: 32px;
     padding: 0;
     ${gemQuietButton}
+    &&& { color:var(--gem-on-stone); background:var(--gem-medallion); border-color:#dfbd8566; }
+    &&& > * {color:inherit;}
     &[aria-pressed="true"] {
         border-color: var(--gem-frame-gold);
     }
@@ -153,10 +138,12 @@ export const Logo = styled(M.Logo)`
 
 export const UserClickable = styled(M.UserClickable)`
     ${gemQuietButton}
+    &&& { color:var(--gem-on-stone); background:var(--gem-medallion); border-color:#dfbd8566; }
+    &&& > * { color:inherit; }
     min-height: 38px;
     padding: 2px 8px;
     justify-content: flex-start;
     > svg:first-child { width: 19px; height: 19px; flex: none; }
 `;
 export const UserName = styled(M.UserName)`min-width: 0; font-size: .86rem;`;
-export const ProfilePopup = styled(M.ProfilePopup)`${gemPanel}`;
+export const ProfilePopup = styled(M.ProfilePopup)`--gem-ink:var(--gem-reading-ink); ${gemPanel}`;

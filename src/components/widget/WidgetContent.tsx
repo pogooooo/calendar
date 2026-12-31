@@ -8,7 +8,8 @@ import useCategoryStore from "@/store/useCategoryStore";
 import { wallNow } from "@/lib/dateKey";
 import type { WidgetKind } from "@/lib/widgetKinds";
 import { ShorePanel, ShoreHeading } from "./ocean/OceanWidgetPanels.styles";
-import { usePickTheme } from "@/styles/themed";
+import AmethystWeek from "./amethyst/AmethystWeek";
+import { usePickTheme, useThemeFamily } from "@/styles/themed";
 import { useWidgetMeta } from "@/hooks/useWidgetMeta";
 import { BookBody, BookHeading, WidgetBook } from "./maple/MapleWidgetPanels.styles";
 import {
@@ -23,12 +24,13 @@ const PANELS = {
 };
 
 export function WidgetCalendar({ kind }: { kind: "monthly" | "weekly" }) {
+    const family = useThemeFamily();
     const todos = useTodoStore(state => state.todos);
     const categories = useCategoryStore(state => state.categories);
 
     return kind === "monthly"
         ? <MonthWrap><MonthCalendar todos={todos} categories={categories} selectedDate={wallNow()} /></MonthWrap>
-        : <WeekWrap><WeekCalendar todos={todos} categories={categories} selectedDate={new Date()} /></WeekWrap>;
+        : <WeekWrap><WeekCalendar widgetView={family === "gem" ? AmethystWeek : undefined} todos={todos} categories={categories} selectedDate={new Date()} /></WeekWrap>;
 }
 
 export default function WidgetContent({ kind }: { kind: WidgetKind }) {

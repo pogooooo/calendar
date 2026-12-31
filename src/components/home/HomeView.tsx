@@ -245,7 +245,7 @@ export default function HomeView() {
             if (group) group.push(todo);
             else groups.set(key, [todo]);
         }
-        return [...groups.entries()].slice(0, 6);
+        return [...groups.entries()];
     }, [upcomingTodos, gem]);
     const listKeys = [
         dayTodos.length === 0 ? (isToday ? "empty-today" : "empty-day") : JSON.stringify(dayTodos.map(todo => [
@@ -486,7 +486,7 @@ export default function HomeView() {
                                         const weekday = (value: string) => gem
                                             ? labelDate(value).toLocaleDateString(locale, { weekday: "short" })
                                             : t.calendar.days[labelDate(value).getDay()];
-                                        if (rest.length > 0) return <GemS.RepeatedGroup key={groupKey} data-home-row>
+                                        if (rest.length > 0) return <GemS.RepeatedGroup open key={groupKey} data-home-row>
                                             <summary><S.Mark $on={done} /><span>{todo.title}</span><em>{entries.length} {locale === "ko" ? "건" : "events"}</em></summary>
                                             {entries.map(entry => {
                                                 const day = localDateKey(entry.startAt!);

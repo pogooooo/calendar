@@ -17,6 +17,9 @@ export const layout = {
     `,
     PaneTitle: styled(L.PaneTitle)`font-family: ${({ theme }) => theme.fonts.display};`,
     TabButton: styled(L.TabButton)`
+        &&[aria-selected="false"] {color:var(--gem-on-stone); background:var(--gem-night);}
+        &&[aria-selected="false"] .cnt {color:inherit; opacity:.8;}
+        &&[aria-selected="false"]:hover {background:var(--gem-medallion);}
         border-radius: var(--gem-radius);
         &[aria-selected="true"] { ${gemButton} }
     `,

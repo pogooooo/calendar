@@ -33,10 +33,21 @@ export const SetCategoryButton = styled(C.SetCategoryButton)`
     @media (hover: none) { width: 40px; height: 40px; }
 `;
 
+export const SettingsBackdrop = styled(C.SettingsBackdrop)`
+    &[data-floating-filter] { z-index: 1499; }
+`;
+
 /** 펼친 창 — 떠 있는 흰 판, 귀퉁이 사선은 뗀다. 몸은 framer-motion 이 움직인다 */
 export const SettingsPopover = styled(C.SettingsPopover)`
     ${surface("float")}
     position: absolute;
+    &[data-floating-filter] {
+        position: fixed;
+        z-index: 1500;
+        background-color: var(--lagoon-paper);
+        overscroll-behavior: contain;
+        border: 1px solid var(--lagoon-edge);
+    }
     width: 224px;
     padding: 4px;
     border-radius: 12px;

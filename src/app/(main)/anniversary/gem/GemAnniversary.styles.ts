@@ -1,7 +1,7 @@
 import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialAnniversary.styles";
 import { gemstoneAction, gemstoneHeading, gemstonePanel, gemstonePill, gemstoneSlab } from "@/features/gem/GemWorkspace.styles";
-import { MOBILE, TOUCH } from "@/styles/breakpoints";
+import { TOUCH } from "@/styles/breakpoints";
 import { gemField, gemIconSize } from "@/features/gem/GemLive.styles";
 
 export * from "../celestial/CelestialAnniversary.styles";
@@ -60,7 +60,12 @@ export const AddButton = styled(C.AddButton)`
 `;
 export const Card = styled(C.Card)`
     ${gemstonePanel}
-    padding-block-start: 47px;
+    padding-block-start: 49px;
+    overflow:hidden;
+    background:var(--gem-medallion);
+    color:var(--gem-on-stone);
+    --gem-muted:#eed8ca;
+    > time, > small, > p {color:#eed8ca;}
     animation: none;
     &::before { content: none; }
     ${p => p.$today && css`border-color: var(--gem-gold); box-shadow: inset 0 2px var(--gem-gold); `}
@@ -74,21 +79,18 @@ export const CardAction = styled(C.CardAction)`
     ${TOUCH} { width: 44px; height: 44px; right: ${p => p.$edit ? "57px" : "8px"}; }
 `;
 export const CardEmblem = styled(C.CardEmblem)`
-    &::before {
-        content: "";
-        position: absolute;
-        inset: 12px;
-        border: 1px solid transparent;
-        border-radius: 50%;
-        background: var(--gem-action);
-    }
-    svg .dia { display: none; }
-    svg .orbit-fill { stroke: var(--gem-gold); }
-    .glyph { color: var(--gem-action-ink); }
-    .glyph svg { filter: none; width: 20px; height: 20px; }
+    width:100%;
+    height:84px;
+    display:grid;
+    place-items:center;
+    position:relative;
+    background:url("/themes/amethyst/pendant.webp") center / contain no-repeat;
+    > svg {display:none;}
+    && .glyph {position:static; transform:none; color:#fff7eb;}
+    .glyph svg {filter:none; width:18px; height:18px;}
 `;
 export const CardTitle = styled(C.CardTitle)`
-    color: var(--gem-ink);
+    color:var(--gem-on-stone);
     font-weight: 700;
     overflow-wrap: anywhere;
 `;

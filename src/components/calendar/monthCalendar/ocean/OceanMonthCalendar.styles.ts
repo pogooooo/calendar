@@ -1,16 +1,9 @@
-/**
- * 바다의 월간 — 칸마다 상자를 두지 않는다. 유리 한 장 위에 숫자가 떠 있고, 주와 주 사이에만 가는 빛줄(깎아 낸 듯한 두 겹 선)이 지난다.
- * (Celestial: 금빛 실선이 가로세로로 칸을 가두는 격자, Maple: 종이 원장)
- *   - 오늘은 숫자 옆에서 말려 올라오는 파도와 포말, 고른 날은 얇은 해안선으로 구분한다. 칸을 물이나 도형으로 채우지 않는다.
- *   - 일정 막대는 물방울 캡슐 — 옅게 물든 면, 시작에 방울 하나, 여러 날이면 칸을 건너 끊김 없이 이어진다
- *   - "+N" 은 날짜 줄 오른쪽의 작은 글씨 하나 (상자 없음)
- *   - 달을 넘기면 판이 밀려가고, 물마루가 지나는 쪽부터 칸이 차례로 살짝 출렁인다
- * 레퍼런스: 유리 위에 숫자만 띄운 글래스 달력들, Apple 달력의 가로줄만 있는 월간, Notion Calendar 의 옅은 면 막대.
- */
+/** Ocean's calendar shares its neon streaks, water drops and completed bars
+ * between app and desktop. Widgets keep their own height and decoration rules. */
 import styled, { css, keyframes } from "styled-components";
 import * as C from "../celestial/CelestialMonthCalendar.styles";
 import { surfDate } from '@/styles/ocean/calendarMarks';
-import { mobileStreaks } from './OceanStreaks.styles';
+import { calendarStreaks } from './OceanStreaks.styles';
 import { MONO, R, focusRing, ink, seaButton, surface } from "@/styles/ocean/water";
 import { withAlpha } from "@/styles/color";
 import { MOBILE, NOT_WIDGET } from "@/styles/breakpoints";
@@ -116,7 +109,100 @@ export const GridContainer = styled(C.GridContainer)`
 
 /** 주 한 줄 — 칸 사이에는 아무것도 없고, 줄 아래로 빛줄 하나 */
 export const WeekRowContainer = styled(C.WeekRowContainer)`
-    ${mobileStreaks}
+    ${calendarStreaks}
+    @media (min-width:769px) {
+        &&[data-ocean-week] {
+            [data-filament] {
+                box-shadow: 0 0 0 .6px var(--sea-tube), 0 0 3px 1px color-mix(in srgb,var(--sea-glow) 82%,transparent),
+                    0 0 9px 2px color-mix(in srgb, var(--sea-glow) 34%, transparent);
+            }
+            [data-dew] { transform: scale(1.15); }
+            [data-month-cell] {
+                border-right: 0;
+                &::before { border-radius: 11px; inset: 2px 2px 1px; }
+            }
+            /* Opacity on a whole day traps the title beneath the next cell
+               when a multi-day event starts in the previous month. */
+            [data-month-cell][data-outside-month] {
+                opacity: 1;
+                &:not([aria-current]):not([data-selected]) {
+                    background-color: color-mix(in srgb, var(--sea-date) 4%, transparent);
+                    [data-month-bar]:not([data-month-period]) { opacity: .77; }
+                }
+            }
+            [data-month-cell][data-selected]::before {
+                background: color-mix(in srgb, var(--lagoon-selected) 57%, transparent);
+                box-shadow: inset 0 0 0 1px var(--control-ink), inset 0 2px 0 var(--lagoon-rim);
+            }
+            [data-month-cell]:not([data-selected]):hover::before {
+                background-color: color-mix(in srgb, var(--lagoon-paper) 38%, transparent);
+            }
+            [data-month-cell] .day-header {
+                height: var(--month-date-row);
+                flex-basis: var(--month-date-row);
+                padding: 4px 7px 0 10px;
+                gap: 4px;
+                > :has(.day-number,.dn) { justify-content: flex-start; }
+                .add-btn:focus-visible { opacity: 1; pointer-events: auto; }
+                .day-number,.dn { font-size: .92rem; font-weight: 550; }
+                [data-month-more] {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex: none;
+                    height: 19px;
+                    min-width: 26px;
+                    padding: 0 5px;
+                    font: 650 .73rem/1 ${p => p.theme.fonts.body};
+                    font-variant-numeric: tabular-nums;
+                    border-radius: 9px;
+                    color: var(--sea-date);
+                    background: var(--lagoon-bar);
+                    box-shadow: var(--lagoon-bar-edge);
+                    cursor: pointer;
+                    &:hover { background: var(--lagoon-selected); }
+                }
+            }
+            [data-month-cell][aria-current='date'] .day-header :is(.day-number,.dn) {
+                font-size: 1.22rem; font-weight: 600;
+            }
+            [data-month-cell] :is([data-month-bar], [data-month-bar-spacer]) {
+                height: var(--month-bar-height);
+                flex-shrink: 0;
+            }
+            [data-month-cell] [data-month-bar] {
+                &::before { display: none; }
+                @media (hover:hover) {
+                    > button:not(:focus-visible) { opacity: 0; transition: opacity .15s; }
+                    &:hover > button { opacity: .75; }
+                    > button:hover { opacity: 1; }
+                }
+                .todo-title { padding-inline: 11px; font: 550 .76rem/1.25 ${p => p.theme.fonts.body}; }
+                [data-ocean-check] { width: 13px; margin-right: 8px; }
+                &[data-track-hover], &:focus-visible {
+                    box-shadow: inset 0 0 0 1px var(--control-ink), 0 2px 6px #003e481c;
+                }
+            }
+            [data-month-bars]:has([data-ocean-span]) { z-index: 2; }
+            [data-month-cell] [data-month-period][data-done]:not([data-track-hover]):not(:focus-visible) {
+                background: color-mix(in srgb, var(--lagoon-bar) 80%, var(--sea-glow));
+                box-shadow: inset 0 1px var(--sea-edge), inset 0 -1px var(--sea-edge);
+            }
+            [data-month-cell] [data-month-bar][data-ocean-span] {
+                overflow: visible;
+                z-index: 2;
+                .todo-title {
+                    position: absolute;
+                    left: 0;
+                    width: calc(var(--ocean-span) * 100cqw / 7 - 12px);
+                    box-sizing: border-box;
+                    pointer-events: none;
+                }
+                &[data-done] .todo-title { padding-right: 26px; }
+                [data-ocean-check] { position: absolute; right: calc(100% + 12px - var(--ocean-span) * 100cqw / 7); pointer-events: none; }
+            }
+        }
+    }
     border-bottom: none;
     gap: 0;
     min-height: 0;
@@ -309,15 +395,18 @@ export const TodoBarItem = styled(C.TodoBarItem)`
             > .todo-title { padding-inline: 5px; }
         }
         border-radius:${p=>`${p.$isStart ? "10px" : "0"} ${p.$isEnd ? "10px" : "0"} ${p.$isEnd ? "10px" : "0"} ${p.$isStart ? "10px" : "0"}`};
-        background: ${p=>p.theme.mode==="dark"?"rgba(36,82,80,.77)":"rgba(238,251,235,.65)"};
+        background: ${p=>p.theme.mode==="dark"?"rgba(36,82,80,.45)":"rgba(238,251,235,.32)"};
         box-shadow:inset 0 1px 0 #f4ffe980,inset 0 -1px 0 #27656342;
         color: var(--widget-custom-text, ${p=>p.theme.mode==="dark"?"#f0fff5":"#153c40"});
         &::before{display:none}
     }
-    html[data-presentation='mobile-app'] && {
-        background: var(--lagoon-bar);
-        color: var(--lagoon-bar-ink);
-        box-shadow: var(--lagoon-bar-edge);
+    ${p=>p.theme.mode==="dark" && css`[data-widget] [data-selected] &&:not([data-month-period]) { background: rgb(10 46 55 / .52); }`}
+    [data-ocean-week] &&[data-month-bar] {
+        &:not([data-done]) {
+            background: var(--lagoon-bar);
+            color: var(--lagoon-bar-ink);
+            box-shadow: var(--lagoon-bar-edge);
+        }
         border-radius: ${p => `${p.$isStart ? 10 : 0}px ${p.$isEnd ? 10 : 0}px ${p.$isEnd ? 10 : 0}px ${p.$isStart ? 10 : 0}px`};
         &::before { display:none; }
         .todo-title { color:inherit; }

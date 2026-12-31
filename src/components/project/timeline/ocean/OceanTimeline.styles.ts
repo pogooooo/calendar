@@ -16,6 +16,18 @@ import { SectionTitle as OceanSectionTitle, statusDot } from "@/components/proje
 
 export * from "../celestial/CelestialTimeline.styles";
 
+export const TodayButton = styled(C.TodayButton)`
+    html:is([data-presentation='web'],[data-presentation='desktop-app']) && {
+        background: var(--lagoon-control) var(--lagoon-glass);
+        background-blend-mode: var(--lagoon-control-blend);
+        color: var(--lagoon-heading-ink);
+        border: 1px solid var(--lagoon-edge);
+        border-radius: 10px;
+        padding: 5px 12px;
+        &:hover { background-color: var(--lagoon-selected); }
+    }
+`;
+
 const DESKTOP = "@media (min-width: 769px)";
 const dark = (p: { theme: { mode: string } }) => p.theme.mode === "dark";
 const onTeal = (t: DefaultTheme) => (t.mode === "dark" ? "#06110F" : "#FFFFFF");

@@ -12,8 +12,8 @@ const draw = keyframes`
 `;
 
 /* One non-interactive layer across the row. The cells clip their own content. */
-export const mobileStreaks = css`
-    &&[data-ocean-mobile-week] {
+export const calendarStreaks = css`
+    &&[data-ocean-week] {
         position: relative;
         --sea-date: #153c44;
         --sea-today: #91441b;
@@ -95,21 +95,23 @@ export const mobileStreaks = css`
                 height: 21px;
                 &::after, &::before { display: none; }
             }
-            [data-anniversary-crown] {
-                overflow: visible;
-                > :first-child {
-                    position: relative;
+            @media (max-width: 768px) {
+                [data-anniversary-crown] {
                     overflow: visible;
-                    &::after {
-                        position: absolute;
-                        right: -5px;
-                        top: 4px;
-                        width: 3.5px;
-                        height: 3.5px;
-                        background: var(--sea-coral);
+                    > :first-child {
+                        position: relative;
+                        overflow: visible;
+                        &::after {
+                            position: absolute;
+                            right: -5px;
+                            top: 4px;
+                            width: 3.5px;
+                            height: 3.5px;
+                            background: var(--sea-coral);
+                        }
                     }
+                    > :last-child { display:none; }
                 }
-                > :last-child { display:none; }
             }
         }
         [data-month-cell][aria-current="date"] .day-header :is(.dn,.day-number) {
@@ -148,7 +150,7 @@ export const mobileStreaks = css`
             }
         }
     }
-    html[data-theme-motion="full"] &&[data-ocean-mobile-week] [data-ocean-check][data-landing] {
+    html[data-theme-motion="full"] &&[data-ocean-week] [data-ocean-check][data-landing] {
         &::before {
             content: "";
             left: 50%;

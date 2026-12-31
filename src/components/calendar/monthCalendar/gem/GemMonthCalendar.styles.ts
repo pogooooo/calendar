@@ -14,7 +14,12 @@ export const HeaderFrame = styled.header`
     padding: 9px 12px;
     box-sizing: border-box;
     border: 1px solid transparent;
-    border-radius: 13px 13px 0 0;
+    border-radius: 22px 5px 0 0;
+    [data-theme-layout=gem-calendar] & {
+        clip-path:polygon(19px 0, 100% 0, 100% 100%, 0 100%, 0 19px);
+        background:linear-gradient(135deg, var(--gem-binding) 15px, transparent 16px), var(--gem-vellum);
+        padding-inline:18px;
+    }
     color: var(--gem-ink);
     /* Broad polished faces at the heading; finer quartz belongs to the calendar below. */
     background: var(--gem-heading-map) center / cover no-repeat padding-box,
@@ -69,7 +74,14 @@ export const CalendarWindow = styled(Base.CalendarWindow)`
     box-sizing: border-box;
     border: 1px solid var(--gem-frame-gold);
     border-top: 0;
-    border-radius: 0 0 13px 13px;
+    border-radius: 0 0 22px 5px;
+    [data-theme-layout=gem-calendar] & {
+        clip-path:polygon(0 0,100% 0,100% calc(100% - 19px),calc(100% - 19px) 100%,0 100%);
+        background-image:linear-gradient(315deg, var(--gem-binding) 15px, transparent 16px),
+            var(--gem-calendar-quartz-glaze), var(--gem-calendar-quartz-map);
+        background-size:cover;
+        box-shadow:inset 0 -1px var(--gem-binding);
+    }
     color: var(--gem-ink);
     background: var(--gem-calendar-quartz-glaze), var(--gem-calendar-quartz-map) center / cover no-repeat,
         var(--gem-calendar-quartz-base);

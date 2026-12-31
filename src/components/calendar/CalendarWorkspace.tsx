@@ -4,6 +4,7 @@ import { useThemeFamily } from "@/styles/themed";
 import { chartAdd } from "@/styles/celestial/controls";
 import { celestialOnly } from "@/styles/celestial/ornaments";
 import { Plus } from 'lucide-react';
+import { useCurrentDayKey } from '@/hooks/useCurrentDay';
 import { useT } from '@/i18n/useT';
 import useSettingStore from '@/store/useSettingStore';
 import type { ReactNode } from 'react';
@@ -11,12 +12,18 @@ import { gemCalendarToday, gemCalendarSelected } from './gemCalendarStyles';
 
 export default function CalendarWorkspace({children,onAdd}:{children:ReactNode;onAdd:()=>void}) {
     const t=useT();
-    const celestial = useThemeFamily() === 'celestial';
+    const family = useThemeFamily();
+    const celestial = family === 'celestial';
+    const today = useCurrentDayKey();
     const locale=useSettingStore(s=>s.locale);
     return <Workspace>
         <header data-workspace-heading>
             <div><span className="eyebrow">CRONOS / {locale==='ko'?'일정과 기록':'PLANNING & JOURNAL'}</span><h1>{locale==='ko'?'캘린더':'Calendar'}</h1></div>
-            <div className="key"><span><i className="today"/>{t.home.today}</span><span><i className="selected"/>{locale==='ko'?'선택한 날짜':'Selected date'}</span></div>
+            <div className="key">
+                <span><i className="today" aria-hidden>{family === 'ocean' && Number(today.slice(-2))}</i>{t.home.today}</span>
+                <span><i className="selected"/>{locale==='ko'?'선택한 날짜':'Selected date'}</span>
+                {family === 'ocean' && <span><i className="streak" />{t.popup.challenges} {t.alert.stateDone}</span>}
+            </div>
             <button type="button" onClick={onAdd}>{!celestial && <Plus size={17}/>}{t.calendar.addTask}</button>
         </header>
         {children}

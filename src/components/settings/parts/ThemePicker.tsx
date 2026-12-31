@@ -17,7 +17,6 @@ import { ThemeProvider, useTheme } from "styled-components";
 import Objet, { type ObjetName } from "@/components/objet/Objet";
 import { themes, type ThemeChoice } from "@/styles/theme";
 import type * as Layout from "../celestial/CelestialSettings.layout";
-import useSettingStore from "@/store/useSettingStore";
 import { defaultMaterialUrls } from "@/features/gem/materials/liveMaterials";
 import * as P from "./ThemePicker.styles";
 
@@ -72,9 +71,9 @@ function ThemeThumb({ L, theme, option, height }: { L: L; theme: ThemeChoice; op
         const textures = defaultMaterialUrls(option === "dark" ? "dark" : "light");
         return <P.GemMini $height={height} aria-hidden="true" style={{
             color: g.ink,
-            background: `url("${textures.calendar}") center / cover, ${g.cell}`,
+            background: option === "dark" ? `url("${textures.calendar}") center / cover, ${g.cell}` : "url(/themes/amethyst/pearl.webp) center / cover",
         }}>
-            <div className="mini-rail" style={{ background: `url("${textures.geode}") center / cover` }} />
+            <div className="mini-rail" style={{ background: "url(/themes/amethyst/violet.webp) center / cover" }} />
             <div className="mini-dates">
                 {Array.from({ length: 14 }, (_, index) => <span key={index}
                     data-today={index === 8 ? "" : undefined} data-picked={index === 10 ? "" : undefined}>{index + 8}</span>)}
@@ -121,7 +120,6 @@ interface Props {
 }
 
 export default function ThemePicker({ L, themes: choices, currentTheme, themeOptions, onThemeChange, onThemeOptionChange, optionLabels, label, variantLabel }: Props) {
-    const ko = useSettingStore(state => state.locale) === "ko";
     const current = choices.find((th) => th.id === currentTheme) ?? choices[0];
     const currentOption = themeOptions[current.id] ?? current.options[0];
     // 올리거나 초점이 온 타일 — 그 타일의 오브제가 돈다
@@ -181,7 +179,6 @@ export default function ThemePicker({ L, themes: choices, currentTheme, themeOpt
                         </P.StageObjet>
                     </P.StageHead>
                     <L.StageDesc data-theme-description>{current.description}</L.StageDesc>
-                    {current.id === "gem" && <small>{ko ? "개발 미리보기에서 사용 가능" : "Available in preview builds"}</small>}
                     {current.options.length > 1 && (
                         <L.SegGroup role="radiogroup" aria-label={variantLabel}>
                             {current.options.map((o) => (

@@ -12,6 +12,9 @@ import { MOBILE } from "@/styles/breakpoints";
 export * from "../celestial/CelestialRulerScroll.styles";
 
 export const Area = styled(C.Area)`
+    @media (min-width: 769px) {
+        &:has([data-planner-scale]) { padding-right: max(36px, 2rem); }
+    }
     &:focus-visible {
         outline: 2px solid ${(p) => withAlpha(p.theme.colors.primary, 0.45)};
         outline-offset: -2px;
@@ -28,7 +31,12 @@ export const Tick = styled(C.Tick)`
     ${MOBILE} { right: 5px; width: ${(p) => (p.$major ? 5 : 3)}px; }
 `;
 
+export const Rail = styled(C.Rail)`
+    container: ocean-ruler / size;
+`;
+
 export const TickLabel = styled(C.TickLabel)`
+    @container ocean-ruler (max-height: 132px) { display: none; }
     right: 20px;
     font-family: ${MONO};
     font-size: 0.56rem;

@@ -12,7 +12,7 @@ import { useTodoLevels } from "@/hooks/useTodoLevels";
 import useTodoStore from "@/store/useTodoStore";
 import { useT } from "@/i18n/useT";
 import { useCurrentDayKey } from "@/hooks/useCurrentDay";
-import { localDateKey, labelKey, wallNow, zonedTime } from "@/lib/dateKey";
+import { localDateKey, labelKey, zonedTime } from "@/lib/dateKey";
 import { toggleOccurrence } from "@/lib/todoDone";
 import { useAuthFetch } from "@/hooks/useAuthFetch";
 import { useDialog } from "@/components/dialog/DialogProvider";
@@ -42,6 +42,7 @@ export interface WeekProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'c
     asChild?: boolean;
     selectedDate?: Date;
     onDateChange?: (date: Date) => void;
+    widgetView?: React.ComponentType<WeekWidgetProps>;
     todos?: TodoType[];
     categories?: CategoryType[];
 }
@@ -87,10 +88,16 @@ export interface WeekThemeProps {
     onToggleChallenges: () => void;
 }
 
+export type WeekWidgetProps = WeekThemeProps & { selectDay: (day: Date) => void };
+
 const WeekCalendar = React.forwardRef<HTMLDivElement, WeekProps>(
-    ({ asChild = false, todos = [], categories = [], selectedDate, onDateChange, ...props }, ref) => {
+    ({ asChild = false, todos = [], categories = [], selectedDate, onDateChange, widgetView: WidgetView, ...props }, ref) => {
         // 칸 Date — 고른 시간대의 지금 (예전엔 이 기기의 지금이라 시간대가 다르면 다른 주·다른 오늘이 섰다)
-        const [currentDate, setCurrentDate] = React.useState(wallNow);
+        const todayKey = useCurrentDayKey();
+        const today = React.useMemo(() => new Date(`${todayKey}T00:00:00`), [todayKey]);
+        const [chosenDay, setChosenDay] = React.useState<Date | null>(null);
+        const currentDate = chosenDay ?? today;
+        const selectDay = (day: Date) => setChosenDay(labelKey(day) === todayKey ? null : day);
         const [direction, setDirection] = React.useState(0);
         /**
          * 끈 카테고리를 기억한다 (켠 것이 아니라). 예전엔 카테고리가 처음 왔을 때 전부 켜 둔 목록을 들고 있어서,
@@ -122,8 +129,7 @@ const WeekCalendar = React.forwardRef<HTMLDivElement, WeekProps>(
 
         const weekDates = React.useMemo(() => getWeekDates(currentDate), [currentDate]);
         // 오늘 표시는 자정을 넘기면 따라간다 — 예전엔 처음 그린 날에 묶여, 켜 둔 데스크톱 앱·위젯이 다음 날에도 어제를 오늘로 칠했다
-        const todayKey = useCurrentDayKey();
-        const todayStr = React.useMemo(() => new Date(`${todayKey}T00:00:00`).toDateString(), [todayKey]);
+        const todayStr = today.toDateString();
 
 
         const preview = React.useContext(WidgetPreviewContext);
@@ -189,23 +195,17 @@ const WeekCalendar = React.forwardRef<HTMLDivElement, WeekProps>(
             return `${formatDate(weekDates[0])} - ${formatDate(weekDates[6])}`;
         }, [weekDates]);
 
-        const handlePrevWeek = () => {
-            setDirection(-1);
-            setCurrentDate(prev => {
-                const newDate = new Date(prev);
-                newDate.setDate(prev.getDate() - 7);
-                return newDate;
+        const shiftWeek = (direction: 1 | -1) => {
+            setDirection(direction);
+            setChosenDay(previous => {
+                const next = new Date(previous ?? today);
+                next.setDate(next.getDate() + direction * 7);
+                return labelKey(next) === todayKey ? null : next;
             });
         };
 
-        const handleNextWeek = () => {
-            setDirection(1);
-            setCurrentDate(prev => {
-                const newDate = new Date(prev);
-                newDate.setDate(prev.getDate() + 7);
-                return newDate;
-            });
-        };
+        const handlePrevWeek = () => shiftWeek(-1);
+        const handleNextWeek = () => shiftWeek(1);
 
         const toggleCategory = (categoryId: string) => {
             setHiddenCategoryIds(prev =>
@@ -326,7 +326,8 @@ const WeekCalendar = React.forwardRef<HTMLDivElement, WeekProps>(
 
         return (
             <>
-                <WeekCalendarView ref={ref} {...themeProps} {...props} />
+                {WidgetView ? <WidgetView {...themeProps} selectDay={selectDay} />
+                    : <WeekCalendarView ref={ref} {...themeProps} {...props} />}
                 {projectActions.editor}
             </>
         );

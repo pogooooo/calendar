@@ -9,7 +9,6 @@ import WebUpdateNotice from "@/components/update/WebUpdateNotice";
 import StoreInitializer from "@/components/StoreInitializer";
 import DesktopWidgetRestore from "@/components/DesktopWidgetRestore";
 import DesktopDragRegion from "@/components/DesktopDragRegion";
-import { GEM_THEME_AVAILABLE } from "@/styles/themeAvailability";
 
 const orbit = Orbit({
     subsets: ["latin"],
@@ -54,11 +53,9 @@ var m=r&&s&&s.motionOverOs===false?"off":((s&&s.motion)||"full");if(p==="mobile-
 if(!s||!s.theme)return;
 var o=(s.themeOptions||{})[s.theme];var k=o&&o!=="light"?s.theme+"-"+o:s.theme;
 if(k==="gem"||k.indexOf("gem-")===0){
-    if(${GEM_THEME_AVAILABLE}){
         k=k==="gem-dark"?"gem-dark":"gem";
         d.dataset.themeFamily="gem";d.dataset.themeMode=k==="gem-dark"?"dark":"light";
         if(/^#[0-9a-f]{6}$/i.test(s.gemColor))d.style.setProperty("--gem-stone",s.gemColor);
-    }else k=k==="gem-dark"?"celestial-dark":"celestial";
 }
 var c={"celestial":"#EAE6DC","celestial-dark":"#121725","maple":"#EAE0D0","maple-dark":"#1A1512","maple-vintage":"#E7DABF","ocean":"#8DBCB0","ocean-dark":"#0A2226","gem":"#EDE2EC","gem-dark":"#221625"}[k];
 if(!c)return;d.style.backgroundColor=c;d.style.colorScheme=/-dark$/.test(k)?"dark":"light";d.setAttribute("data-prepaint","");

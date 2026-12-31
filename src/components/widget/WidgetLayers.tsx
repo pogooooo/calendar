@@ -10,6 +10,7 @@ import type { WidgetKind } from "@/lib/widgetKinds";
 import * as Celestial from "./celestial/CelestialWidgetShell.styles";
 import * as Maple from "./maple/MapleWidgetShell.styles";
 import * as Ocean from "./ocean/OceanWidgetShell.styles";
+import * as A from "./amethyst/Amethyst.styles";
 import * as Gem from "./gem/GemWidgetShell.styles";
 import WidgetCharm from "./WidgetCharm";
 import WidgetDecor from "./WidgetDecor";
@@ -20,6 +21,13 @@ import { useDesktopShell } from "@/hooks/usePresentation";
 export const WIDGET_SHELLS: ThemeImpls<typeof Celestial> = {
     celestial: Celestial, maple: Maple, ocean: Ocean, gem: Gem,
 };
+
+const amethyst = { ...Gem, Shell: A.Shell, TopBar: A.TopBar, Content: A.Content };
+
+export function useWidgetShell(kind: WidgetKind) {
+    const shell = usePickTheme(WIDGET_SHELLS);
+    return shell === Gem && (kind === "weekly" || kind === "anniversary") ? amethyst : shell;
+}
 
 export type WidgetWallpaper = { url: string; mw: number; mh: number };
 
@@ -35,7 +43,8 @@ export default function WidgetLayers({
     locked: boolean;
     sampleWallpaper?: boolean;
 }) {
-    const S = usePickTheme(WIDGET_SHELLS);
+    const S = useWidgetShell(kind);
+    const stone = S === amethyst;
     const theme = useTheme();
     const desktop = useDesktopShell();
     const motion = useThemeMotion();
@@ -58,7 +67,7 @@ export default function WidgetLayers({
             data-widget-background-mode={bg.mode}
             data-widget-glass={glass || undefined}
             data-widget-glass-tint={autoTint}
-            data-ornate={appearance.design === "ornate" && bg.mode === "theme"}
+            data-ornate={!stone && appearance.design === "ornate" && bg.mode === "theme"}
             style={widgetBackgroundStyle(bg, surface, !!wallpaperUrl || useSample)}>
             {glass && (wallpaperUrl || useSample) && (
                 <S.FakeGlassLayer $blur={blur} $sample={useSample ? SAMPLE_WALLPAPER : undefined}>
@@ -68,14 +77,15 @@ export default function WidgetLayers({
                 </S.FakeGlassLayer>
             )}
             {glass && (bg.gloss ?? true) && <S.GlossOverlay data-widget-gloss />}
+            {stone && bg.mode === "theme" && <A.Stone />}
         </S.BackgroundSurface>
-        {appearance.design === "ornate" && <>
+        {appearance.design === "ornate" && (stone ? <A.Frame aria-hidden style={{ opacity: appearance.intensity }} /> : <>
             <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: appearance.intensity }}>
                 <WidgetCharm locked={locked} />
             </div>
             {shore
                 ? <OceanShoreSurface motion={motion} body={bg.mode === "theme" ? bg.opacity : 0} ornaments={appearance.intensity} />
                 : <WidgetDecor kind={kind} locked={locked} intensity={appearance.intensity} />}
-        </>}
+        </>)}
     </>;
 }

@@ -11,6 +11,9 @@
  */
 import { createGlobalStyle } from "styled-components";
 
+import { desktopLagoon } from './OceanDesktop.styles';
+import { webLagoon } from './OceanWebLagoon.styles';
+
 const OceanGround = createGlobalStyle`
     @property --ocean-glass {
         syntax: "<number>";
@@ -26,6 +29,10 @@ const OceanGround = createGlobalStyle`
     }
     body { background: transparent !important; }
     [data-app-shell] { background: transparent !important; }
+    html:is([data-presentation='web'], [data-presentation='desktop-app']) {
+        ${webLagoon}
+    }
+    html[data-presentation='desktop-app'] { ${desktopLagoon} }
     ::selection { background: ${(p) => (p.theme.mode === "dark" ? "rgba(108, 205, 194, 0.3)" : "rgba(15, 107, 107, 0.18)")}; }
 `;
 

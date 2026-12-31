@@ -113,3 +113,57 @@ html[data-theme-family="gem"][data-presentation="mobile-app"]:where(:not([data-m
     border: 1px solid transparent;
     border-radius: var(--gem-radius);
 }
+
+/* Amethyst leather and the two reading surfaces share material sources across routes.
+   A custom stone uses the user's tinted maps, including the spine and header. */
+html[data-theme-family="gem"] {
+    --gem-on-stone: #fff6ee;
+    --gem-reading-ink: #30243b;
+    --gem-spire: url("/themes/amethyst/violet.webp");
+    --gem-depth: url("/themes/amethyst/quartz.webp");
+    --gem-leaf: url("/themes/amethyst/pearl.webp");
+    --gem-night: #21162e;
+    --gem-vellum: linear-gradient(#fff9f664, #fff9f64a), var(--gem-leaf) center / cover, #faf4f3;
+    --gem-medallion: var(--gem-spire) center / cover, var(--gem-night);
+    --gem-binding: #dcb888;
+}
+
+html[data-theme-family="gem"][data-gem-custom-color] {
+    --gem-spire: var(--gem-event-map);
+    --gem-depth: var(--gem-geode-map);
+    --gem-leaf: var(--gem-pearl-map);
+    --gem-night: color-mix(in srgb, var(--gem-slab) 76%, #100e1b);
+}
+html[data-theme-family="gem"][data-theme-mode="dark"] {
+    --gem-reading-ink: #faf2f6;
+    --gem-vellum: linear-gradient(#21192cec,#21192cd9), var(--gem-depth) center / cover, #1c1326;
+}
+
+html[data-theme-family="gem"] [data-app-shell] {
+    background: linear-gradient(155deg,#16132682, #180f28c7 62%, #0e0a18f0),
+        var(--gem-spire) center top / cover fixed, var(--gem-night);
+    --gem-ink: var(--gem-reading-ink);
+    --gem-panel: var(--gem-vellum);
+    --gem-record: var(--gem-vellum);
+    --gem-heading: var(--gem-vellum);
+    --gem-frame-gold: #c49d71;
+    --gem-frame-silver: #b49bb0;
+}
+
+html[data-theme-family="gem"] [data-workspace-heading] {
+    color: var(--gem-on-stone);
+    --gem-ink: var(--gem-on-stone);
+    --gem-muted: #ebdada;
+    .key, .eyebrow { color:#f1dfda; }
+    > button { color:var(--gem-on-stone); border-color:var(--gem-binding); background:var(--gem-medallion); }
+}
+html[data-theme-family="gem"] [data-theme-layout="gem-calendar"] [data-calendar-region] {
+    --gem-calendar-quartz-map: var(--gem-leaf);
+    --gem-calendar-quartz-glaze: linear-gradient(#fff8f478, #fffbf681);
+    --gem-calendar-ground: var(--gem-surface);
+    --gem-calendar-quartz-base: var(--gem-surface);
+}
+html[data-theme-family="gem"][data-theme-mode="dark"] [data-theme-layout="gem-calendar"] [data-calendar-region] {
+    --gem-calendar-quartz-map: var(--gem-depth);
+    --gem-calendar-quartz-glaze: linear-gradient(#201527db, #201527cf);
+}

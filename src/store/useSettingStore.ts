@@ -6,7 +6,7 @@ import type { AuthFetch } from '@/types';
 import type { Locale } from '@/i18n/types';
 import { DEFAULT_TIMEZONE, detectTimeZone, isValidTimeZone } from '@/lib/timezone';
 import { DEFAULT_STONE, normalizeGemColor } from '@/features/gem/color';
-import { availableThemeName, GEM_THEME_AVAILABLE, isGemTheme } from '@/styles/themeAvailability';
+import { availableThemeName } from '@/styles/themeAvailability';
 
 interface SettingState {
     theme: string;
@@ -83,7 +83,6 @@ const useSettingStore = create<SettingState>()(
             isLoading: false,
 
             setTheme: (inputTheme) => {
-                if (GEM_THEME_AVAILABLE && isGemTheme(get().theme)) return;
                 set({ theme: availableThemeName(inputTheme) });
             },
             setGemColor: (color) => set({ gemColor: normalizeGemColor(color) }),
@@ -106,8 +105,7 @@ const useSettingStore = create<SettingState>()(
                         if (res.ok) {
                             const data = await res.json();
                             // 읽는 사이에 테마를 골랐으면 그 값이 맞다 (서버에는 PATCH 가 따로 간다)
-                            const localGem = GEM_THEME_AVAILABLE && isGemTheme(get().theme);
-                            const next = !localGem && edits === themeEdits && typeof data.theme === 'string' && data.theme
+                            const next = edits === themeEdits && typeof data.theme === 'string' && data.theme
                                 ? availableThemeName(data.theme) : null;
                             clearInterval(deferTimer);
                             if (next && next !== get().theme && busy()) {
@@ -137,7 +135,6 @@ const useSettingStore = create<SettingState>()(
                 const next = availableThemeName(inputTheme);
                 themeEdits += 1;
                 set({ theme: next });
-                if (GEM_THEME_AVAILABLE && isGemTheme(next)) return;
                 // 서버가 받지 않으면 다음 읽기가 옛 테마로 조용히 되돌린다 — 지금 되돌리고 알린다
                 const undo = () => {
                     if (get().theme === next) set({ theme: prev });

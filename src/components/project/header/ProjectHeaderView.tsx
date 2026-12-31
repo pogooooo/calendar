@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { ProjectHeaderProps } from "./ProjectHeader";
 import { useT } from "@/i18n/useT";
+import GemDial from "@/features/gem/GemDial";
 import Select from "@/components/input/select/Select";
 import useMobilePresentation from "@/hooks/useMobilePresentation";
 import { usePickTheme, type ThemeImpls } from "@/styles/themed";
@@ -29,6 +30,9 @@ const ProjectHeaderView = React.forwardRef<HTMLDivElement, ProjectHeaderProps>((
     return (
         <S.HeaderWrapper ref={ref}>
             <S.Header data-lagoon-heading="page">
+                {S === GemS && selectedProject && <GemDial label={selectedProject.title} percent
+                    completed={selectedProject.tasks?.filter(task => task.status === "done").length ?? 0}
+                    total={selectedProject.tasks?.length} />}
                 <S.HeaderTitle>
                     <S.TitleText>{t.home.project}</S.TitleText>
                     {selectedCategory && (
@@ -44,7 +48,7 @@ const ProjectHeaderView = React.forwardRef<HTMLDivElement, ProjectHeaderProps>((
                             {t.project.settings}
                         </S.HeaderActionButton>
                     )}
-                    <S.HeaderActionButton onClick={onOpenNewProject}>
+                    <S.HeaderActionButton data-create-action onClick={onOpenNewProject}>
                         {t.project.newProject}
                     </S.HeaderActionButton>
                 </S.HeaderActions>

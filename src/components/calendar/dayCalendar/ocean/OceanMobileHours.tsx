@@ -91,7 +91,7 @@ export default function OceanMobileHours(p: Props) {
             const {runs, lanes} = rows[hour];
             return <S.Hour key={hour} data-ruler-tick data-ruler-label={pad(hour)} data-ruler-mark={runs.length ? '' : undefined}>
                 <time className="hour-label">{pad(hour)}:00</time>
-                <div className="hour-track" style={{gridTemplateRows: `repeat(${lanes},minmax(42px,auto))`}}>
+                <div className="hour-track" style={{gridTemplateRows: `repeat(${lanes},minmax(var(--ocean-hour-height,42px),auto))`}}>
                     {MINUTES.map((minute, i) => {
                         const slot = hour * 6 + i;
                         const label = `${clock(slot * 10)} · ${p.addLabel}`;

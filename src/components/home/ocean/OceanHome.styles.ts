@@ -6,6 +6,7 @@
  *   머리글은 15px 굵은 글씨와 고정폭 개수, 줄은 40px 에 머리카락 선, 체크칸은 청록으로 차는 동그라미,
  *   단추는 납작한 10px 면, 진행은 가는 막대 하나, 기념일은 산호 점과 고정폭 D-day.
  */
+import { control } from '@/styles/ocean/OceanEntryGlass.styles';
 import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialHome.styles";
 import { bubbleCheck, focusRing, hairline, ink, label, seaButton, tideInput } from "@/styles/ocean/water";
@@ -307,6 +308,11 @@ export const PillarAdd = styled(C.PillarAdd)`
     border-radius: 8px;
     &:hover { box-shadow: none; }
     ${bubbleFilm()}
+    html:is([data-presentation='web'], [data-presentation='desktop-app']) && {
+        ${control}
+        border-radius: 50%;
+        &:hover { background-color: var(--lagoon-selected); }
+    }
     ${MOBILE} { width: 36px; height: 36px; }
 `;
 

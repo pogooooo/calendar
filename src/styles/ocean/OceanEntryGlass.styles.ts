@@ -1,8 +1,8 @@
 import { css } from 'styled-components';
 
-/* Ocean mobile only. The still caustics belong to the glass, not the text.
+/* Shared material recipes. The still caustics belong to the glass, not the text.
    Motion and press feedback stay with the existing lagoon layer. */
-const glass = css`
+export const glass = css`
     background: linear-gradient(var(--entry-wash), var(--entry-wash)),
         var(--lagoon-water-still) center / cover var(--entry-base);
     background-blend-mode: normal, luminosity;
@@ -13,7 +13,7 @@ const glass = css`
     color: var(--lagoon-heading-ink);
 `;
 
-const control = css`
+export const control = css`
     border: 1px solid transparent;
     border-radius: 13px;
     color: var(--lagoon-heading-ink);
@@ -24,7 +24,7 @@ const control = css`
     &:focus-visible { outline: 1px solid currentColor; outline-offset: 0; }
 `;
 
-const primary = css`
+export const primary = css`
     background: var(--lagoon-water-still) 54% 52% / 142% auto #087680;
     background-blend-mode: luminosity;
     color: #f4ffff;
@@ -35,7 +35,7 @@ const primary = css`
     &:disabled { opacity: .57; }
 `;
 
-export const entryGlass = css`
+export const entryPalette = css`
     --entry-base: ${p => p.theme.mode === 'dark' ? '#103c48' : '#adede1'};
     --entry-wash: ${p => p.theme.mode === 'dark' ? '#0d3340cf' : '#e0fff4dd'};
     --entry-control: ${p => p.theme.mode === 'dark' ? '#275568' : '#b3dfd9'};
@@ -44,6 +44,10 @@ export const entryGlass = css`
     --entry-rim: ${p => p.theme.mode === 'dark' ? '#c8faf836' : '#f5fffeae'};
     --entry-line: ${p => p.theme.mode === 'dark' ? '#b3f6f537' : '#15596132'};
 
+`;
+
+export const entryGlass = css`
+    ${entryPalette}
     [data-app-shell] [data-mobile-calendar] [data-calendar-add] {
         ${control}
     }

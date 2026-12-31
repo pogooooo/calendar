@@ -105,7 +105,8 @@ function waterProgram(canvas: HTMLCanvasElement) {
 }
 
 export function mountShoreWater(layer: HTMLElement, highlights: HTMLElement, settings: () => ShoreSettings) {
-    const host = layer.closest<HTMLElement>("[data-widget-motion-surface]") ?? layer.closest<HTMLElement>("[data-widget]");
+    const host = layer.closest<HTMLElement>("[data-widget-motion-surface]") ?? layer.closest<HTMLElement>("[data-widget]")
+        ?? (layer.closest("[data-ocean-desktop]") ? document.documentElement : null);
     const canvas = layer.querySelector("canvas");
     if (!host || !canvas) return;
     const feedback = createShoreFeedback(highlights);

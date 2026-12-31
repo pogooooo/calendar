@@ -6,6 +6,7 @@
  * 칸 머리는 상태 점 · 굵은 이름 · 고정폭 개수, 카드는 판 안의 납작한 조각(12px), 중요도는 작은 꼬리표(높음 산호 · 보통 청록 · 낮음 먹).
  * 폰은 보드 전체가 판 하나 — 위에 분절 고르개, 그 아래 고른 칸.
  */
+import { control } from '@/styles/ocean/OceanEntryGlass.styles';
 import styled, { css } from "styled-components";
 import * as C from "../celestial/CelestialProjectBoard.styles";
 import { EASE, R, calm, hairline, ink, label, lagoonSelection, seaButton, surface, surfaceIn } from "@/styles/ocean/water";
@@ -166,6 +167,12 @@ export const AddTaskButton = styled(C.AddTaskButton)`
     font-size: 0.78rem;
     font-weight: 500;
 
+    html:is([data-presentation='web'], [data-presentation='desktop-app']) && {
+        ${control}
+        padding-inline: 13px;
+        border-radius: 11px;
+        &:hover { background-color: var(--lagoon-selected); }
+    }
     &::before { content: "+"; font-size: 0.95rem; line-height: 1; font-weight: 400; }
     &:hover { box-shadow: none; border-color: transparent; }
 

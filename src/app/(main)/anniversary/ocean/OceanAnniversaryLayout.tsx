@@ -41,8 +41,9 @@ export default function OceanAnniversaryLayout({ items, onEdit, onDelete, onSubm
     const composerRef = React.useRef<HTMLFormElement>(null);
     // 접을 때는 서식이 위로 걷히며 나간 뒤에 닫는다 (열 때는 서식의 drop 몸짓)
     const leave = useLeaveMotion();
-    const closeRef = React.useRef(() => {});
-    closeRef.current = () => leave(composerRef.current, () => setOpen(false));
+    const closeComposer = React.useCallback(() => {
+        leave(composerRef.current, () => setOpen(false));
+    }, [leave]);
 
     /* 서식을 열면 이름 칸에 바로 적게 하고, Esc 로 접는다 (고르개 목록·창이 떠 있으면 그쪽이 먼저) */
     React.useEffect(() => {
@@ -50,11 +51,11 @@ export default function OceanAnniversaryLayout({ items, onEdit, onDelete, onSubm
         composerRef.current?.querySelector<HTMLInputElement>("input")?.focus();
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== "Escape" || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
-            closeRef.current();
+            closeComposer();
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [open]);
+    }, [open, closeComposer]);
 
     const [first, ...rest] = items;
 
@@ -85,7 +86,7 @@ export default function OceanAnniversaryLayout({ items, onEdit, onDelete, onSubm
     }, [hasTide]);
 
     const compose = (
-        <O.Compose type="button" $open={open} aria-expanded={open} onClick={() => (open ? closeRef.current() : setOpen(true))}>
+        <O.Compose data-create-action type="button" $open={open} aria-expanded={open} onClick={() => (open ? closeComposer() : setOpen(true))}>
             <Plus />{t.home.addAnniversary}
         </O.Compose>
     );
@@ -104,7 +105,7 @@ export default function OceanAnniversaryLayout({ items, onEdit, onDelete, onSubm
                 <O.Composer ref={composerRef} onSubmit={onSubmit}>
                     <div className="head">
                         <span className="cap">{tp.formCaption}</span>
-                        <O.Close type="button" onClick={() => closeRef.current()} aria-label={t.widget.close} title={t.widget.close}>
+                        <O.Close type="button" onClick={closeComposer} aria-label={t.widget.close} title={t.widget.close}>
                             <X />
                         </O.Close>
                     </div>

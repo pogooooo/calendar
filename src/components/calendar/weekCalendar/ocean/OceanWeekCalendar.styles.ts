@@ -217,7 +217,7 @@ export const TodoBarItem = styled(C.TodoBarItem)`
     `}
     [data-widget] && {
         border-radius:${p=>`${p.$isStart ? "10px" : "0"} ${p.$isEnd ? "10px" : "0"} ${p.$isEnd ? "10px" : "0"} ${p.$isStart ? "10px" : "0"}`};
-        background: ${p=>p.theme.mode==="dark"?"rgba(36,82,80,.77)":"rgba(238,251,235,.65)"};
+        background: ${p=>p.theme.mode==="dark"?"rgba(36,82,80,.45)":"rgba(238,251,235,.32)"};
         box-shadow:inset 0 1px 0 #f4ffe980,inset 0 -1px 0 #27656342;
         color:${p=>p.theme.mode==="dark"?"#f0fff5":"#153c40"};
         &::before{display:none}

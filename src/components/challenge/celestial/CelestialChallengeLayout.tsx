@@ -1,5 +1,6 @@
 "use client";
 
+import GemDial from "@/features/gem/GemDial";
 import * as React from "react";
 import { useTheme } from "styled-components";
 
@@ -145,6 +146,8 @@ export default function CelestialChallengeLayout({
     return (
         <S.CelestialCalendarWrapper>
             <S.DateHeader>
+                {theme.family === "gem" && selectedChallenge && <GemDial label={selectedChallenge.title}
+                    completed={selectedChallenge.completions?.length ?? 0} total={selectedChallenge.targetCount} />}
                 <span>{tr.title}</span>
                 <hr />
             </S.DateHeader>

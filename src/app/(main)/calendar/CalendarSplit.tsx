@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useSyncExternalStore, useId, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useT } from "@/i18n/useT";
 import useIsMobile from "@/hooks/useIsMobile";
 import type { CalendarLayoutProps } from "./CalendarLayout.types";
@@ -8,30 +8,48 @@ import { Split, Divider } from "./CalendarSplit.styles";
 
 const DEFAULT = 65;
 
-export default function CalendarSplit({ month, day, dayFirst = false, stacked = false }: CalendarLayoutProps & { dayFirst?: boolean; stacked?: boolean }) {
-    const narrow = useIsMobile(1250);
+function readShare(key: string) {
+    try {
+      const raw = localStorage.getItem(key);
+      const saved = raw === null
+        ? (localStorage.getItem("cronos-day-collapsed") === "1" ? 100 : DEFAULT)
+        : Number(raw);
+      return Number.isFinite(saved) ? Math.min(100, Math.max(0, saved)) : DEFAULT;
+    } catch { return DEFAULT; }
+}
+
+function watchShare(refresh: () => void) {
+    window.addEventListener("storage", refresh);
+    window.addEventListener("cronos:calendar-resize", refresh);
+    return () => {
+        window.removeEventListener("storage", refresh);
+        window.removeEventListener("cronos:calendar-resize", refresh);
+    };
+}
+
+export default function CalendarSplit({ month, day, dayFirst = false, stacked = false, stackAt = 1250 }: CalendarLayoutProps & { stackAt?: number; dayFirst?: boolean; stacked?: boolean }) {
+    const narrow = useIsMobile(stackAt);
     const verticalStack = stacked || narrow;
     const t = useT().calendar;
     const monthId = useId();
     const key = "cronos-calendar-month-share-" + (verticalStack ? "stack" : "row");
-    const [share, setShare] = useState(DEFAULT);
+    const savedShare = useSyncExternalStore(watchShare, () => readShare(key), () => DEFAULT);
+    const [draft, setDraft] = useState<{key: string; value: number} | null>(null);
+    const share = draft?.key === key ? draft.value : savedShare;
     const grid = useRef<HTMLDivElement>(null);
     const drag = useRef<{ id: number; offset: number; value: number } | null>(null);
 
     useEffect(() => {
         drag.current = null;
-        try {
-            const raw = localStorage.getItem(key);
-            const saved = raw === null
-                ? (localStorage.getItem("cronos-day-collapsed") === "1" ? 100 : DEFAULT)
-                : Number(raw);
-            setShare(Number.isFinite(saved) ? Math.min(100, Math.max(0, saved)) : DEFAULT);
-        } catch { setShare(DEFAULT); }
     }, [key]);
 
     function save(value: number) {
-        setShare(value);
-        try { localStorage.setItem(key, String(value)); } catch {}
+        try {
+            localStorage.setItem(key, String(value));
+            setDraft(null);
+            // A local write has no storage event in the originating window.
+            window.dispatchEvent(new Event("cronos:calendar-resize"));
+        } catch { setDraft({ key, value }); }
     }
 
     function move(event: PointerEvent<HTMLDivElement>) {
@@ -44,7 +62,7 @@ export default function CalendarSplit({ month, day, dayFirst = false, stacked = 
         const pos = verticalStack ? event.clientY - box.top : event.clientX - box.left;
         const first = Math.max(0, Math.min(100, Math.round((pos - current.offset) / size * 100)));
         current.value = dayFirst ? 100 - first : first;
-        setShare(current.value);
+        setDraft({ key, value: current.value });
     }
 
     const separator = <Divider role="separator" tabIndex={0} aria-orientation={verticalStack ? "horizontal" : "vertical"}

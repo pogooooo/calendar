@@ -2,7 +2,6 @@
 
 import React, { useState, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ThemeProvider, useTheme } from "styled-components";
-import { usePickTheme } from "@/styles/themed";
 import { GLASS_MARGIN } from "./celestial/CelestialWidgetShell.styles";
 import useWidgetStore from "@/store/useWidgetStore";
 import { useT } from "@/i18n/useT";
@@ -19,7 +18,7 @@ import useThemeMotion from '@/hooks/useThemeMotion';
 import useWidgetAppearanceWindow from '@/hooks/useWidgetAppearanceWindow';
 import {normalizeWidgetAppearance,resolveWidgetEffect} from '@/lib/widgetAppearance';
 import {normalizeWidgetBackground, widgetTextColors} from '@/lib/widgetBackground';
-import WidgetLayers, { WIDGET_SHELLS } from "./WidgetLayers";
+import WidgetLayers, { useWidgetShell } from "./WidgetLayers";
 import { rgbLuminance } from "@/hooks/useWidgetPreviewDesktop";
 
 interface Props {
@@ -77,7 +76,7 @@ function getLuminance(hex: string): number {
 
 /** 갈래마다 제 모양. 갈래를 더하면 여기서 컴파일러가 짚는다 */
 export default function WidgetShell({ kind, title, children, backdropLuminance }: Props) {
-    const S = usePickTheme(WIDGET_SHELLS);
+    const S = useWidgetShell(kind);
     const theme = useTheme();
     const t = useT();
     const savedBg = useWidgetStore((s) => s[kind].bg);
@@ -373,7 +372,7 @@ export default function WidgetShell({ kind, title, children, backdropLuminance }
             style={{background:'transparent',borderColor:'transparent',boxShadow:'none',
                 '--widget-ornament-opacity': appearance.intensity,
                 '--widget-custom-text': bg.textColorMode === 'custom' ? bg.textColor : undefined} as React.CSSProperties}
-            data-widget={kind}
+            data-widget={kind} data-gem-paper={bg.mode === "theme" && bg.opacity >= .55 || undefined}
             data-widget-design={appearance.design}
             data-widget-motion={widgetMotion}
             $locked={locked}

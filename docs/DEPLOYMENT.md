@@ -44,7 +44,7 @@ Android의 Rust 라이브러리는 `src-tauri/build.rs`에서 Android 대상에�
 
 ## 공통 릴리스 준비
 
-개발 중인 보석 테마는 `src/styles/themeAvailability.ts`에서 배포 빌드에 한해 숨긴다. 개발 서버에서는 계속 수정·선택할 수 있다. 저장된 보석 설정은 삭제하지 않고 배포판의 화면·위젯과 첫 배경만 Celestial로 대체한다. 공개 준비가 끝나면 이 정책을 변경하고 다시 검증한다.
+1.4.0부터 보석(Gem) 테마를 배포 빌드에서도 선택할 수 있다. 설정에서 테마와 색상을 변경한 뒤 재실행 시 선택이 유지되는지 확인한다.
 
 1. 원격과 로컬 변경을 비교하고 배포 범위를 정한다. 사용자 작업을 삭제하거나 자동으로 덮어쓰지 않는다.
 2. 새 버전을 정한다. 버전 생략 시 현재 로컬·GitHub·Play보다 높은 patch 버전을 사용한다. package.json·package-lock.json·tauri.conf.json·Cargo.toml·Cargo.lock의 cronos 버전을 맞춘다. `npm version <새버전> --no-git-tag-version`은 npm 파일을 맞추며 Tauri/Rust 파일은 별도로 수정해야 한다.

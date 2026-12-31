@@ -1,7 +1,6 @@
 import { DefaultTheme } from "styled-components";
 import { THEME_FAMILIES, type ThemeFamily } from "./themed";
 import { causticNet } from "./ocean/shoreArt";
-import { GEM_THEME_AVAILABLE } from "./themeAvailability";
 import { DEFAULT_STONE, gemThemeWithColor } from "@/features/gem/color";
 
 const commonStyles = {
@@ -306,7 +305,7 @@ const rankOf = (option: string) => {
 };
 
 export function listThemes(gemColor = DEFAULT_STONE): ThemeChoice[] {
-    return THEME_FAMILIES.filter(family => family !== GEM || GEM_THEME_AVAILABLE).map((family) => {
+    return THEME_FAMILIES.map((family) => {
         const variants = Object.values(themes).filter((t) => t.family === family);
         const ordered = [...variants].sort((a, b) => rankOf(optionOf(a)) - rankOf(optionOf(b)));
 

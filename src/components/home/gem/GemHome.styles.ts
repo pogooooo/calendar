@@ -21,7 +21,8 @@ export const ArchFoot = styled(C.ArchFoot)`
     color: var(--gem-muted);
     letter-spacing: 0;
     .center { font-family: ${p => p.theme.fonts.body}; font-size: .78rem; letter-spacing: 0; }
-    .center i { display: none; }
+    .center i, .edge { display: none; }
+    .center { color: var(--gem-on-stone); }
 `;
 
 export const DayNav = styled(C.DayNav)`
@@ -109,6 +110,7 @@ export const QuickForm = styled(C.QuickForm)`
 `;
 
 export const Mark = styled(C.Mark)`
+    && { width:14px; height:14px; border:1px solid var(--gem-gold); box-shadow:0 0 0 2px var(--gem-surface), 0 0 0 3px #ba915875; }
     border-radius: 50%;
     transform: none;
     ${p => p.$on && css`

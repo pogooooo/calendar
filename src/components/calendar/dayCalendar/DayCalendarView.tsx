@@ -158,21 +158,38 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
             } catch { setFold(defaults); }
         }, [family, foldKey, mobileApp]);
 
-        // Focusing a folded section temporarily opens it without changing the saved overview.
-        const fold = React.useMemo(() => focus === "all"
-            ? savedFold : { ...savedFold, [focus]: false }, [focus, savedFold]);
-        const hide = (section: DayView) => focus !== "all" && focus !== section ? true : undefined;
+        const ocean = family === "ocean";
+        const dayTabs = React.useId();
+        const [sideView, setSideView] = React.useState<"challenge" | "task" | "memo">("challenge");
         const contentRef = React.useRef<HTMLDivElement>(null);
+        const [shortPane, setShortPane] = React.useState(false);
+        const canTab = ocean && !narrow && !mobileApp && focus === "all";
+        React.useLayoutEffect(() => {
+            const content = contentRef.current;
+            if (!canTab || !content) return;
+            const measure = () => setShortPane(content.clientHeight < 380 || content.clientWidth < 660);
+            measure();
+            const observer = new ResizeObserver(measure);
+            observer.observe(content);
+            return () => observer.disconnect();
+        }, [canTab]);
+        const tabbed = canTab && shortPane;
+
+        // Focusing a folded section temporarily opens it without changing the saved overview.
+        const expanded = tabbed ? sideView : focus;
+        const fold = React.useMemo(() => expanded === "all"
+            ? savedFold : { ...savedFold, [expanded]: false }, [expanded, savedFold]);
+        const hide = (section: DayView) => focus !== "all" && focus !== section ? true : undefined;
         const dayKey = labelKey(selectedDate);
         const motion = useThemeMotion();
         const foldStart = React.useRef<{ panel: HTMLElement; height: number } | null>(null);
         const foldAnimation = React.useRef<Animation | null>(null);
         const timelinePosition = React.useRef<{ day: string; top: number } | null>(null);
-        const mobileOcean = mobileApp && family === "ocean";
+        const mobileOcean = mobileApp && ocean;
         const compactMemo = mobileOcean && focus === "all";
         const memoRef = React.useRef<HTMLTextAreaElement>(null);
-        const saveMemo = () => handleMemoBlur(mobileOcean ? () => !!memoRef.current?.getClientRects().length : undefined);
-        const positionTimeline = gem || family === "celestial" || mobileOcean;
+        const saveMemo = () => handleMemoBlur(ocean ? () => !!memoRef.current?.getClientRects().length : undefined);
+        const positionTimeline = gem || family === "celestial" || ocean;
         const toggleFold = React.useCallback((key: SectionKey) => {
             if (positionTimeline) {
                 const panel = contentRef.current?.querySelector<HTMLElement>(`[data-calendar-panel="${key}"]`);
@@ -250,6 +267,10 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
         useListMotion(challengeListRef, { reset: dayKey });
 
         const panelLabels = { todos: t.home.tasks, timeline: t.calendar.timeline, challenge: t.popup.challenges, task: t.calendar.temporaryTask, memo: t.calendar.dailyMemo };
+        const sideSections = ['challenge', 'task', 'memo'] as const;
+        const sidePanel = (key: typeof sideSections[number]) => tabbed ? {
+            id: dayTabs + key, role: 'tabpanel', 'aria-labelledby': dayTabs + '-tab-' + key, hidden: sideView !== key,
+        } : {};
         const resize = (panel: DayPanel) => focus === "all" && !fold[panel] && (
             <PanelHeightHandle panel={panel} label={panelLabels[panel]} mobile={mobileApp || narrow} />
         );
@@ -358,9 +379,9 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
                         {mobileApp && timeMoveFeedback}
                         {!fold.timeline && (
                         <>
-                        <S.TimeDragHint title={timeDragHint}>{mobileApp ? t.interaction.timeDragHandleHint : t.interaction.timeDragLabel}</S.TimeDragHint>
+                        <S.TimeDragHint data-time-hint title={timeDragHint}>{mobileApp ? t.interaction.timeDragHandleHint : t.interaction.timeDragLabel}</S.TimeDragHint>
                         <RulerScroll flagFor={(r) => `${Math.round(r * 23).toString().padStart(2, "0")}:00`}>
-                            {mobileOcean ? <OceanMobileHours todos={dayTodos} day={dayKey} hours={hours}
+                            {ocean ? <OceanMobileHours todos={dayTodos} day={dayKey} hours={hours}
                                 addLabel={t.calendar.addTask} handleHint={timeDragHint} target={timeDrag.drag?.target}
                                 create={createAt} menu={showMenu} move={moveTime} consumeClick={timeDrag.consumeClick}
                                 begin={(event, todo, slot, handle) => {
@@ -473,11 +494,34 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
 
 
                     <S.SideSection
-                        data-day-side data-focus-hidden={focus === "todos" || focus === "timeline" || undefined}
+                        data-day-side data-tabbed={tabbed || undefined} data-focus-hidden={focus === "todos" || focus === "timeline" || undefined}
                         style={fold.timeline ? { flex: 1 } : { flex: 1 - mainSplit }}
                     >
+                        {tabbed && <div role="tablist" aria-label={t.calendar.allSections}>
+                            {sideSections.map((key, index) => (
+                                <button key={key} type="button" role="tab" aria-selected={sideView === key}
+                                    id={dayTabs + '-tab-' + key} aria-controls={dayTabs + key}
+                                    tabIndex={sideView === key ? 0 : -1} onClick={() => setSideView(key)}
+                                    onKeyDown={e => {
+                                        const count = sideSections.length;
+                                        const positions: Record<string, number> = {
+                                            ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count,
+                                            Home: 0, End: count - 1,
+                                        };
+                                        if (!(e.key in positions)) return;
+                                        e.preventDefault();
+                                        const next = sideSections[positions[e.key]];
+                                        setSideView(next);
+                                        document.getElementById(dayTabs + '-tab-' + next)?.focus();
+                                    }}>
+                                    {panelLabels[key]}
+                                    {key === 'challenge' && dayChallenges.length > 0 && <small>{doneChallenges}/{dayChallenges.length}</small>}
+                                    {key === 'memo' && memoError && <small role="alert">!</small>}
+                                </button>
+                            ))}
+                        </div>}
                         {/* 오늘의 챌린지 — 여기서 바로 완료 처리 */}
-                        <S.ChallengeCard data-calendar-panel="challenge" data-focus-hidden={hide("challenge")} $collapsed={fold.challenge}>
+                        <S.ChallengeCard data-calendar-panel="challenge" {...sidePanel('challenge')} data-focus-hidden={hide("challenge")} $collapsed={fold.challenge}>
                             <S.SectionToggle
                                 type="button"
                                 $collapsed={fold.challenge}
@@ -515,7 +559,7 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
                             {resize("challenge")}
                         </S.ChallengeCard>
 
-                        <S.TaskCard data-calendar-panel="task" data-focus-hidden={hide("task")}
+                        <S.TaskCard data-calendar-panel="task" {...sidePanel('task')} data-focus-hidden={hide("task")}
                             $collapsed={fold.task}
                             style={fold.task ? { flex: '0 0 auto' } : (fold.memo ? { flex: 1 } : { flex: sideSplit })}
                         >
@@ -564,7 +608,7 @@ const DayCalendarView = React.forwardRef<HTMLDivElement, CelestialDayProps>(
                         </S.TaskCard>
 
 
-                        <S.MemoCard data-calendar-panel="memo" data-focus-hidden={hide("memo")}
+                        <S.MemoCard data-calendar-panel="memo" {...sidePanel('memo')} data-focus-hidden={hide("memo")}
                             $collapsed={fold.memo}
                             style={fold.memo ? { flex: '0 0 auto' } : (fold.task ? { flex: 1 } : { flex: 1 - sideSplit })}
                         >

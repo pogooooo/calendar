@@ -19,8 +19,7 @@ import { useTheme } from "styled-components";
  * 3. 공개 갈래의 화면 구현을 각 ThemeImpls 에 채운다.
  */
 
-const PUBLIC_FAMILIES = ["celestial", "maple", "ocean"] as const;
-export const THEME_FAMILIES = [...PUBLIC_FAMILIES, "gem"] as const;
+export const THEME_FAMILIES = ["celestial", "maple", "ocean", "gem"] as const;
 
 export type ThemeFamily = (typeof THEME_FAMILIES)[number];
 
@@ -29,8 +28,8 @@ export const DEFAULT_FAMILY: ThemeFamily = "celestial";
 const isKnownFamily = (v: unknown): v is ThemeFamily =>
     typeof v === "string" && (THEME_FAMILIES as readonly string[]).includes(v);
 
-/** Released families always provide an implementation. Preview families can share one. */
-export type ThemeImpls<T> = Record<(typeof PUBLIC_FAMILIES)[number], T> & { gem?: T };
+/** Gem shares the common controls when it does not supply its own renderer. */
+export type ThemeImpls<T> = Record<Exclude<ThemeFamily, "gem">, T> & { gem?: T };
 
 /** 지금 테마의 갈래. 'celestial-dark' 처럼 벌이 달라도 갈래는 같다. */
 export function useThemeFamily(): ThemeFamily {

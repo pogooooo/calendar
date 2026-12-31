@@ -29,7 +29,7 @@ export default function OceanCategoryLayout({
                     <O.Title>{t.category.title}</O.Title>
                     <O.Count>{categories.length}</O.Count>
                 </O.Heading>
-                <O.AddButton type="button" onClick={onAdd}><Plus />{t.category.newCategory}</O.AddButton>
+                <O.AddButton data-create-action type="button" onClick={onAdd}><Plus />{t.category.newCategory}</O.AddButton>
             </O.Bar>
 
             <O.Rail>

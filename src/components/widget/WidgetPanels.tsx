@@ -27,6 +27,8 @@ import { challengeExpired, completionTargetFor, slotIndexOn } from "@/lib/challe
 import { useSwapMotion } from "@/hooks/useMotion";
 import * as OceanS from './ocean/OceanWidgetPanels.styles';
 import OceanChallengeStamp from "./ocean/OceanChallengeStamp";
+import GemDial from "@/features/gem/GemDial";
+import AmethystAnniversary from "./amethyst/AmethystAnniversary";
 import * as GemS from "./gem/GemWidgetPanels.styles";
 
 /** 갈래마다 제 모양. 갈래를 더하면 여기서 컴파일러가 짚는다 */
@@ -406,8 +408,13 @@ export function AnniversaryPanel() {
 
     // 기념일 화면·홈과 같은 셈 (평년의 2월 29일은 28일 — src/lib/anniversary.ts)
     const list = anniversaries
-        .map(a => ({ ...a, dday: nextAnniversary(a, new Date(`${todayKey}T00:00:00`)).diff }))
+        .map(a => {
+            const { date, diff } = nextAnniversary(a, new Date(`${todayKey}T00:00:00`));
+            return { ...a, dday: diff, nextDate: date };
+        })
         .sort((a, b) => a.dday - b.dday);
+
+    if (S === GemS) return <AmethystAnniversary items={list} />;
 
     return (
         <S.Pad>
@@ -458,6 +465,7 @@ export function ProjectsPanel() {
                     const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
                     return (
                         <S.ProjRow key={p.id}>
+                            {S === GemS && <GemDial label={p.title} completed={done} total={tasks.length} percent />}
                             <S.ProjTop>
                                 <S.Name $done={false}>{p.title}</S.Name>
                                 <S.Meta>{`${done}/${tasks.length}`}</S.Meta>
@@ -554,7 +562,7 @@ export function ChallengePanel() {
         if (challengeExpired(c, key)) return false;
         if (c.targetCount == null || (c.completions?.length ?? 0) < c.targetCount) return true;
         // Keep today's last card available so the final record can still be undone.
-        return celestial && (c.completions ?? []).some(completion => utcDayKey(completion.targetDate) === key);
+        return (celestial || S === GemS) && (c.completions ?? []).some(completion => utcDayKey(completion.targetDate) === key);
     });
 
     const toggle = (id: string, dayKey: string) => toggleChallengeCompletion(authFetch, id, completionTargetFor(dayKey));
@@ -568,73 +576,32 @@ export function ChallengePanel() {
         return <S.Pad ref={ref}><S.SectionHead>{tr.home.challenge}</S.SectionHead><S.Thin>{tr.home.noChallenges}</S.Thin></S.Pad>;
     }
 
-    if (book || S === OceanS) {
-        const Frames = book ? MapleS : OceanS;
-        const recent = Array.from({ length: 7 }, (_, index) => addDaysToKey(key, index - 6));
-        return <S.Pad ref={ref}>
-            {active.map(challenge => {
-                const completionKeys = new Set((challenge.completions ?? []).map(item => utcDayKey(item.targetDate)));
-                return <Frames.Record key={challenge.id}>
-                    <header><S.Name $done={false}>{challenge.title}</S.Name>
-                        <S.Meta>{completionKeys.size}{challenge.targetCount ? "/" + challenge.targetCount : ""}</S.Meta>
-                    </header>
-                    <Frames.SevenDays>{recent.map(dayKey => {
-                        const on = completionKeys.has(dayKey);
-                        const canRecord = on || slotIndexOn(challenge, dayKey) !== null;
-                        return <Frames.Stamp type="button" key={dayKey} $on={on} $today={dayKey === key} disabled={!canRecord}
-                            aria-label={challenge.title + " " + tr.challenge.recordAction(dayKey, on)} aria-pressed={on}
-                            onClick={() => toggle(challenge.id, dayKey)}>
-                            {book ? <i aria-hidden="true" /> : <>
-                                <OceanChallengeStamp filled={on} />
-                                <small aria-hidden="true">{tr.calendar.days[new Date(dayKey + "T12:00:00Z").getUTCDay()]}</small>
-                            </>}
-                        </Frames.Stamp>;
-                    })}</Frames.SevenDays>
-                </Frames.Record>;
-            })}
-        </S.Pad>;
-    }
-
-    if (box.height < 260) {
-        const c = active[0];
-        const set = new Set((c.completions ?? []).map(x => utcDayKey(x.targetDate)));
-        const days = Array.from({ length: 14 }, (_, i) => {
-            const k = addDaysToKey(key, i - 13);
-            return { k, on: set.has(k), isToday: i === 13 };
-        });
-        return (
-            <S.Pad ref={ref}>
-                <S.SectionHead>{tr.home.challenge}</S.SectionHead>
-                <S.NowTitle>{c.title}</S.NowTitle>
-                <S.NowMeta>{c.targetCount ? `${c.completions?.length ?? 0}/${c.targetCount}` : `${c.completions?.length ?? 0}`}</S.NowMeta>
-                <S.Streak>
-                    {days.map((x, i) => (
-                        <S.Dot key={i} $on={x.on} $today={x.isToday} aria-label={`${c.title} ${x.k}`} aria-pressed={x.on} onClick={() => toggle(c.id, x.k)} />
-                    ))}
-                </S.Streak>
-            </S.Pad>
-        );
-    }
-
-    return (
-        <S.Pad ref={ref}>
-            <S.SectionHead>{tr.home.challenge}</S.SectionHead>
-            {active.map(c => {
-                const done = (c.completions ?? []).some(cp => utcDayKey(cp.targetDate) === key);
-                const count = c.completions?.length ?? 0;
-                return (
-                    <S.Row key={c.id}>
-                        <S.Box $done={done} aria-label={c.title}
-                            aria-pressed={done} onClick={() => toggle(c.id, key)}>
-                            {done && <Check size={9} strokeWidth={3} />}
-                        </S.Box>
-                        <S.Name $done={done}>{c.title}</S.Name>
-                        <S.Meta>{c.targetCount ? `${count}/${c.targetCount}` : count}</S.Meta>
-                    </S.Row>
-                );
-            })}
-        </S.Pad>
-    );
+    const Frames = book ? MapleS : S === GemS ? GemS : OceanS;
+    const recent = Array.from({ length: 7 }, (_, index) => addDaysToKey(key, index - 6));
+    return <S.Pad ref={ref}>
+        {active.map(challenge => {
+            const completionKeys = new Set((challenge.completions ?? []).map(item => utcDayKey(item.targetDate)));
+            return <Frames.Record key={challenge.id}>
+                <header>
+                    {S === GemS && <GemDial label={challenge.title} completed={completionKeys.size} total={challenge.targetCount} />}
+                    <S.Name $done={false}>{challenge.title}</S.Name>
+                    <S.Meta>{completionKeys.size}{challenge.targetCount ? "/" + challenge.targetCount : ""}</S.Meta>
+                </header>
+                <Frames.SevenDays>{recent.map(dayKey => {
+                    const on = completionKeys.has(dayKey);
+                    const canRecord = on || slotIndexOn(challenge, dayKey) !== null;
+                    return <Frames.Stamp type="button" key={dayKey} $on={on} $today={dayKey === key} disabled={!canRecord}
+                        aria-label={challenge.title + " " + tr.challenge.recordAction(dayKey, on)} aria-pressed={on}
+                        onClick={() => toggle(challenge.id, dayKey)}>
+                        {book ? <i aria-hidden="true" /> : <>
+                            {S === GemS ? <i aria-hidden /> : <OceanChallengeStamp filled={on} />}
+                            <small aria-hidden="true">{tr.calendar.days[new Date(dayKey + "T12:00:00Z").getUTCDay()]}</small>
+                        </>}
+                    </Frames.Stamp>;
+                })}</Frames.SevenDays>
+            </Frames.Record>;
+        })}
+    </S.Pad>;
 }
 
 export function MemoPanel() {

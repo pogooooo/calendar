@@ -25,6 +25,7 @@ import * as GemS from './gem/GemCalendarPage.styles';
 import GemCalendarLayout from './gem/GemCalendarLayout';
 import * as Mobile from './CalendarMobile.styles';
 import CalendarWorkspace from '@/components/calendar/CalendarWorkspace';
+import usePresentation from '@/hooks/usePresentation';
 import useMobilePresentation from '@/hooks/useMobilePresentation';
 
 /** 갈래마다 제 모양. 갈래를 더하면 여기서 컴파일러가 짚는다 */
@@ -48,6 +49,7 @@ export default function CalendarPage() {
     const narrow = useIsMobile();
     const mobileApp = useMobilePresentation();
     const isMobile = narrow || mobileApp;
+    const oceanDesk = usePresentation() === "desktop-app" && family === "ocean" && !isMobile;
 
     /** 폰에서는 두 달력을 한 화면에 같이 두지 않는다. 하나씩 갈아 끼운다. */
     // 폰은 두 화면이다: 월간, 그리고 주간 띠 + 그날 일간 (주간·일간을 합쳤다)
@@ -93,7 +95,7 @@ export default function CalendarPage() {
     },[]);
     const changeVisibleMonth = React.useCallback((date: Date) => {
         setVisibleMonth(date);
-        if (!gem) return;
+        if (!gem && !oceanDesk) return;
         setSelectedDate(previous => {
             const year = date.getFullYear();
             const month = date.getMonth();
@@ -103,7 +105,7 @@ export default function CalendarPage() {
             next.setFullYear(year, month, day);
             return next;
         });
-    }, [gem]);
+    }, [gem, oceanDesk]);
     const stepDay = React.useCallback((delta: number) =>
         selectMobileDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() + delta)), [selectedDate,selectMobileDate]);
 
@@ -207,7 +209,7 @@ export default function CalendarPage() {
                     todos={todos}
                     categories={categories}
                     selectedDate={selectedDate}
-                    onDateChange={gem ? selectMobileDate : setSelectedDate}
+                    onDateChange={gem || oceanDesk ? selectMobileDate : setSelectedDate}
                 />}
                 day={<DayCalendar selectedDate={selectedDate} todos={todos} categories={categories} />}
             />

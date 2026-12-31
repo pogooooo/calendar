@@ -82,6 +82,11 @@ export const DetailHeader = styled(C.DetailHeader)`
         }
     `}
 `;
+export const InfoContainer = styled(C.InfoContainer)`
+    ${gemstonePanel}
+    padding:clamp(16px,2vw,24px);
+    gap:18px;
+`;
 export const DescBlock = styled(C.DescBlock)`
     textarea { ${gemField} border-radius: 10px; }
 `;

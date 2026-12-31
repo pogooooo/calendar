@@ -6,9 +6,11 @@ export const Setting = styled.div`
     border-radius: 14px;
     pointer-events: none;
 
+    background: url("/themes/amethyst/bezel.webp") center / 100% 100% no-repeat;
     &::before {
         position: absolute;
         inset: 0;
+        opacity:.55;
         border: 1px solid transparent;
         border-radius: inherit;
         background: var(--gem-gold-edge) border-box;

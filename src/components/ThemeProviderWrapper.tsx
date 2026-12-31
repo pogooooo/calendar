@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { ThemeProvider } from 'styled-components';
 import { themes } from '@/styles/theme';
-import { availableThemeName, GEM_THEME_AVAILABLE, isGemTheme } from '@/styles/themeAvailability';
+import { availableThemeName, isGemTheme } from '@/styles/themeAvailability';
 import { DEFAULT_STONE, gemThemeWithColor } from '@/features/gem/color';
 import useGemMaterials from '@/features/gem/materials/useGemMaterials';
 import GlobalScrollbar from '@/styles/GlobalScrollbar';
@@ -89,7 +89,7 @@ export default function ThemeProviderWrapper({ children }: { children: React.Rea
     // "기본" 은 갈래가 정한 본문 글꼴이다 — 지금은 세 갈래 모두 Pretendard
     const bodyFamily = fontOption.key === "default" ? baseTheme.fonts.body : fontOption.family;
     const gem = isGemTheme(baseTheme.name);
-    const materialColor = useGemMaterials(baseTheme.mode, gemColor, gem && !gemGallery, GEM_THEME_AVAILABLE);
+    const materialColor = useGemMaterials(baseTheme.mode, gemColor, gem && !gemGallery, true);
     const theme = useMemo(() => ({
         ...gemThemeWithColor(baseTheme, materialColor),
         fonts: { ...baseTheme.fonts, body: bodyFamily },

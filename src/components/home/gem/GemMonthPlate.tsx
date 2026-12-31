@@ -22,8 +22,14 @@ export default function GemMonthPlate({ daysInMonth, focusIdx, focus, monthLoad,
     const markedDays = new Set(marks.map(mark => mark.day));
     return <>
         {focus && <DateTitle aria-hidden="true">
-            <small>{today ? `${t.home.today} · ` : ""}{focus.toLocaleDateString(locale, { weekday: "long" })}</small>
-            <strong>{focus.toLocaleDateString(locale, { month: "long", day: "numeric" })}</strong>
+            <span>
+                <strong>{focus.getDate()}</strong>
+                <small>{today ? `${t.home.today} · ` : ""}{focus.toLocaleDateString(locale, { weekday: "short" })}</small>
+            </span>
+            <div>
+                {focus.toLocaleDateString(locale, { year: "numeric", month: "long" })}
+                {locale === "ko" && <em>{focus.toLocaleDateString("en", { month: "long" })}</em>}
+            </div>
         </DateTitle>}
         <MonthRibbon aria-hidden="true">
             <RibbonTrack ref={ribbon}>

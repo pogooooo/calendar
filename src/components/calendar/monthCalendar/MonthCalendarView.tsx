@@ -7,6 +7,8 @@ import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { MonthThemeProps, CalendarTodoType } from "./MonthCalendar";
 import { indexChallengeDays, type ChallengeDay } from "./monthChallengeDays";
+import { DayGlass } from "./ocean/OceanDew.styles";
+import { Dew, OceanKey } from "./ocean/OceanDew";
 import OceanStreaks, { OceanTaskCheck } from "./ocean/OceanStreaks";
 import { useTodoLevels } from "@/hooks/useTodoLevels";
 import { CategoryType } from "@/store/useCategoryStore";
@@ -61,7 +63,7 @@ interface WeekRowProps {
     row: number;
     todos: CalendarTodoType[];
     challengeDays: Map<string, ChallengeDay>;
-    oceanMobile: boolean;
+    oceanMarks: boolean;
     categories: CategoryType[];
     todayStr: string;
     currentMonth: number;
@@ -90,7 +92,7 @@ const FALLBACK_BAR_PITCH = 22;
 const FALLBACK_MORE_HEIGHT = 20;
 
 const WeekRow = ({
-                     dates, row, todos, challengeDays, oceanMobile, categories, todayStr, currentMonth,
+                     dates, row, todos, challengeDays, oceanMarks, categories, todayStr, currentMonth,
                      handleCreateTodo, handleContextMenu,
                      selectedDate, tabStopKey, onCellClick, setMoreModalDate, handleQuickEdit, handleMoveTodo, handleResizeTodo,
                      onDragStart, consumeDragClick, draggingId, dropTarget, activeTodoId, widget
@@ -105,7 +107,9 @@ const WeekRow = ({
     // 위젯 창은 폭이 좁아도 바를 그대로 두므로(styles 의 NOT_WIDGET) 층 수도 데스크톱 것을 쓴다
     const isMobileWidth = useIsMobile();
     const isMobile = isMobileWidth && !widget;
-    const stretchTitle = (gem && !widget) || (widget && family === "ocean");
+    const desktopOcean = oceanMarks && !isMobile;
+    const desktopDew = usePresentation() === "desktop-app" && desktopOcean;
+    const stretchTitle = (gem && !widget) || (widget && family === "ocean") || desktopOcean;
 
     /* 칸에 바가 몇 층 들어가는지 잰다. 예전에는 데스크톱이 늘 두 층이라, 창이나 위젯을 크게 키워
        칸이 넉넉해도 세 번째부터 "더 보기" 로 접혔다. 바 높이는 갈래마다 달라서(20·21px) 그려진 바로 잰다. */
@@ -168,7 +172,7 @@ const WeekRow = ({
         const mobileOrder = period ? [period, ...dayTodos.filter(todo => todo !== period)] : dayTodos;
 
         const needed = dayTodos.reduce((max, todo) => Math.max(max, (todoLevels[todo.id] ?? 0) + 1), 0);
-        const maxLevels = isMobile ? MAX_VISIBLE_LEVELS_MOBILE : widget || needed <= fit.all ? fit.all : fit.withMore;
+        const maxLevels = isMobile ? MAX_VISIBLE_LEVELS_MOBILE : widget || desktopOcean || needed <= fit.all ? fit.all : fit.withMore;
         const hiddenCount = isMobile ? Math.max(0, dayTodos.length - maxLevels)
             : dayTodos.filter(todo => todoLevels[todo.id] >= maxLevels).length;
         const visible = Array.from({ length: Math.min(maxLevel, maxLevels) }, (_, level) =>
@@ -182,7 +186,7 @@ const WeekRow = ({
 
     return (
         <S.WeekRowContainer data-shore-row={widget && family === "ocean" ? "" : undefined}
-            data-ocean-mobile-week={oceanMobile ? "" : undefined}>
+            data-ocean-week={oceanMarks ? "" : undefined}>
             {dates.map((date: Date, idx: number) => {
                 const isToday = date.toDateString() === todayStr;
                 const isCurrentMonth = date.getMonth() === currentMonth;
@@ -197,7 +201,7 @@ const WeekRow = ({
                 const connectRight = tier > 0 && idx < dates.length - 1 && dayTiers[idx + 1] === tier;
 
                 const dayAnniversaries = anniversariesOn(anniversaries, date);
-                const record = oceanMobile && challengeDays.get(cellKey);
+                const record = oceanMarks && challengeDays.get(cellKey);
                 const dateLabel = [cellKey, ...(isToday ? [t.home.today] : []),
                     ...(record && record.tier ? [`${t.popup.challenges} ${t.alert.stateDone} ${record.completed.size}/${record.total}`] : []),
                     ...dayAnniversaries.map(a => a.title)].join(" · ");
@@ -241,8 +245,9 @@ const WeekRow = ({
                         style={{ "--cell": row * 7 + idx, "--col": idx } as React.CSSProperties}
                         onClick={onCellClick ? selectDate : undefined}
                     >
+                        {desktopDew && isToday && <DayGlass aria-hidden />}
                         {gem && isToday && <i className="gem-today-inlay" aria-hidden="true" />}
-                        {!oceanMobile && <DayCellDecor tier={tier} connectLeft={connectLeft} connectRight={connectRight} />}
+                        {!oceanMarks && <DayCellDecor tier={tier} connectLeft={connectLeft} connectRight={connectRight} />}
 
                         <div className="day-header">
                             {isToday && !gem && <span className="today-label">{t.home.today}</span>}
@@ -263,11 +268,17 @@ const WeekRow = ({
                                         : <span className="day-number">{date.getDate()}</span>
                                 )}
                             </S.DayHeaderLeft>
+                            {desktopDew && record && record.completed.size > 0 && (
+                                <Dew count={record.completed.size} seed={date.getDate()} label={record.names.join(" · ")}
+                                    free={fit.all > visible.findLastIndex(Boolean) + 1} />
+                            )}
                             {showMonthLabel && <span data-gem-month aria-hidden="true">
                                 {date.toLocaleDateString(locale, { month: "short" })}
                             </span>}
 
-                            {widget && hiddenCount > 0 && <S.CompactTaskCount data-month-widget-overflow type="button"
+                            {(widget || desktopOcean) && hiddenCount > 0 && <S.CompactTaskCount
+                                data-month-widget-overflow={widget || undefined}
+                                data-month-more={desktopOcean || undefined} type="button"
                                 aria-label={`${cellKey} · ${t.calendar.more(hiddenCount)}`}
                                 onClick={e => { e.stopPropagation(); setMoreModalDate(date); }}>
                                 +{hiddenCount}
@@ -321,21 +332,22 @@ const WeekRow = ({
                                                        data-done={isDone ? '' : undefined}
                                                        data-dragging={draggingId === todoAtThisLevel.id ? '' : undefined}
                                                        data-track-hover={pointedTodoId === todoAtThisLevel.id ? '' : undefined}
+                                                       data-ocean-span={desktopOcean && titleSpan > 1 ? titleSpan : undefined}
                                                        data-gem-title-span={gem && titleSpan > 1 ? titleSpan : undefined}
                                                        data-widget-title-span={widget && titleSpan > 1 ? titleSpan : undefined}
-                                                       style={{ '--event-color': color ?? 'currentColor', '--gem-title-span': titleSpan > 1 ? titleSpan : undefined,
+                                                       style={{ '--ocean-span': desktopOcean && titleSpan > 1 ? titleSpan : undefined, '--event-color': color ?? 'currentColor', '--gem-title-span': titleSpan > 1 ? titleSpan : undefined,
                                                            '--widget-title-span': widget && titleSpan > 1 ? titleSpan : undefined } as React.CSSProperties}
                                                        role="button"
                                                        tabIndex={(lunar ? idx === first : stretchTitle ? showTitle : isStart || idx === 0) ? 0 : -1}
-                                                       aria-label={oceanMobile && isDone ? `${todoAtThisLevel.title} · ${t.alert.stateDone}` : todoAtThisLevel.title}
+                                                       aria-label={oceanMarks && isDone ? `${todoAtThisLevel.title} · ${t.alert.stateDone}` : todoAtThisLevel.title}
                                                        title={movable && !isMobile ? `${todoAtThisLevel.title} · ${t.interaction.calendarDragHint}` : todoAtThisLevel.title}
                                                        $dragging={draggingId === todoAtThisLevel.id}
                                                        $movable={movable}
                                                        onPointerDown={e => { if (movable && !isMobile) onDragStart(e, todoAtThisLevel, cellKey); }}
-                                                       onPointerEnter={gem || lunar ? e => {
+                                                       onPointerEnter={gem || lunar || desktopOcean ? e => {
                                                            if (e.pointerType !== "touch") setPointedTodoId(todoAtThisLevel.id);
                                                        } : undefined}
-                                                       onPointerLeave={gem || lunar ? () => setPointedTodoId(null) : undefined}
+                                                       onPointerLeave={gem || lunar || desktopOcean ? () => setPointedTodoId(null) : undefined}
                                                        $isStart={isStart}
                                                        $isEnd={isEnd}
                                                        $color={color}
@@ -356,7 +368,7 @@ const WeekRow = ({
                                             {lunar ? <LunarEvent title={todoAtThisLevel.title} color={color} done={isDone}
                                                 count={last - first + 1} index={idx - first} selected={activeTodoId === todoAtThisLevel.id} />
                                                 : showTitle && <span className="todo-title">{todoAtThisLevel.title}</span>}
-                                            {oceanMobile && showTitle && <OceanTaskCheck done={isDone} />}
+                                            {oceanMarks && showTitle && <OceanTaskCheck done={isDone} />}
                                             {movable && !isMobile && (['start', 'end'] as const).map(edge => ((edge === 'start' && isStart) || (edge === 'end' && isEnd)) && <S.RangeHandle
                                                 key={edge} type="button" $edge={edge}
                                                 aria-label={`${todoAtThisLevel.title} · ${edge === 'start' ? t.form.startDate : t.form.endDate}`}
@@ -377,7 +389,7 @@ const WeekRow = ({
                                 return <S.TodoBarSpacer key={`spacer-${levelIndex}`} data-month-bar-spacer aria-hidden="true" />;
                             })}
 
-                            {!widget && hiddenCount > 0 && (
+                            {!widget && !desktopOcean && hiddenCount > 0 && (
                                 <S.MoreButton data-month-more="" aria-label={`${cellKey} · ${t.calendar.more(hiddenCount)}`} onClick={(e) => { e.stopPropagation(); setMoreModalDate(date); }}>
                                     <span className="full">{t.calendar.more(hiddenCount)}</span>
                                     <span className="short">{`+${hiddenCount}`}</span>
@@ -387,7 +399,7 @@ const WeekRow = ({
                     </S.DayCell>
                 )
             })}
-            {oceanMobile && <OceanStreaks key={cellKeys[0]} keys={cellKeys} days={challengeDays}
+            {oceanMarks && !desktopDew && <OceanStreaks key={cellKeys[0]} keys={cellKeys} days={challengeDays}
                 today={dates.findIndex(date => date.toDateString() === todayStr)} />}
         </S.WeekRowContainer>
     );
@@ -413,12 +425,22 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
         const Component = asChild ? Slot : 'div';
         const t = useT();
         const family = useThemeFamily();
-        const widget = usePresentation() === "desktop-widget";
+        const presentation = usePresentation();
+        const widget = presentation === "desktop-widget";
         const mobileApp = useMobilePresentation();
         const celestialMobile = mobileApp && family === "celestial";
         const challengeDays = React.useMemo(() => indexChallengeDays(challengeTodos), [challengeTodos]);
         const gem = family === "gem";
         const MonthHeader = HEADERS[family];
+        // Omit a wholly adjacent sixth week on wide Ocean calendars. Keep the
+        // six-week data window for streaks and range events across the boundary.
+        const narrow = useIsMobile();
+        const oceanDesk = presentation === "desktop-app" && family === "ocean" && !narrow;
+        const [byWeek, setByWeek] = React.useState(false);
+        const weekly = oceanDesk && byWeek;
+        const selectedWeek = weeks.find(row => row.some(day => day.toDateString() === selectedDate?.toDateString())) ?? weeks[0];
+        const displayedWeeks = weekly ? [selectedWeek] : family === "ocean" && !mobileApp && !widget && !narrow
+            && weeks[5]?.[0].getMonth() !== currentDate.getMonth() ? weeks.slice(0, 5) : weeks;
         const Etching = ETCHINGS[family];
         const [selectedOccurrence, setSelectedOccurrence] = React.useState<string>();
         const pickDate = (date: Date) => { setSelectedOccurrence(undefined); onDateChange?.(date); };
@@ -431,7 +453,14 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
             else void handleMoveTodo(source.todo, source.from, target);
         });
         // 손가락으로는 작은 화살표보다 쓸어 넘기는 쪽이 빠르다.
-        const swipe = useSwipe(handleNextMonth, handlePrevMonth);
+        function shiftWeek(offset: number) {
+            const date = new Date(selectedDate ?? selectedWeek[0]);
+            date.setDate(date.getDate() + offset * 7);
+            onDateChange?.(date);
+        }
+        const prevPeriod = weekly ? () => shiftWeek(-1) : handlePrevMonth;
+        const nextPeriod = weekly ? () => shiftWeek(1) : handleNextMonth;
+        const swipe = useSwipe(nextPeriod, prevPeriod);
         const gridRef = React.useRef<HTMLDivElement>(null);
         const monthKey = currentDate.getFullYear() * 12 + currentDate.getMonth();
         const monthBodyRef = React.useRef<HTMLDivElement>(null);
@@ -440,11 +469,19 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
         useSwapMotion(monthKey, gem ? monthBodyRef : gridRef, { size: gem ? "page" : "pane", contentKeys: gem ? [gridContent] : undefined });
 
         return (
-            <S.CelestialCalendarWrapper data-month-calendar={family} as={Component} ref={ref} {...props}>
+            <S.CelestialCalendarWrapper data-month-calendar={family} data-ocean-desk={oceanDesk ? weekly ? "week" : "month" : undefined} as={Component} ref={ref} {...props}>
                 <MonthHeader month={currentDate} navigation={<>
-                    <button type="button" className="nav-btn" aria-label={t.calendar.prevMonth} onClick={handlePrevMonth}><ChevronLeft size={24} /></button>
-                    <AnimatedDateText text={dateRangeText} direction={direction} />
-                    <button type="button" className="nav-btn" aria-label={t.calendar.nextMonth} onClick={handleNextMonth}><ChevronRight size={24} /></button>
+                    {oceanDesk && <div data-desk-switch>
+                        <button type="button" aria-pressed={!weekly} onClick={() => setByWeek(false)}>{t.calendar.monthView}</button>
+                        <button type="button" aria-pressed={weekly} onClick={() => setByWeek(true)}>{t.calendar.weekView}</button>
+                    </div>}
+                    <button type="button" className="nav-btn" aria-label={weekly ? t.calendar.prevWeek : t.calendar.prevMonth} onClick={prevPeriod}><ChevronLeft size={24} /></button>
+                    {oceanDesk ? <span data-desk-period aria-live="polite">
+                        <small>{currentDate.getFullYear()}</small>
+                        {weekly ? [selectedWeek[0], selectedWeek[6]].map(d => (d.getMonth()+1) + "/" + d.getDate()).join(" – ") :
+                            currentDate.toLocaleDateString("en", { month: "long" })}
+                    </span> : <AnimatedDateText text={dateRangeText} direction={direction} />}
+                    <button type="button" className="nav-btn" aria-label={weekly ? t.calendar.nextWeek : t.calendar.nextMonth} onClick={nextPeriod}><ChevronRight size={24} /></button>
                     <S.TodayButton type="button" onClick={handleToday} disabled={isOnToday}>
                         {t.home.today}
                     </S.TodayButton>
@@ -483,8 +520,8 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
                                     ))}
                                 </S.Header>
 
-                                <S.GridContainer data-month-grid ref={monthBodyRef}>
-                                    {weeks.map((weekDates, idx) => (
+                                <S.GridContainer data-month-grid data-week-count={displayedWeeks.length} ref={monthBodyRef}>
+                                    {displayedWeeks.map((weekDates, idx) => (
                                         <WeekRow
                                             key={idx}
                                             widget={widget}
@@ -492,7 +529,7 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
                                             dates={weekDates}
                                             todos={expandedTodos}
                                             challengeDays={challengeDays}
-                                            oceanMobile={mobileApp && family === "ocean" && !widget}
+                                            oceanMarks={family === "ocean" && !widget}
                                             categories={categories}
                                             activeTodoId={contextMenu?.todo.id ?? selectedOccurrence}
                                             todayStr={todayStr}
@@ -502,7 +539,7 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
                                             handleContextMenuChallenge={handleContextMenuChallenge}
                                             handleQuickToggleChallenge={handleQuickToggleChallenge}
                                             selectedDate={selectedDate}
-                                            tabStopKey={selectedDate && weeks.flat().some(d=>labelKey(d)===labelKey(selectedDate)) ? labelKey(selectedDate) : labelKey(new Date(currentDate.getFullYear(),currentDate.getMonth(),1))}
+                                            tabStopKey={selectedDate && displayedWeeks.flat().some(d=>labelKey(d)===labelKey(selectedDate)) ? labelKey(selectedDate) : labelKey(displayedWeeks.length === 1 ? displayedWeeks[0][0] : new Date(currentDate.getFullYear(),currentDate.getMonth(),1))}
                                             onCellClick={onDateChange ? pickDate : undefined}
                                             setMoreModalDate={setMoreModalDate}
                                             handleQuickEdit={editOccurrence}
@@ -521,6 +558,7 @@ const MonthCalendarView = React.forwardRef<HTMLDivElement, CelestialMonthProps>(
                     </S.CalendarWindow>
                 </S.SliderWrapper>
 
+                {oceanDesk && <OceanKey showChallenges={showChallenges} />}
                 <MoreModal
                     isOpen={moreModalDate !== null}
                     onClose={() => setMoreModalDate(null)}

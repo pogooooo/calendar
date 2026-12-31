@@ -5,6 +5,7 @@ export * from "../celestial/CelestialWidgetShell.styles";
 
 export const Shell = styled(Base.Shell)`
     --widget-pad: 12px;
+    &[data-widget] {container-type:size;}
     border-color: var(--gem-line);
     border-radius: 16px;
 `;
@@ -15,7 +16,8 @@ export const BackgroundSurface = styled(Shell)`
     &[data-ornate="true"]::after {
         position: absolute;
         inset: 0;
-        background: var(--gem-panel);
+        background: var(--gem-vellum);
+        [data-gem-paper]:is([data-widget=projects],[data-widget=challenge]) & {background:var(--gem-medallion);}
         content: "";
     }
 `;
